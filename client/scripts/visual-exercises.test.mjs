@@ -21,5 +21,8 @@ try {
  const editor=renderToStaticMarkup(h(Editor,{question:{prompt:'Spell CAT',answer_type:'fingerspelling',target_word:'CAT',options:[]},index:0,signs:[],onChange(){},onRemove(){}}))
  for(const type of ['fingerspelling','watch_choice','video_choice'])assert.ok(editor.includes(`value="${type}"`))
  assert.ok(editor.includes('pattern="[A-IK-Y]{1,20}"'))
+ const invalidEditor=renderToStaticMarkup(h(Editor,{question:{prompt:'',answer_type:'fingerspelling',target_word:'J',options:[]},index:0,signs:[],errors:{'exercises.0.prompt':'Enter the question text.','exercises.0.target_word':'Use supported letters.'},onChange(){},onRemove(){}}))
+ assert.equal((invalidEditor.match(/aria-invalid="true"/g)||[]).length,2)
+ assert.ok(invalidEditor.includes('aria-describedby="exercise-error-0-target_word"')&&invalidEditor.includes('Use supported letters.'))
  console.log('PASS visual answer labels, video error state, word camera initial state and new exercise editor choices')
 } finally {await vite.close()}

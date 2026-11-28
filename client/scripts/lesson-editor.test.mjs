@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict'
+import { lessonDraft, lessonChanged, lessonErrors } from '../src/data/lessonEditor.js'
+const course={lessons:[{id:'one',sort_order:2,title:'Letters',content:'',xp_reward:10,sign_ids:['A'],exercises:[{prompt:'Choose A',answer_type:'choice',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]}]}]}
+const draft=lessonDraft(course,course.lessons[0]), baseline=JSON.stringify(draft)
+assert.equal(lessonChanged(draft,baseline),false)
+draft.exercises[0].options[0].option_text='Changed'
+assert.equal(course.lessons[0].exercises[0].options[0].option_text,'A','Editing options never mutates the outline source')
+assert.equal(lessonChanged(draft,baseline),true)
+assert.equal(lessonDraft(course,null).sort_order,3)
+assert.deepEqual(lessonErrors(lessonDraft(course,course.lessons[0])),{},'Written material is not required to save a draft')
+const invalid={...lessonDraft(course,null),sort_order:0,xp_reward:'',content:'x'.repeat(6001)}
+const errors=lessonErrors(invalid)
+for(const name of ['title','sort_order','xp_reward','content'])assert.ok(errors[name])
+const word={...lessonDraft(course,null),title:'Words',exercises:[{answer_type:'fingerspelling',prompt:'Spell BOOK',target_word:'BOOK',options:[]}]}
+assert.deepEqual(lessonErrors(word,['B','O','K']),{})
+assert.ok(lessonErrors(word,['B','O'])['exercises.0.target_word'])
+assert.ok(lessonErrors({...word,exercises:[{...word.exercises[0],target_word:'JAZZ'}]})['exercises.0.target_word'])
+const video={...word,sign_ids:['A'],exercises:[{answer_type:'video_choice',prompt:'Choose a sign',options:[{sign_id:'A',option_text:'Video 1',is_correct:true},{sign_id:'A',option_text:'Video 2',is_correct:false}]}]}
+assert.ok(lessonErrors(video)['exercises.0.options.1.sign_id'],'Video choices must be distinct lesson signs')
+console.log('PASS lesson drafts, nested edit isolation, dirty state, draft material rules and field-level exercise validation')

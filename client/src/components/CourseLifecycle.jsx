@@ -6,7 +6,7 @@ export default function CourseLifecycle({course,onChanged,disabled=false}){
  const [confirm,setConfirm]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const navigate=useNavigate()
  async function act(){
-  if(busy)return
+  if(busy||disabled)return
   setBusy(true);setError('')
   try{
    const result=await api(`/admin/courses/${course.id}/${confirm}`,{method:'POST',body:'{}'})

@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+const fixture={id:'course',title:'Fingerspelling',description:'Build your skills.',is_published:false,is_archived:false,lessons:[1,2].map(n=>({id:`lesson${n}`,title:`Lesson ${n}`,content:'Written material',sort_order:n,xp_reward:10,sign_ids:[],exercises:[],locked:false}))}
+const h={states:[],refs:[],effects:[],stateIndex:0,refIndex:0,calls:[],allowDiscard:false,confirms:0,failure:null,fixture}
+globalThis.__contentTest=h
+const oldWindow=globalThis.window,oldDocument=globalThis.document,oldRaf=globalThis.requestAnimationFrame
+const listeners=new Map()
+globalThis.window={location:{href:'https://asignx.test/dashboard/admin/courses/course',pathname:'/dashboard/admin/courses/course',search:''},addEventListener:(type,callback)=>listeners.set(type,callback),removeEventListener:type=>listeners.delete(type),confirm(){h.confirms++;return h.allowDiscard}}
+globalThis.document={addEventListener:(type,callback)=>listeners.set(type,callback),removeEventListener:type=>listeners.delete(type)}
+globalThis.requestAnimationFrame=callback=>callback()
+const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+ name:'content-test',enforce:'pre',
+ resolveId(source,importer){
+  if(!importer?.replaceAll('\\','/').endsWith('/AdminCourse.jsx'))return
+  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/SignVideo','../useFormScrollCue'].includes(source))return '\0content-test:'+source
+ },
+ load(id){
+  if(!id.startsWith('\0content-test:'))return
+  if(id.endsWith(':react'))return `const h=globalThis.__contentTest;
+   export function useState(initial){const i=h.stateIndex++;if(!(i in h.states))h.states[i]=initial;return [h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}
+   export function useRef(initial){const i=h.refIndex++;return h.refs[i]??={current:initial}}
+   export function useEffect(callback){h.effects.push(callback)}`
+  if(id.endsWith(':react-router-dom'))return `export const Link='a';export const useParams=()=>({id:'course'});`
+  if(id.endsWith(':../auth'))return `export const useAuth=()=>({user:{id:'admin'}});export async function api(path,options){const h=globalThis.__contentTest;h.calls.push({path,...options});if(options){if(h.failure)throw h.failure;return {id:'saved'}}return path.endsWith('recognition-signs')?{labels:['A','B','C']}:path.endsWith('/signs')?[]:structuredClone(h.fixture)}`
+  if(id.endsWith(':../useFormScrollCue'))return 'export default ()=>false'
+  return 'export default function Child(){return null}'
+ }
+}]})
+try{
+ const {default:Page}=await vite.ssrLoadModule('/src/pages/AdminCourse.jsx')
+ function render(){h.stateIndex=0;h.refIndex=0;h.effects=[];const page=Page();return page.type(page.props)}
+ function find(node,predicate){if(!node||typeof node!=='object')return;if(predicate(node))return node;for(const child of [node.props?.children].flat(Infinity)){const found=find(child,predicate);if(found)return found}}
+ const input=(tree,name)=>find(tree,n=>n.props?.id===`lesson-${name}`)
+ const lesson=(tree,n)=>find(find(tree,node=>node.props?.className==='course-lesson-list').props.children[n],node=>node.type==='button')
+ const submit=tree=>find(tree,n=>n.type==='form').props.onSubmit({preventDefault(){}})
+ async function mount(course){h.states=[];h.refs=[];h.fixture=course;render();h.effects[0]();h.effects[1]();await new Promise(resolve=>setTimeout(resolve,0));return render()}
+ let tree=await mount(fixture)
+ lesson(tree,0).props.onClick();tree=render()
+ assert.equal(input(tree,'title').props.value,'Lesson 1')
+ input(tree,'title').props.onChange({target:{value:'Revised'}});tree=render()
+ assert.ok(find(tree,n=>n.props?.className==='course-unsaved'))
+ const cleanup=h.effects[3]()
+ let prevented=false
+ listeners.get('click')({button:0,target:{closest:()=>({href:'https://asignx.test/dashboard/admin/courses',target:'',hasAttribute:()=>false})},preventDefault(){prevented=true},stopPropagation(){}})
+ assert.equal(prevented,true,'Declining a page-link discard prevents navigation')
+ let unloadPrevented=false
+ listeners.get('beforeunload')({preventDefault(){unloadPrevented=true}})
+ assert.equal(unloadPrevented,true,'Refresh/tab-close warning is registered while dirty')
+ cleanup();h.confirms=0
+ lesson(tree,1).props.onClick();tree=render()
+ assert.equal(input(tree,'title').props.value,'Revised','Declining discard keeps the current edits')
+ assert.equal(h.confirms,1)
+ h.allowDiscard=true;lesson(tree,1).props.onClick();tree=render()
+ assert.equal(input(tree,'title').props.value,'Lesson 2')
+ input(tree,'title').props.onChange({target:{value:' '}});tree=render()
+ await submit(tree);tree=render()
+ assert.equal(input(tree,'title').props['aria-invalid'],true)
+ assert.equal(h.calls.filter(call=>call.method==='POST').length,0)
+ input(tree,'title').props.onChange({target:{value:'Saved lesson'}});tree=render()
+ input(tree,'sort_order').props.onChange({target:{value:'1'}});tree=render()
+ await submit(tree);tree=render()
+ assert.equal(input(tree,'sort_order').props['aria-invalid'],true,'Duplicate order is shown beside the field')
+ input(tree,'sort_order').props.onChange({target:{value:'2'}});tree=render()
+ find(tree,n=>n.type==='button'&&Array.isArray(n.props.children)&&n.props.children.at(-1)==='Add question').props.onClick();tree=render()
+ find(tree,n=>n.props?.['aria-controls']==='lesson-question-settings').props.onClick();tree=render()
+ await submit(tree);tree=render()
+ assert.equal(find(tree,n=>n.props?.['aria-controls']==='lesson-question-settings').props['aria-expanded'],true,'Invalid question reopens its section')
+ const exercise=find(tree,n=>Boolean(n.props?.question)&&n.props.index===0)
+ assert.equal(exercise.props.errors['exercises.0.prompt'],'Enter the question text.')
+ exercise.props.onChange({prompt:'Choose A',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]});tree=render()
+ h.failure=new Error('Data service unavailable');await submit(tree);tree=render()
+ assert.equal(find(tree,n=>n.props?.role==='alert').props.children,'Data service unavailable')
+ h.failure=null;await submit(tree)
+ assert.equal(JSON.parse(h.calls.at(-1).body).title,'Saved lesson')
+ tree=await mount({...fixture,is_published:true})
+ lesson(tree,0).props.onClick();tree=render()
+ assert.equal(find(find(tree,n=>n.type==='form'),n=>n.type==='fieldset').props.disabled,true,'Published lessons remain read only')
+ assert.equal(find(tree,n=>n.type==='button'&&n.props.children==='Save lesson'),undefined)
+ console.log('PASS lesson selection, discard protection, inline validation, duplicate orders, service errors, saving and published locks')
+}finally{await vite.close();delete globalThis.__contentTest;if(oldWindow)globalThis.window=oldWindow;else delete globalThis.window;if(oldDocument)globalThis.document=oldDocument;else delete globalThis.document;if(oldRaf)globalThis.requestAnimationFrame=oldRaf;else delete globalThis.requestAnimationFrame}

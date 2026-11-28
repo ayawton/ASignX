@@ -146,6 +146,37 @@ explicit route to that destination rather than browser history. Retain text on
 small screens for these forms. Cancel stays in the form footer and remains
 distinct from the page-level back link.
 
+#### Course content editor
+
+Manage content uses the approved outline-and-lesson sample: the shared editor
+width, a 280px desktop outline, a flexible lesson form, and the shared column gap.
+The outline follows the document below the measured header without an internal
+scrollbar; stack it above the form at 1100px and below. Align lesson numbers,
+titles and XP in each row, with a pale blue selected state and a quiet blue border.
+Do not add per-lesson menus without defined actions.
+
+Group Edit course details, Import lessons and More actions in a wrapping toolbar.
+Only real lifecycle actions appear under More actions. Publish/Restore remains
+separate with confirmation, and cannot run while a lesson editor is open. Keep
+published, archived and used lessons read only.
+
+Lesson title, order, XP and written material precede Lesson signs and Knowledge
+check disclosures. Include selected sign and question counts. Preserve edits
+while collapsed; reopen a section before focusing invalid fields. Only title,
+order and XP are required for draft saving. Written material is required before
+publication, not before saving a draft. Show library videos only where available;
+do not invent thumbnails or require clips for text-only sign references.
+
+Reuse the shared form footer with Close editor before Save lesson. Keep the
+conditional down-arrow and functional fade synchronized with remaining content
+above the footer. No extra card scrolling or viewport-fixed action bar.
+
+Show Unsaved changes only when an editable lesson differs from its loaded/new
+baseline. Confirm discarding before switching lessons, closing, or following a
+page link; register the browser unload warning for refresh/tab close. Save success
+is a status message; field errors are inline, with service failures as alerts.
+These guards do not replace server publication and learner-record locks.
+
 #### Shared form action footers
 
 Use the text import footer as the reference for form actions throughout the system.

@@ -185,3 +185,12 @@ editor tab, and focuses the first invalid field after Save. Correcting a field
 clears its error. API validation returns a field-error map for the same treatment.
 Connection failures remain general alerts. Earned requirement locks, secret
 masking, tier semantics, and isolated guest-session behavior remain in force.
+## Visual exercise controls
+
+Use the shared `ExerciseChoices` component for lesson and Practice video questions.
+Videos play on demand, one at a time, with playback controls separate from answer
+selection. Use neutral numbered video labels in learner views. Desktop video choices
+use two columns; phones stack them. Preserve the shared squircle tokens and field
+interaction styles. Camera spelling shows a wrapping row of letter cells, marks the
+current letter and captured letters, and offers explicit submission after capture.
+Authoring previews do not create graded attempts or request camera permission.

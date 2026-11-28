@@ -5,6 +5,7 @@ import { api } from '../auth'
 import { updateHearts } from '../data/hearts'
 import LessonSignAnswer from '../components/LessonSignAnswer'
 import SignVideo from '../components/SignVideo'
+import ExerciseChoices from '../components/ExerciseChoices'
 import { coursePath } from '../data/learningPath'
 import LessonJourney from '../components/LessonJourney'
 import { ArrowLeft, CheckCircle2 } from 'lucide-react'
@@ -67,7 +68,7 @@ function LessonContent({id}){
     </>:<>
      <h2 className="lesson-check-label" ref={questionHeading} tabIndex={-1}>{review?'Review your answers':'Knowledge check'}</h2><p>Question {index+1} of {lesson.exercises.length}</p><progress className="lesson-question-progress" aria-label="Questions answered" value={run?.questions.filter(q=>q.answered).length||0} max={lesson.exercises.length||1}/>
      <p>{review?'Answers from this run are shown below.':'Choose an answer to check it automatically. Feedback appears briefly before the next question.'}</p>
-     {question&&<fieldset className="lesson-question reference-question" key={`${run?.id}:${question.id}`} disabled={busy||review||noHearts||answer?.answered||Boolean(pending&&message)}><legend>{question.prompt}</legend>{question.answer_type==='recognition'?<LessonSignAnswer lessonId={id} runId={run?.id} exercise={{...question,response_text:answer?.response_text,recognition_confidence:answer?.recognition_confidence}} isSolved={Boolean(answer?.answered)} disabled={busy||noHearts} onSolved={result=>{inFlight.current=true;setBusy(true);accept(result)}}/>:question.options.map((option,i)=><label key={option.id}><input className="lesson-choice-radio" type="radio" name={`answer-${question.id}`} checked={(pending?.exercise_id===question.id?pending.selected_option_id:answer?.selected_option_id)===option.id} onChange={()=>choose(option.id)}/><span className="lesson-choice-letter" aria-hidden="true">{String.fromCharCode(65+i)}</span><span className="lesson-choice-text">{option.option_text}</span></label>)}</fieldset>}
+     {question&&<fieldset className="lesson-question reference-question" key={`${run?.id}:${question.id}`} disabled={busy||review||noHearts||answer?.answered||Boolean(pending&&message)}><legend>{question.prompt}</legend>{['recognition','fingerspelling'].includes(question.answer_type)?<LessonSignAnswer lessonId={id} runId={run?.id} exercise={{...question,response_text:answer?.response_text,recognition_confidence:answer?.recognition_confidence}} isSolved={Boolean(answer?.answered)} disabled={busy||noHearts} onSolved={result=>{inFlight.current=true;setBusy(true);accept(result)}}/>:<ExerciseChoices question={question} selected={pending?.exercise_id===question.id?pending.selected_option_id:answer?.selected_option_id} disabled={busy||review||noHearts||answer?.answered} onChoose={choose}/>}</fieldset>}
      {busy&&pending&&!feedback&&<p role="status">Checking your answer…</p>}
      {feedback&&<div className={`lesson-answer-feedback${answer?.correct?' is-correct':''}`} role="status">{answer?.correct&&<CheckCircle2 size={20}/>}<p>{feedback}</p></div>}
      {review&&answer?.answered&&<p>{answer.correct?'Correct answer saved.':'This answer was incorrect.'}</p>}

@@ -12,8 +12,8 @@ test('admin checks current database roles and permits only validated draft write
   await db.exec(`create table profiles(id text, role text); insert into profiles values ('admin','admin'),('learner','learner');
    create table courses(id uuid primary key default gen_random_uuid(),title text,description text,cover_size int default 100,cover_angle int default -18,cover_density int default 5,cover_weight text default '600',cover_font text default 'outfit',cover_text varchar(32) default '',cover_style text default 'plain',cover_tone text default 'sky',is_published boolean,created_at timestamptz default now());
    create table lessons(id uuid primary key default gen_random_uuid(),course_id uuid,title text,content text,sort_order int,xp_reward int,is_published boolean default false,unique(course_id,sort_order));
-   create table exercises(id uuid primary key default gen_random_uuid(),lesson_id uuid,prompt text,sort_order int,sign_id uuid,answer_type text default 'choice');
-   create table exercise_options(id uuid default gen_random_uuid(),exercise_id uuid,option_text text,is_correct boolean,sort_order int);
+   create table exercises(id uuid primary key default gen_random_uuid(),lesson_id uuid,prompt text,sort_order int,sign_id uuid,target_word varchar(20),answer_type text default 'choice');
+   create table exercise_options(id uuid default gen_random_uuid(),exercise_id uuid,option_text text,is_correct boolean,sort_order int,sign_id uuid);
    create table lesson_progress(lesson_id uuid,completed_at timestamptz);
    create table exercise_attempts(exercise_id uuid);`);
   await db.exec('create table enrollments(id uuid);');

@@ -40,6 +40,21 @@ before(async()=>{
 });
 after(async()=>{delete globalThis.__importSql;await db.close()});beforeEach(()=>db.exec('begin'));afterEach(()=>db.exec('rollback'));
 const scalar=async sql=>Object.values((await db.query(sql)).rows[0])[0];
+test('visual imports resolve videos and word targets without exposing answer labels to learners',async()=>{
+ const original=globalThis.fetch,token=process.env.RECOGNITION_INTERNAL_TOKEN;
+ try{
+  process.env.RECOGNITION_INTERNAL_TOKEN='test';globalThis.fetch=async()=>Response.json({labels:['A','B'],model:'test',threshold:.8});
+  await db.exec(`update signs set demo_path='signs/' || id || '/demo.mp4',is_published=true`);
+  const visual=`Course: Visual lessons\nLesson: Spell and watch\nContent: Learn A and B.\nQuestion: fingerspelling | Spell ABA\nTarget: ABA\nQuestion: watch_choice | What does this video show?\nTarget: A\n* Letter A\n- Letter B\nQuestion: video_choice | Choose A\n* A\n- Hidden`;
+  const result=await call('/courses/import',{text:visual,import_id:id(70)});
+  assert.equal(result.code,201);
+  assert.equal(await scalar("select target_word from exercises where answer_type='fingerspelling'"),'ABA');
+  assert.equal(await scalar("select count(*)::int from exercise_options where sign_id is not null"),2);
+  assert.equal((await call('/courses/import/preview',{text:visual.replace('Target: ABA','Target: JAZZ')})).code,400);
+  await db.exec(`update signs set demo_path=null where gloss='Hidden'`);
+  assert.equal((await call('/courses/import/preview',{text:visual})).code,200,'Missing clips must not block course import');
+ }finally{globalThis.fetch=original;if(token===undefined)delete process.env.RECOGNITION_INTERNAL_TOKEN;else process.env.RECOGNITION_INTERNAL_TOKEN=token;}
+});
 const response=()=>({locals:{user:{id:id(1)}},code:200,status(code){this.code=code;return this},json(body){this.body=body;return this}});
 async function call(path,body,course){const res=response();await routes.stack.find(l=>l.route?.path===path).route.stack[0].handle({params:course?{id:course}:{},body},res);return res}
 test('imports stay behind the admin role guard and preview creates no data',async()=>{

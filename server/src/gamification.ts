@@ -8,7 +8,7 @@ const HEART_REGEN_SECONDS=30*60;
 const HEART_REGEN_MS=HEART_REGEN_SECONDS*1000;
 export const validUuid=(v:unknown):v is string=>typeof v==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export function allocateXp(questions:{id:string;answer_type:string}[],total:number){
- const weights:Record<string,number>={choice:3,boolean:2,recognition:5};const counts:Record<string,number>={};
+ const weights:Record<string,number>={choice:3,boolean:2,recognition:5,fingerspelling:6,watch_choice:3,video_choice:3};const counts:Record<string,number>={};
  for(const q of questions)counts[q.answer_type]=(counts[q.answer_type]??0)+1;
  const sum=Object.keys(counts).reduce((s,k)=>s+(weights[k]??0),0);
  const rows=questions.map((q,index)=>{const exact=total*(weights[q.answer_type]??0)/(sum*(counts[q.answer_type]??1));return {...q,index,value:Math.floor(exact),fraction:exact-Math.floor(exact)};});
@@ -33,7 +33,7 @@ export async function heartState(tx:Tx,user:string){
 export async function runView(tx:Tx,id:string,user:string):Promise<(Record<string,any>&{questions:Record<string,any>[]})|null>{
  const [run]=await tx`select r.*,(select coalesce(sum(a.amount),0)::int from xp_awards a where a.run_id=r.id) as xp_earned,
  (select coalesce(jsonb_agg(jsonb_build_object('exercise_id',q.exercise_id,'xp_value',q.xp_value,'sort_order',q.sort_order,'answered',q.attempt_id is not null,
- 'correct',a.is_correct,'selected_option_id',case when x.answer_type='recognition' then null else a.selected_option_id end,
+ 'correct',a.is_correct,'selected_option_id',case when x.answer_type in ('recognition','fingerspelling') then null else a.selected_option_id end,
  'response_text',a.response_text,'recognition_confidence',a.recognition_confidence::text) order by q.sort_order),'[]'::jsonb)
  from lesson_run_questions q join exercises x on x.id=q.exercise_id left join exercise_attempts a on a.id=q.attempt_id where q.run_id=r.id) as questions
  from lesson_runs r join enrollments e on e.id=r.enrollment_id where r.id=${id} and e.user_id=${user}`;
@@ -71,7 +71,7 @@ export async function recordRunAnswer(tx:Tx,user:string,runId:string,exercise:st
  if(run.completed_at)return {status:409,body:{error:'This attempt is complete. Start another from the results.'}};
  if(q.next_exercise_id!==exercise)return {status:409,body:{error:'Answer the current question first.'}};
  if(hearts.hearts===0)return {status:423,body:{error:'No hearts left. Review material or restore a heart to resume.',hearts}};
- if((q.answer_type==='recognition')!==Boolean(evidence))return {status:400,body:{error:'Use the required answer control.'}};
+ if((['recognition','fingerspelling'].includes(q.answer_type))!==Boolean(evidence))return {status:400,body:{error:'Use the required answer control.'}};
  let [saved]=await tx`insert into exercise_attempts(id,enrollment_id,exercise_id,selected_option_id,response_text,recognition_confidence,is_correct) select ${attemptId},${run.enrollment_id},${exercise},${optionId},${evidence?.label??null},${evidence?.confidence??null},false where ${Boolean(evidence)} or exists(select 1 from exercise_options where id=${optionId} and exercise_id=${exercise}) on conflict(id) do nothing returning id,is_correct`;
  if(!saved)[saved]=await tx`select id,is_correct from exercise_attempts where id=${attemptId} and enrollment_id=${run.enrollment_id} and exercise_id=${exercise} and selected_option_id is not distinct from ${optionId}`;
  if(!saved){const [collision]=await tx`select id from exercise_attempts where id=${attemptId}`;return {status:collision?409:400,body:{error:collision?'Submission ID already used.':'Answer choice unavailable.'}};}
@@ -120,7 +120,7 @@ export const gamification=Router();
 gamification.get('/hearts',async(_req,res)=>res.json(await sql.begin(tx=>heartState(tx,res.locals.user.id))));
 async function practiceView(tx:Tx,round:Record<string,any>){
  const [score]=await tx`select count(*)::int as correct_count from practice_submissions where round_id=${round.id} and is_correct`;
- const [question]=round.completed_at?[]:await tx`select x.id,x.prompt,q.question_index,
+ const [question]=round.completed_at?[]:await tx`select x.id,x.prompt,x.answer_type,case when x.answer_type='watch_choice' then (select s.demo_path from signs s where s.id=x.sign_id and s.is_published) end as video_path,q.question_index,
  l.is_published and c.is_published and exists(
    select 1 from enrollments e join lesson_progress p on p.enrollment_id=e.id
    where e.user_id=${round.user_id} and e.course_id=c.id and p.lesson_id=l.id and p.completed_at is not null
@@ -131,8 +131,8 @@ async function practiceView(tx:Tx,round:Record<string,any>){
    select 1 from practice_submissions s where s.round_id=q.round_id and s.question_index=q.question_index and s.is_correct
  ) order by q.question_index limit 1`;
  if(question&&!question.eligible)return {id:round.id,correct_count:score?.correct_count??0,completed_at:round.completed_at,heart_restored:round.heart_restored,question:null};
- const options=question?await tx`select id,option_text from exercise_options where exercise_id=${question.id} order by sort_order`:[];
- return {id:round.id,correct_count:score?.correct_count??0,completed_at:round.completed_at,heart_restored:round.heart_restored,question:question?{id:question.id,prompt:question.prompt,question_index:question.question_index,options}:null};
+ const options=question?await tx`select o.id,case when ${question.answer_type}='video_choice' then 'Video ' || o.sort_order else o.option_text end as option_text,s.demo_path as video_path from exercise_options o left join signs s on s.id=o.sign_id and s.is_published where exercise_id=${question.id} order by o.sort_order`:[];
+ return {id:round.id,correct_count:score?.correct_count??0,completed_at:round.completed_at,heart_restored:round.heart_restored,question:question?{id:question.id,prompt:question.prompt,answer_type:question.answer_type,video_path:question.video_path,question_index:question.question_index,options}:null};
 }
 gamification.post('/practice/start',async(_req,res)=>{
  const result=await sql.begin(async tx=>{
@@ -142,7 +142,7 @@ gamification.post('/practice/start',async(_req,res)=>{
   const seen=await tx`select x.id from enrollments e join lesson_progress p on p.enrollment_id=e.id
   join lessons l on l.id=p.lesson_id and l.course_id=e.course_id join courses c on c.id=l.course_id
   join exercises x on x.lesson_id=l.id
-  where e.user_id=${user} and p.completed_at is not null and x.answer_type in ('choice','boolean')
+  where e.user_id=${user} and p.completed_at is not null and x.answer_type in ('choice','boolean','watch_choice','video_choice')
   and l.is_published and c.is_published order by random() limit 3`;
   if(!seen.length)return {status:404,body:{error:'Complete a lesson with multiple-choice or true-or-false exercises to unlock Practice.',hearts}};
   const [round]=await tx`insert into practice_rounds(user_id) values(${user}) returning *`;

@@ -533,3 +533,15 @@ XP is derived from xp_awards, not stored as a profile balance or duplicated in l
 The service currently allocates lesson XP by answer type with weights of choice 30%, boolean 20% and recognition 50%, renormalized when a type is absent. Unclaimed first-time question XP can be recovered on a retry. Replays after perfection award reduced XP based on correct answers. Hearts are shared across lessons and regenerate one every 30 minutes, up to three. These are service policies, not column defaults.
 
 Related artifacts: [ERD PNG](ER-Schema.png), [ERD SVG](ER-Schema.svg), [editable ERD](Normalized-ERD.uml.txt).
+## Visual exercise schema extension — 27 November 2026
+
+| Table / column | Type | Purpose |
+| --- | --- | --- |
+| exercises.target_word | varchar(20), nullable | Required uppercase target for fingerspelling only; excludes J/Z and spaces |
+| exercises.answer_type | varchar(16) | choice, boolean, recognition, fingerspelling, watch_choice, video_choice |
+| exercises.sign_id | uuid, nullable FK signs.id | Single-sign recognition target or watch-choice prompt video |
+| exercise_options.sign_id | uuid, nullable FK signs.id | Sign-library video used as a video-choice answer |
+
+Existing attempts, runs, XP and guest storage are reused. See
+[Visual-And-Fingerspelling-Exercises.md](Visual-And-Fingerspelling-Exercises.md) for
+grading, publication and deployment details.

@@ -288,12 +288,19 @@ test('mixed answer types grade on server, keep keys private and save only truste
  globalThis.__lessonSql=async(parts,...values)=>(await db.query(parts.reduce((s,p,i)=>s+(i?`$${i}`:'')+p,''),values)).rows;
  globalThis.__lessonSql.begin=callback=>callback(globalThis.__lessonSql);
  try{
-  const lesson=uid(400),boolean=uid(402),camera=uid(403);
+  const lesson=uid(400),boolean=uid(402),camera=uid(403),word=uid(404),watch=uid(405),videos=uid(406);
   await db.exec(`insert into lessons(id,course_id,title,content,sort_order) values ('${lesson}','${c1}','Mixed','Study',2);
    insert into lesson_signs values ('${lesson}','${sign}',1);
    insert into exercises(id,lesson_id,prompt,sort_order,answer_type,sign_id) values ('${boolean}','${lesson}','True?',2,'boolean',null),('${camera}','${lesson}','Sign A',3,'recognition','${sign}');
    insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order) values
    ('${uid(412)}','${boolean}','True',true,1),('${uid(413)}','${boolean}','False',false,2);
+   update signs set is_published=true,demo_path='signs/' || id || '/demo.mp4' where id in ('${sign}','${otherSign}');
+   insert into lesson_signs values ('${lesson}','${otherSign}',2);
+   insert into exercises(id,lesson_id,prompt,sort_order,answer_type,target_word) values ('${word}','${lesson}','Spell AA',4,'fingerspelling','AA');
+   insert into exercises(id,lesson_id,prompt,sort_order,answer_type,sign_id) values ('${watch}','${lesson}','Watch the video',5,'watch_choice','${sign}'),('${videos}','${lesson}','Choose a video',6,'video_choice',null);
+   insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order,sign_id) values
+    ('${uid(415)}','${watch}','A',true,1,null),('${uid(416)}','${watch}','B',false,2,null),
+    ('${uid(417)}','${videos}','Do not expose this answer label',true,1,'${sign}'),('${uid(418)}','${videos}','Another hidden label',false,2,'${otherSign}');
    update lessons set is_published=true where id='${lesson}';`);
   const bundle=await build({entryPoints:['src/personal.ts'],bundle:true,write:false,platform:'node',format:'esm',packages:'external',plugins:[{name:'mixed-db',setup(b){b.onResolve({filter:/^\.\/db\/index\.js$/},()=>({path:'db',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const connection=Object.assign((...args)=>globalThis.__lessonSql(...args),{begin:fn=>globalThis.__lessonSql.begin(fn)})'}));}}]});
   const source=bundle.outputFiles[0].text.replaceAll('from "express"',`from ${JSON.stringify(import.meta.resolve('express'))}`);
@@ -308,8 +315,11 @@ test('mixed answer types grade on server, keep keys private and save only truste
   assert.equal((await action('complete',{})).code,409);
   const get=response();await personal.stack.find(l=>l.route?.path==='/lessons/:id').route.stack[0].handle({params:{id:lesson}},get);
   assert.deepEqual(get.body.exercises.find(q=>q.answer_type==='recognition').options,[]);assert.ok(!JSON.stringify(get.body).includes('Not recognized'));
-  process.env.RECOGNITION_INTERNAL_TOKEN='internal-test';let detected='B';
-  globalThis.fetch=async(url,options)=>{assert.equal(options.headers['X-Recognition-Key'],'internal-test');if(url.endsWith('/capabilities'))return Response.json({labels:['A','B'],model:'model-test',threshold:.8});if(url.endsWith('/sessions'))return Response.json({session_id:'a'.repeat(43)});if(url.endsWith('/frames'))return Response.json({emissions:[{label:detected,confidence:.95}]});return new Response(null,{status:204});};
+  assert.ok(get.body.exercises.find(q=>q.id===watch).video_path);
+  assert.equal(get.body.exercises.find(q=>q.id===videos).options[0].option_text,'Video 1');
+  assert.ok(!JSON.stringify(get.body).includes('Do not expose this answer label'));
+  process.env.RECOGNITION_INTERNAL_TOKEN='internal-test';let detected='B',hands=[{}];
+  globalThis.fetch=async(url,options)=>{assert.equal(options.headers['X-Recognition-Key'],'internal-test');if(url.endsWith('/capabilities'))return Response.json({labels:['A','B'],model:'model-test',threshold:.8});if(url.endsWith('/sessions'))return Response.json({session_id:'a'.repeat(43)});if(url.endsWith('/frames'))return Response.json({hands,emissions:detected?[{label:detected,confidence:.95}]:[]});return new Response(null,{status:204});};
   const router=personal.stack.find(l=>l.handle?.stack?.some(r=>r.route?.path==='/lessons/:id/recognition')).handle;
   const create=router.stack.find(l=>l.route?.path==='/lessons/:id/recognition').route.stack[0].handle;
   const denied=response(u2);await create({params:{id:lesson},body:{exercise_id:camera,run_id:runId}},denied);assert.equal(denied.code,404);
@@ -319,6 +329,20 @@ test('mixed answer types grade on server, keep keys private and save only truste
   async function frame(){const res=response();await sessionMiddleware({params:{session:started.body.session_id}},res,()=>{});await router.stack.find(l=>l.route?.path==='/lesson-recognition/:session/frames').route.stack.at(-1).handle({body:Buffer.from('test JPEG forwarded to trusted mock'),is:()=>true,get:()=> '1000'},res);return res;}
   assert.equal((await frame()).body.correct,false);detected='A';assert.equal((await frame()).body.correct,true);
   assert.equal(await scalar(`select response_text from exercise_attempts where exercise_id='${camera}' and is_correct`),'A');
+  assert.equal((await action('attempt',{attempt_id:uid(424),exercise_id:word,response_text:'AA',recognition_confidence:1})).code,400,'Browser spelling cannot grade itself');
+  const wordSession=response();await create({params:{id:lesson},body:{exercise_id:word,run_id:runId}},wordSession);started.body.session_id=wordSession.body.session_id;
+  assert.equal((await frame()).body.spelling,'A');
+  assert.equal((await frame()).body.spelling,'A','Repeated frames must not fill a repeated letter');
+  const submit=async()=>{const res=response();await sessionMiddleware({params:{session:wordSession.body.session_id}},res,()=>{});await router.stack.find(l=>l.route?.path==='/lesson-recognition/:session/submit').route.stack[0].handle({},res);return res;};
+  assert.equal((await submit()).code,400);
+  detected=null;hands=[];await frame();await frame();detected='A';hands=[{}];
+  assert.equal((await frame()).body.complete,true);
+  assert.equal(await scalar(`select count(*)::int from exercise_attempts where exercise_id='${word}'`),0,'Capture does not grade before submission');
+  assert.equal((await submit()).body.correct,true);
+  assert.equal((await submit()).body.correct,true,'Submission retry returns the saved result');
+  assert.equal(await scalar(`select count(*)::int from exercise_attempts where exercise_id='${word}'`),1);
+  assert.equal((await action('attempt',{attempt_id:uid(425),exercise_id:watch,selected_option_id:uid(415)})).body.correct,true);
+  assert.equal((await action('attempt',{attempt_id:uid(426),exercise_id:videos,selected_option_id:uid(417)})).body.correct,true);
   assert.equal((await action('complete',{})).code,200);
  }finally{globalThis.fetch=originalFetch;if(token===undefined)delete process.env.RECOGNITION_INTERNAL_TOKEN;else process.env.RECOGNITION_INTERNAL_TOKEN=token;delete globalThis.__lessonSql;}
 });

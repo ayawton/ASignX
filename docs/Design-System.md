@@ -27,8 +27,11 @@ existing logo assets. App titles are about 28–32px; body copy is 14–16px; me
 is 12–13px. Check actual contrast on the surface used.
 
 Use white panels, restrained pale blue fills, and quiet 1px borders.
+Use squircles instead of sharp squares for interface surfaces and controls.
 Squircle corners are the system-wide default for new and existing buttons, inputs,
-dropdowns, cards, panels, and dialogs. Reuse `client/src/shape-tokens.css`:
+dropdowns, cards, panels, and dialogs, including icon-only actions and pagination.
+Do not introduce square-cornered versions of these elements in new designs.
+Reuse `client/src/shape-tokens.css`:
 `--radius-control` (12px) for controls, `--radius-panel` (20px) for larger containers,
 and `--radius-detail` (8px) for small nested details. Use `corner-shape: squircle`
 with these radii; browsers without support retain the rounded-square fallback.
@@ -66,12 +69,68 @@ documented category palette.
   show the same ring when clicked as text inputs do. Load shared field states after
   page styles so page-specific input rules cannot split their appearance.
 - Board view was intentionally removed. Do not reintroduce it without a new need.
+- Sliders (`input[type=range]`) use the borderless treatment originally defined
+  for the course banner designer in `components/CourseCover.css`. Shared rules
+  live in `form-states.css`: a 4px borderless track and 16px blue circular thumb
+  with native range interaction, blue accent, transparent
+  background, zero border, zero padding, no box shadow, and a 44px interaction
+  height. Keep this treatment on hover, focus and disabled states; do not give
+  sliders the surrounding box used by text fields. Keyboard focus retains an
+  accessible outline; disabled sliders have a muted appearance. Keep visible
+  labels and current values, and preserve native keyboard controls. Apply this
+  to graphic font size, pattern angle and pattern density in the course designer.
+  All sliders share the same dimensions: **4px track thickness**, **16px circular
+  thumb diameter**, and **at least 44px interaction height**. These are the shared
+  system dimensions, not measurements copied from another page. Reuse them for
+  future sliders so the course designer and newer screens remain consistent.
 - Keep keyboard focus visible, touch controls at least 44px tall, and disabled text
   readable. Tabs support arrow keys. Provide loading, empty, retry, and error states.
 - Motion is brief feedback. Respect reduced-motion preferences. Never hide content
   behind an entrance animation.
 
 ### Scrolling workspaces and course import
+
+#### Shared form action footers
+
+Use the text import footer as the reference for form actions throughout the system.
+Place action buttons at the far right of the card's content area, with no extra
+horizontal padding on the action group. Preserve the card's normal content inset
+and the buttons' own internal padding. Place the conditional downward scroll arrow
+at the far left on the same row. Cancel precedes the primary save/create action;
+keep visual and keyboard order consistent. Controls wrap on narrow screens without
+overflowing or introducing a separate alignment inset.
+
+Keep the footer sticky at the viewport bottom within its own form card. Its base
+is white. Above it, use one full-width vertical gradient: transparent at the top,
+white at the bottom. Extend the fade to both interior card edges, including the
+card's horizontal padding, while leaving borders and bottom corners visible.
+Show the fade and down-arrow only while that card has content below the visible
+area; hide both at the end. The fade ignores pointer events and must not block
+controls. Keep enough separation so the final content remains readable. Do not
+add a divider border, boxed action panel, or extra left/right action-group padding.
+This functional scroll fade is an approved exception to the decorative-gradient
+restriction. Individual cards keep their own actions; do not merge them into a
+page-wide toolbar.
+
+Form-and-preview editors use a centered working area up to 1200px wide, including
+their page heading, with 24px column gaps. Extra wide-screen space belongs outside
+the editor, not between its form and preview. Draft courses use a flexible form
+and a 280–360px preview; text import uses equal flexible columns. Set grid children
+to min-width:0 and let forms fill their tracks without separate width caps.
+Draft course layouts stack at 1100px; text import stacks at 1000px. Do not add
+height caps or overflow containers that change document scrolling or sticky behavior.
+Course layout samples use a responsive grid with a 220px preferred minimum,
+shrinking to one column on narrow phones. Keep the desktop learner preview below
+the measured workspace header; disable its sticky position when stacked.
+Course details uses an Outfit section heading within its legend, matching the
+Course graphic heading in size and hierarchy.
+Course title is required, marked by a red asterisk beside its label. Description
+and graphic text are optional. Validate fields inline, focus the first invalid
+field, and keep service failures in general alerts. Save stays enabled when the
+form is editable so users can trigger validation; prevent submission while busy
+or unavailable. Apply the shared form action footer rules above: Cancel before
+Save at the far right, conditional SVG down-arrow at the far left, no extra
+action-group padding, and a transparent-to-white fade above the white footer.
 
 Keep the dashboard header above a fixed desktop sidebar. Measure the actual header
 height into `--workspace-header-height`; anchor the sidebar immediately below it

@@ -10,3 +10,25 @@
 @media(prefers-reduced-motion:reduce) {
  :root body :is(input, textarea, select) { transition:none; }
 }
+
+/* Sliders use the existing borderless course-cover treatment, not field boxes. */
+:root body input[type=range],
+:root body .admin-form input[type=range],
+:root body input[type=range]:is(:hover,:focus,:disabled) {
+ appearance:none;
+ border:0;
+ border-radius:0;
+ background:transparent;
+ padding:0;
+ box-shadow:none;
+ min-height:44px;
+ accent-color:var(--accent,#2962f5);
+ cursor:pointer;
+}
+:root body input[type=range]:focus:not(:focus-visible) { outline:none; }
+:root body input[type=range]:focus-visible { outline:2px solid var(--accent,#2962f5); outline-offset:2px; }
+:root body input[type=range]:disabled { cursor:not-allowed; opacity:.55; }
+:root body input[type=range]::-webkit-slider-runnable-track { height:4px; border:0; border-radius:999px; background:var(--line,#e0e7f0); box-shadow:none; }
+:root body input[type=range]::-webkit-slider-thumb { appearance:none; width:16px; height:16px; margin-top:-6px; border:0; border-radius:50%; background:var(--accent,#2962f5); box-shadow:none; }
+:root body input[type=range]::-moz-range-track { height:4px; border:0; border-radius:999px; background:var(--line,#e0e7f0); box-shadow:none; }
+:root body input[type=range]::-moz-range-thumb { width:16px; height:16px; border:0; border-radius:50%; background:var(--accent,#2962f5); box-shadow:none; }

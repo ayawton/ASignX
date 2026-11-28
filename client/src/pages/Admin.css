@@ -39,3 +39,27 @@
 @media(max-width:650px){.import-entry-actions{width:100%;align-items:stretch}.import-entry-actions>a{flex:1}.import-lesson-heading{align-items:flex-start}.admin-form .import-textarea{font-size:12px}}
 
 .course-text-import .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Each import card owns its sticky controls; there is no page-wide action bar. */
+.course-text-import { --import-sticky-top:calc(var(--workspace-header-height,80px) + 24px); --import-card-padding:24px; }
+.course-import-grid>.import-source,.course-import-grid>.import-preview { position:static; max-height:none; overflow:visible; }
+.import-card-header { margin-bottom:20px; }
+.import-card-header h2 { margin:0; }
+.import-card-footer { position:sticky; bottom:0; z-index:10; margin:48px calc(-1 * var(--import-card-padding)) calc(-1 * var(--import-card-padding)); padding:16px var(--import-card-padding) calc(16px + env(safe-area-inset-bottom)); background:var(--paper,#fff); }
+.import-card-footer::before { content:""; position:absolute; left:0; right:0; bottom:100%; height:40px; background:linear-gradient(to top,#fff,rgba(255,255,255,0)); pointer-events:none; }
+.import-card-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.import-card-actions .btn,.import-card-actions .text-link { min-height:44px; }
+.import-card-actions .text-link { display:inline-flex; align-items:center; padding:8px; }
+.dashboard-page-content .course-text-import .import-error { scroll-margin-top:var(--import-sticky-top); }
+.course-text-import :is(textarea,input,summary) { scroll-margin-block:calc(var(--workspace-header-height,80px) + 24px) 120px; }
+.import-structure-toggle { display:none; }
+.admin-authoring-grid>.admin-outline { position:sticky; top:calc(var(--workspace-header-height,80px) + 24px); max-height:calc(100dvh - var(--workspace-header-height,80px) - 48px); overflow-y:auto; scrollbar-gutter:stable; }
+@media(max-width:1000px) {
+ .course-import-grid>.import-source,.course-import-grid>.import-preview { position:static; max-height:none; overflow:visible; }
+ .import-structure-toggle { display:flex; align-items:center; min-height:44px; }
+ .import-preview-content { display:none; }
+ .import-preview-content.is-open { display:block; margin-top:16px; }
+}
+@media(max-width:900px) {
+ .course-text-import { --import-card-padding:20px; }
+ .admin-authoring-grid>.admin-outline { position:static; max-height:none; overflow:visible; }
+}

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Camera, ClipboardCheck, Gamepad2, Hand, LayoutDashboard, LogOut, Trophy, UserRound } from 'lucide-react'
+import { BookOpen, Camera, ClipboardCheck, Gamepad2, Hand, LayoutDashboard, LogOut, Menu, Trophy, UserRound } from 'lucide-react'
 import AchievementNotice from './AchievementNotice'
 import Hearts from './Hearts'
 import { api, useAuth } from '../auth'
@@ -13,6 +13,17 @@ export default function DashboardLayout() {
  const [resolvedId, setResolvedId] = useState(null)
  const [profileError, setProfileError] = useState('')
  const [retry, setRetry] = useState(0)
+ const workspace=useRef(null),header=useRef(null)
+ const [navigationOpen,setNavigationOpen]=useState(false)
+ useEffect(()=>{
+  if(!header.current||!workspace.current)return
+  const measure=()=>workspace.current?.style.setProperty('--workspace-header-height',`${header.current.getBoundingClientRect().height}px`)
+  measure()
+  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure)
+  observer?.observe(header.current)
+  window.addEventListener('resize',measure)
+  return()=>{observer?.disconnect();window.removeEventListener('resize',measure)}
+ },[resolvedId])
  useEffect(() => {
   let active = true
   if (user) api('/me/profile').then(profile => { if (active) { if(profile.id !== user.id) throw new Error('Your account changed. Please try again.'); setAdminId(profile.role === 'admin' ? user.id : null); setResolvedId(user.id); setProfileError('') } }).catch(error => { if (active) setProfileError(error.message) })
@@ -33,11 +44,13 @@ export default function DashboardLayout() {
  if (user && resolvedId !== user.id) return <section className="container studio-section">{profileError ? <><p role="alert">{profileError}</p><button className="btn" onClick={() => { setProfileError(''); setRetry(value => value+1) }}>Try again</button><button className="text-link" disabled={busy} onClick={leave}>Log out</button>{error && <p role="alert">{error}</p>}</> : <p role="status">Loading your workspace…</p>}</section>
  const destination = workspaceDestination(pathname, isAdmin)
  if (destination) return <Navigate to={destination} replace />
- return <div className={`dashboard-workspace${focusedLesson ? ' is-lesson-focused' : ''}`}>
-  <header className="dashboard-header"><Link to={isAdmin ? '/dashboard/admin' : '/dashboard'} aria-label="ASignX dashboard"><img src="/branding/asignx-horizontal-color.svg" alt="ASignX" width="160" height="47" /></Link><span>{isAdmin ? 'Administration' : 'Your learning space'}</span>{!isAdmin&&<Hearts/>}<Link to="/dashboard/profile"><UserRound size={18} /> Your account</Link></header>
+ return <div ref={workspace} className={`dashboard-workspace${focusedLesson ? ' is-lesson-focused' : ''}`}>
+  <header ref={header} className="dashboard-header"><Link to={isAdmin ? '/dashboard/admin' : '/dashboard'} aria-label="ASignX dashboard"><img src="/branding/asignx-horizontal-color.svg" alt="ASignX" width="160" height="47" /></Link><span>{isAdmin ? 'Administration' : 'Your learning space'}</span>{!isAdmin&&<Hearts/>}<Link to="/dashboard/profile"><UserRound size={18} /> Your account</Link></header>
   {!isAdmin && <AchievementNotice key={user?.id} />}
   <div className="container learner-dashboard">
-   {!focusedLesson && <aside className="learner-sidebar" aria-label="Your workspace">
+   {!focusedLesson && <aside className="learner-sidebar" aria-label="Your workspace" onKeyDown={event=>{if(event.key==='Escape')setNavigationOpen(false)}}>
+    <button className="workspace-navigation-toggle" type="button" aria-expanded={navigationOpen} aria-controls="workspace-navigation-panel" onClick={()=>setNavigationOpen(value=>!value)}><Menu size={18} aria-hidden="true"/>Workspace navigation</button>
+    <div id="workspace-navigation-panel" className={`workspace-navigation-panel${navigationOpen?' is-open':''}`} onClick={event=>{if(event.target.closest('a'))setNavigationOpen(false)}}>
     <span className="learner-workspace"><Hand size={20} /> {isAdmin ? 'Admin workspace' : 'Your workspace'}</span>
     <nav aria-label="Dashboard navigation">
      {!isAdmin && <><NavLink to="/dashboard" end><LayoutDashboard size={18} /> Overview</NavLink>
@@ -52,6 +65,7 @@ export default function DashboardLayout() {
     {user?.role === 'guest' && <p>Guest progress is temporary and is cleared when you log out.</p>}
     {error && <p role="alert">{error}</p>}
     <button type="button" onClick={leave} disabled={busy}><LogOut size={17} />{busy ? 'Logging out…' : 'Log out'}</button>
+    </div>
    </aside>}
    <div className="dashboard-page-content"><Outlet /></div>
   </div>

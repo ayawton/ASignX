@@ -24,5 +24,19 @@ try {
  const invalidEditor=renderToStaticMarkup(h(Editor,{question:{prompt:'',answer_type:'fingerspelling',target_word:'J',options:[]},index:0,signs:[],errors:{'exercises.0.prompt':'Enter the question text.','exercises.0.target_word':'Use supported letters.'},onChange(){},onRemove(){}}))
  assert.equal((invalidEditor.match(/aria-invalid="true"/g)||[]).length,2)
  assert.ok(invalidEditor.includes('aria-describedby="exercise-error-0-target_word"')&&invalidEditor.includes('Use supported letters.'))
+ const collapsedEditor=renderToStaticMarkup(h(Editor,{question:{prompt:'Choose the letter A',answer_type:'choice',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]},index:0,signs:[],expanded:false,onExpandedChange(){},onChange(){},onRemove(){}}))
+ assert.ok(collapsedEditor.includes('aria-expanded="false"')&&collapsedEditor.includes('hidden=""'))
+ assert.ok(collapsedEditor.includes('Choose the letter A')&&collapsedEditor.includes('value="B"'),'Collapsed questions retain their field values and expose a prompt summary')
+ for(const type of ['choice','watch_choice','video_choice','boolean','recognition','fingerspelling']){
+  const camera=['recognition','fingerspelling'].includes(type)
+  const markup=renderToStaticMarkup(h(Editor,{question:{prompt:'Question first',answer_type:type,target_word:'CAT',options:camera?[]:[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]},index:0,signs:[],onChange(){},onRemove(){}}))
+  assert.ok(markup.indexOf('Question text')<markup.indexOf('Answer type'),'Prompt precedes answer controls')
+  assert.equal(markup.includes('Add choice'),!camera&&type!=='boolean',`${type} choice controls`)
+  assert.equal(markup.includes('Choose an answer'),!camera,`${type} answer selector`)
+  assert.equal(markup.includes('Delete choice 1'),!camera&&type!=='boolean',`${type} choice deletion`)
+  assert.ok(!markup.includes('type="radio"'),'Correct answers use a dropdown')
+ }
+ const readonly=renderToStaticMarkup(h(Editor,{question:{prompt:'Read only',answer_type:'choice',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]},index:0,signs:[],disabled:true,onChange(){},onRemove(){}}))
+ assert.ok(!readonly.includes('Delete question')&&!readonly.includes('Delete choice'),'Read-only questions hide delete controls')
  console.log('PASS visual answer labels, video error state, word camera initial state and new exercise editor choices')
 } finally {await vite.close()}

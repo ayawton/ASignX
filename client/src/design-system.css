@@ -25,6 +25,38 @@
         --radius-detail: 8px;
         --editor-max-width: 1300px;
         --editor-gap: 24px;
+        --status-draft-bg: #fff3d8;
+        --status-draft-ink: #7a5b22;
+        --status-published-bg: #e7f3ec;
+        --status-published-ink: #35694e;
+        --status-archived-bg: #eef1f5;
+        --status-archived-ink: #586579;
+    }
+    .course-status-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 30px;
+        padding: 6px 10px;
+        border-radius: var(--radius-control);
+        corner-shape: squircle;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.3;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .course-status-tag.is-compact { width: 30px; height: 30px; padding: 0; justify-content: center; }
+    .exercise-editor-disclosure { margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius-control); corner-shape: squircle; background: var(--paper); min-width: 0; }
+    .exercise-question-heading { margin: 0; }
+    .exercise-question-toggle { display: grid; grid-template-columns: 18px auto minmax(0,1fr); align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 12px 16px; border: 0; border-radius: var(--radius-control); corner-shape: squircle; background: transparent; color: var(--ink); font: 600 14px/1.5 'DM Sans',sans-serif; text-align: left; cursor: pointer; }
+    .exercise-question-toggle:hover { background: var(--cream); }
+    .exercise-question-summary { color: var(--muted); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .exercise-editor-disclosure > .exercise-question-body { border: 0; margin: 0; padding: 0 16px 16px; min-width: 0; }
+    .exercise-question-body[hidden] { display: none; }
+    @media(max-width:550px) {
+        .exercise-question-toggle { grid-template-columns: 18px minmax(0,1fr); }
+        .exercise-question-summary { grid-column: 2; }
     }
     /* Reusable ASignX design rules. Page composition and artwork stay local. */
     /* Shared rules migrated from studio.css */
@@ -869,3 +901,31 @@
     background: var(--accent,#2962f5);
     box-shadow: none;
 }
+
+/* Semantic status colors must outrank unlayered page defaults. */
+.course-status-tag.status-draft { background: var(--status-draft-bg); color: var(--status-draft-ink); }
+.course-status-tag.status-published { background: var(--status-published-bg); color: var(--status-published-ink); }
+.course-status-tag.status-archived { background: var(--status-archived-bg); color: var(--status-archived-ink); }
+
+/* Shared application dialogs and compact exercise editing. */
+.app-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto; box-sizing: border-box; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-panel); corner-shape: squircle; background: var(--paper); color: var(--ink); }
+.app-dialog::backdrop { background: rgb(24 41 76 / 35%); }
+.app-dialog h2 { margin: 0 0 12px; font-size: 24px; }
+.app-dialog p { color: var(--text); line-height: 1.6; }
+.app-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.btn.btn-danger { background: #a52b38; border-color: #a52b38; color: white; }
+.btn.btn-danger:hover { background: #87212d; border-color: #87212d; }
+.danger-icon-button { display: inline-flex; justify-content: center; align-items: center; width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-control); corner-shape: squircle; background: #fff0f1; color: #a52b38; cursor: pointer; }
+.danger-icon-button:hover:not(:disabled) { background: #ffe0e4; color: #87212d; }
+.danger-icon-button:focus-visible, .app-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.danger-icon-button:disabled { opacity: .45; cursor: not-allowed; }
+.exercise-question-header { display: flex; align-items: center; gap: 8px; padding-right: 8px; }
+.exercise-question-header .exercise-question-heading { flex: 1; min-width: 0; }
+.exercise-question-header .exercise-question-toggle { width: 100%; }
+.exercise-answer-toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; align-items: start; gap: 12px; margin: 16px 0; }
+.exercise-answer-toolbar > .btn { align-self: start; margin-top: 28px; }
+.course-content-editor .exercise-answer-toolbar label { margin: 0; min-width: 0; }
+.exercise-choice-row { display: flex; align-items: flex-start; gap: 12px; margin: 12px 0; }
+.exercise-choice-row > label { flex: 1; min-width: 0; margin: 0; }
+.exercise-choice-row > .danger-icon-button { margin-top: 28px; }
+@media (max-width: 750px) { .exercise-answer-toolbar { grid-template-columns: minmax(0,1fr); } .exercise-answer-toolbar > .btn { margin-top: 0; justify-self: start; } }

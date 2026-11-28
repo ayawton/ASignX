@@ -141,7 +141,8 @@ editor content edge. Use a decorative 16px left-arrow SVG, an 8px icon/text gap,
 13px semibold blue text, transparent background, no border, no extra horizontal
 padding, a minimum 44px click height, and 8px spacing before the heading. Hover
 uses darker blue and an underline; keyboard focus uses a visible squircle outline.
-Keep the destination in the label: Back to courses or Back to course. Use an
+Keep the destination in the label: Back to courses, Back to course, or Back to
+course lessons. Use an
 explicit route to that destination rather than browser history. Retain text on
 small screens for these forms. Cancel stays in the form footer and remains
 distinct from the page-level back link.
@@ -149,23 +150,85 @@ distinct from the page-level back link.
 #### Course content editor
 
 Manage content uses the approved outline-and-lesson sample: the shared editor
-width, a 280px desktop outline, a flexible lesson form, and the shared column gap.
+width, an outline sized with `clamp(280px,30%,380px)` and an editor that takes the
+remaining space after the shared gap. This replaces the rigid 30/70 split so
+medium screens retain a useful editing area. Empty and open editor cards fill the identical right column;
+do not let generic form width caps shrink the open editor.
 The outline follows the document below the measured header without an internal
 scrollbar; stack it above the form at 1100px and below. Align lesson numbers,
 titles and XP in each row, with a pale blue selected state and a quiet blue border.
 Do not add per-lesson menus without defined actions.
 
-Group Edit course details, Import lessons and More actions in a wrapping toolbar.
-Only real lifecycle actions appear under More actions. Publish/Restore remains
-separate with confirmation, and cannot run while a lesson editor is open. Keep
+Place Edit course details and the available lifecycle buttons directly on the left
+of the bottom header action row. Do not hide them in a More actions dropdown.
+Keep Publish/Restore at the far right of that row, retaining
+publication confirmation. Opening a lesson must not change its primary appearance
+or insert conditional helper text that shifts the header. If clicked with a lesson
+editor open, explain in the shared application dialog that it must be saved or closed first; do not
+publish unsaved content. Disable publication while busy or when there are no lessons.
+Leave a clear 16px
+additional gap before Add lesson, beyond the lesson list's own spacing.
+Place Import lessons as a 44px squircle icon link at the far right of the Course
+outline heading row, with an accessible label and tooltip. Preserve its existing
+availability rules. Wrap header actions on smaller screens without overflow. Keep
 published, archived and used lessons read only.
+
+Course status uses `CourseStatus` and shared `course-status-tag` styles with
+decorative SVG icons and visible labels (or accessible labels in compact cards).
+In the course content header, place the status above the title, aligned left.
+Use a responsive 26–34px title with natural wrapping; never leave the status
+floating to the right of a multiline title. Edit and lifecycle actions have
+decorative SVG icons beside their labels; Import remains an icon-only link.
+Group lesson title, order and XP on one compact desktop row, with the title taking
+most space. Stack these fields on phones. Keep written material and sign settings
+available below this row and preserve the existing card footer behavior.
+Draft uses pale amber #fff3d8 with dark amber #7a5b22; Published uses pale green
+#e7f3ec with dark green #35694e; Archived uses gray #eef1f5 with gray ink #586579.
+Reuse `--status-*-bg` and `--status-*-ink` tokens; do not copy page-local palettes.
+Keep these shared semantic color rules unlayered so page defaults cannot override
+them. Scope achievement status colors to `.badge-status` to avoid course collisions.
+All tags use the same compact squircle shape. Archived takes precedence if a
+course has conflicting stored status flags.
+
+Edit course details links from the lesson workspace include `?from=lessons`.
+The details form's Back and Cancel then return to that course's lessons, even
+after a refresh. Edits opened from Manage courses keep the course-list destination.
+Accept only this known context, not arbitrary return URLs.
 
 Lesson title, order, XP and written material precede Lesson signs and Knowledge
 check disclosures. Include selected sign and question counts. Preserve edits
-while collapsed; reopen a section before focusing invalid fields. Only title,
-order and XP are required for draft saving. Written material is required before
+while collapsed; reopen a section before focusing invalid fields.
+When opening a saved lesson, collapse its saved questions by default. Newly added
+questions start expanded. Validation reopens invalid questions without losing edits.
+Lesson signs starts collapsed for saved lessons and expanded for new lessons;
+sign validation errors reopen it. Question headers place a separate soft red
+44px squircle trash button at the right; hide mutation controls in read-only mode.
+Use `danger-icon-button`: pale red #fff0f1, dark red #a52b38, darker hover and
+visible keyboard focus. Confirm question deletion with `AppDialog`.
+Expanded questions put the single-line prompt first, then an answer toolbar.
+Choice, watch-and-choose and video-choice types show a correct-answer dropdown
+and Add choice on that row; retain 2–6 choices, single-line text or sign selectors,
+inline errors and a trash action at the right of each row. Deleting the correct
+choice clears the answer selection; never silently pick another answer.
+True/false shows only its True/False correct-answer selector, without choice
+mutation controls. Recognition and fingerspelling show target sign/word fields,
+without choice or correct-answer controls. Stack toolbar controls on narrow screens.
+Only title, order and XP are required for draft saving. Written material is required before
 publication, not before saving a draft. Show library videos only where available;
 do not invent thumbnails or require clips for text-only sign references.
+Each question is also independently collapsible, with a 44px-or-larger heading
+button, question number and short prompt summary. Use the shared
+`exercise-editor-disclosure` styles, consistent 16px separation, and visible
+keyboard focus. Keep fields mounted while hidden to preserve edits and reopen
+the specific invalid question as well as its parent section before field focus.
+Read-only lessons still allow disclosure toggles, while their editable fields
+and mutation actions remain disabled.
+
+Use reusable `AppDialog` for application alerts and confirmations, including
+unsaved-lesson discard and publish reminders. Native modal dialog behavior keeps
+focus within the dialog, supports Escape and restores focus when closed. Focus
+Cancel first for destructive confirmations. Use right-aligned actions and shared
+squircle tokens. Browser-controlled refresh/tab-close warnings remain native.
 
 Reuse the shared form footer with Close editor before Save lesson. Keep the
 conditional down-arrow and functional fade synchronized with remaining content

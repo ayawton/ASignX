@@ -17,7 +17,7 @@ const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr
    export function useState(initial){const i=h.stateIndex++;if(!(i in h.states))h.states[i]=initial;return [h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}
    export function useRef(initial){const i=h.refIndex++;return h.refs[i]??={current:initial}}
    export function useEffect(){}`
-  if(id.endsWith(':react-router-dom'))return `export const Link='a';export const useParams=()=>({});export const useNavigate=()=>value=>{globalThis.__courseFormTest.destination=value}`
+  if(id.endsWith(':react-router-dom'))return `export const Link='a';export const useLocation=()=>({search:globalThis.__courseFormTest.search||''});export const useParams=()=>({id:globalThis.__courseFormTest.id});export const useNavigate=()=>value=>{globalThis.__courseFormTest.destination=value}`
   if(id.includes(':../components/'))return 'export default function Preview(){return null}'
   return `export async function api(path,options){const h=globalThis.__courseFormTest;h.calls.push({path,...options});if(h.failure)throw h.failure;return {id:'saved-course'}}`
  }
@@ -76,5 +76,10 @@ try{
  h.failure=null;await submit(tree)
  assert.equal(h.destination,'/dashboard/admin/courses/saved-course')
  assert.equal(JSON.parse(h.calls.at(-1).body).title,'Fingerspelling basics')
+ h.id='course1';h.search='?from=lessons';tree=render()
+ assert.equal(find(tree,n=>n.props?.className==='text-link editor-back-link').props.to,'/dashboard/admin/courses/course1')
+ assert.equal(find(tree,n=>n.type==='a'&&n.props.children.trim?.()==='Cancel').props.to,'/dashboard/admin/courses/course1','Contextual Cancel returns to course lessons')
+ h.search='';tree=render()
+ assert.equal(find(tree,n=>n.props?.className==='text-link editor-back-link').props.to,'/dashboard/admin/courses','List-origin edits retain the list destination')
  console.log('PASS course title validation, optional description, first-error focus, API errors and draft saving')
 }finally{await vite.close();delete globalThis.__courseFormTest;if(previousRaf)globalThis.requestAnimationFrame=previousRaf;else delete globalThis.requestAnimationFrame}

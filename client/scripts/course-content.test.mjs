@@ -12,7 +12,7 @@ const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr
  name:'content-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/AdminCourse.jsx'))return
-  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/SignVideo','../useFormScrollCue'].includes(source))return '\0content-test:'+source
+  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/SignVideo','../components/AppDialog','../useFormScrollCue'].includes(source))return '\0content-test:'+source
  },
  load(id){
   if(!id.startsWith('\0content-test:'))return
@@ -35,22 +35,42 @@ try{
  const submit=tree=>find(tree,n=>n.type==='form').props.onSubmit({preventDefault(){}})
  async function mount(course){h.states=[];h.refs=[];h.fixture=course;render();h.effects[0]();h.effects[1]();await new Promise(resolve=>setTimeout(resolve,0));return render()}
  let tree=await mount(fixture)
+ assert.ok(find(find(tree,n=>n.props?.className==='course-content-toolbar'),n=>n.props?.className?.includes('course-publish-button')),'Publish stays in the bottom header action row')
+ assert.equal(find(tree,n=>n.props?.className==='course-more-actions'),undefined,'Lifecycle actions are no longer hidden in a dropdown')
+ assert.ok(find(find(tree,n=>n.props?.className==='course-content-tools'),n=>n.props?.course?.id==='course'),'Lifecycle actions appear directly beside course details')
+ assert.equal(find(find(tree,n=>n.props?.className==='course-outline-heading'),n=>n.props?.['aria-label']==='Import lessons').props.to,'/dashboard/admin/courses/course/import','Import icon belongs to the outline heading')
+ find(tree,n=>n.props?.className?.includes('course-publish-button')).props.onClick();tree=render()
+ assert.ok(find(tree,n=>n.props?.className?.includes('course-publish-confirm')),'Publish opens confirmation when the editor is closed')
+ assert.equal(find(tree,n=>n.type==='a'&&[n.props.children].flat().some(child=>typeof child==='string'&&child.trim()==='Edit course details')).props.to,'/dashboard/admin/courses/course/edit?from=lessons')
  lesson(tree,0).props.onClick();tree=render()
+ assert.equal(find(tree,n=>n.props?.['aria-controls']==='lesson-sign-settings').props['aria-expanded'],false,'Saved lessons start with signs collapsed')
+ const publishButton=find(tree,n=>n.props?.className?.includes('course-publish-button'))
+ assert.equal(publishButton.props.className,'btn course-publish-button','Publish keeps its primary appearance while editing')
+ assert.equal(publishButton.props['aria-describedby'],undefined)
+ assert.equal(publishButton.props.disabled,false)
+ publishButton.props.onClick();tree=render()
+ assert.equal(find(tree,n=>n.props?.title==='Finish editing this lesson').props.confirmLabel,'Got it')
+ find(tree,n=>n.props?.title==='Finish editing this lesson').props.onConfirm();tree=render()
+ assert.equal(find(tree,n=>n.props?.className?.includes('course-publish-confirm')),undefined,'An open lesson cannot start publication')
+ assert.equal(find(tree,n=>n.props?.id==='course-publish-help'),undefined,'Opening a lesson does not insert helper text in the header')
  assert.equal(input(tree,'title').props.value,'Lesson 1')
  input(tree,'title').props.onChange({target:{value:'Revised'}});tree=render()
+ assert.equal(find(tree,n=>n.props?.id==='course-publish-help'),undefined,'Dirty edits do not add header content either')
  assert.ok(find(tree,n=>n.props?.className==='course-unsaved'))
  const cleanup=h.effects[3]()
  let prevented=false
  listeners.get('click')({button:0,target:{closest:()=>({href:'https://asignx.test/dashboard/admin/courses',target:'',hasAttribute:()=>false})},preventDefault(){prevented=true},stopPropagation(){}})
  assert.equal(prevented,true,'Declining a page-link discard prevents navigation')
+ tree=render();find(tree,n=>n.props?.title==='Discard unsaved changes?').props.onCancel();tree=render()
  let unloadPrevented=false
  listeners.get('beforeunload')({preventDefault(){unloadPrevented=true}})
  assert.equal(unloadPrevented,true,'Refresh/tab-close warning is registered while dirty')
  cleanup();h.confirms=0
  lesson(tree,1).props.onClick();tree=render()
  assert.equal(input(tree,'title').props.value,'Revised','Declining discard keeps the current edits')
- assert.equal(h.confirms,1)
- h.allowDiscard=true;lesson(tree,1).props.onClick();tree=render()
+ find(tree,n=>n.props?.title==='Discard unsaved changes?').props.onCancel();tree=render()
+ lesson(tree,1).props.onClick();tree=render()
+ find(tree,n=>n.props?.title==='Discard unsaved changes?').props.onConfirm();tree=render()
  assert.equal(input(tree,'title').props.value,'Lesson 2')
  input(tree,'title').props.onChange({target:{value:' '}});tree=render()
  await submit(tree);tree=render()
@@ -62,10 +82,14 @@ try{
  assert.equal(input(tree,'sort_order').props['aria-invalid'],true,'Duplicate order is shown beside the field')
  input(tree,'sort_order').props.onChange({target:{value:'2'}});tree=render()
  find(tree,n=>n.type==='button'&&Array.isArray(n.props.children)&&n.props.children.at(-1)==='Add question').props.onClick();tree=render()
+ assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,true,'New questions start expanded')
+ find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.onExpandedChange(false);tree=render()
+ assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,false,'Questions collapse without removing their data')
  find(tree,n=>n.props?.['aria-controls']==='lesson-question-settings').props.onClick();tree=render()
  await submit(tree);tree=render()
  assert.equal(find(tree,n=>n.props?.['aria-controls']==='lesson-question-settings').props['aria-expanded'],true,'Invalid question reopens its section')
  const exercise=find(tree,n=>Boolean(n.props?.question)&&n.props.index===0)
+ assert.equal(exercise.props.expanded,true,'Invalid question itself reopens before field focus')
  assert.equal(exercise.props.errors['exercises.0.prompt'],'Enter the question text.')
  exercise.props.onChange({prompt:'Choose A',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]});tree=render()
  h.failure=new Error('Data service unavailable');await submit(tree);tree=render()
@@ -74,7 +98,21 @@ try{
  assert.equal(JSON.parse(h.calls.at(-1).body).title,'Saved lesson')
  tree=await mount({...fixture,is_published:true})
  lesson(tree,0).props.onClick();tree=render()
- assert.equal(find(find(tree,n=>n.type==='form'),n=>n.type==='fieldset').props.disabled,true,'Published lessons remain read only')
+ assert.equal(input(tree,'title').props.disabled,true,'Published lesson fields remain read only while disclosure controls stay usable')
+ assert.equal(find(find(tree,n=>n.type==='form'),n=>n.type==='fieldset').props.disabled,false,'Read-only review can still expand and collapse sections')
  assert.equal(find(tree,n=>n.type==='button'&&n.props.children==='Save lesson'),undefined)
- console.log('PASS lesson selection, discard protection, inline validation, duplicate orders, service errors, saving and published locks')
+ tree=await mount({...fixture,is_archived:true})
+ lesson(tree,0).props.onClick();tree=render()
+ assert.equal(input(tree,'title').props.disabled,true,'Archived lesson editing stays locked')
+ tree=await mount({...fixture,lessons:[{...fixture.lessons[0],exercises:[{prompt:'Saved question',answer_type:'choice',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]}]}]})
+ lesson(tree,0).props.onClick();tree=render()
+ assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,false,'Saved questions start collapsed')
+ find(tree,n=>n.type==='button'&&Array.isArray(n.props.children)&&n.props.children.at(-1)==='Add question').props.onClick();tree=render()
+ assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,false,'Adding a question preserves saved question collapse')
+ assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===1).props.expanded,true,'Added question opens beside collapsed saved questions')
+ h.allowDiscard=true
+ find(tree,n=>n.type==='button'&&n.props?.className?.includes('course-add-lesson')).props.onClick();tree=render()
+ find(tree,n=>n.props?.title==='Discard unsaved changes?').props.onConfirm();tree=render()
+ assert.equal(find(tree,n=>n.props?.['aria-controls']==='lesson-sign-settings').props['aria-expanded'],true,'New lessons start with signs expanded')
+ console.log('PASS lesson selection, discard protection, inline validation, duplicate orders, service errors, saving, question defaults and published locks')
 }finally{await vite.close();delete globalThis.__contentTest;if(oldWindow)globalThis.window=oldWindow;else delete globalThis.window;if(oldDocument)globalThis.document=oldDocument;else delete globalThis.document;if(oldRaf)globalThis.requestAnimationFrame=oldRaf;else delete globalThis.requestAnimationFrame}

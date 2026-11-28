@@ -3,6 +3,7 @@ import { api } from '../auth'
 import { Link } from 'react-router-dom'
 import { Pencil, FilePenLine, CheckCircle2, Archive, BookOpen } from 'lucide-react'
 import CourseCard from '../components/CourseCard'
+import CourseStatus from '../components/CourseStatus'
 import './Admin.css'
 
 function CourseCollection({ title, courses, archived = false }) {
@@ -59,36 +60,7 @@ function CourseCollection({ title, courses, archived = false }) {
                                     {course.is_published || course.is_archived ? 'View content' : 'Manage content'}
                                 </Link>
                             </div>
-                            <span role="img"
-                                title={course.is_published
-                                    ? 'Published'
-                                    : course.is_archived
-                                        ? 'Archived'
-                                        : 'Draft'
-                                }
-                                aria-label={
-                                    course.is_published
-                                        ? 'Published'
-                                        : course.is_archived
-                                            ? 'Archived'
-                                            : 'Draft'
-                                }
-                                className={
-                                    `course-status-badge status-${course.is_published
-                                        ? 'published'
-                                        : course.is_archived
-                                            ? 'archived'
-                                            : 'draft'
-                                    }`
-                                }>
-
-                                {course.is_published
-                                    ? <CheckCircle2 size={14} aria-hidden="true" />
-                                    : course.is_archived
-                                        ? <Archive size={14} aria-hidden="true" />
-                                        : <FilePenLine size={14} aria-hidden="true" />
-                                }
-                            </span>
+                            <CourseStatus course={course} compact />
                         </div>
                     </CourseCard>)
                 }

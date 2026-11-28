@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../auth'
 import { ArrowDown, ArrowLeft, ChevronDown, ChevronRight, Undo2, Redo2 } from 'lucide-react'
 import CourseCover from '../components/CourseCover'
@@ -8,6 +8,7 @@ import './Admin.css'
 import { coverLayouts, coverPalettes } from '../components/coverOptions'
 import { coverFonts } from '../components/coverFonts'
 import { contentRemainsBelow } from '../data/importLayout'
+import { courseDetailsBack } from '../data/courseNavigation'
 import { createGraphicHistory, beginGraphicChange, endGraphicChange, changeGraphic, undoGraphic, redoGraphic } from '../data/courseGraphicHistory'
 export default function AdminCourseForm() {
     const { id } = useParams()
@@ -15,6 +16,8 @@ export default function AdminCourseForm() {
 }
 function CourseForm({ id }) {
     const navigate = useNavigate()
+    const { search } = useLocation()
+    const back = courseDetailsBack(id, search)
     const formEnd = useRef(null)
     const formRef = useRef(null)
     const footerRef = useRef(null)
@@ -99,9 +102,9 @@ function CourseForm({ id }) {
         } finally { setBusy(false) }
     }
     return <section className="admin-authoring studio-section studio-page course-draft-editor editor-workspace">
-        <Link className="text-link editor-back-link" to="/dashboard/admin/courses">
+        <Link className="text-link editor-back-link" to={back.to}>
             <ArrowLeft size={16} aria-hidden="true" />
-            Back to courses
+            {back.label}
         </Link>
         <div className="page-heading">
             <div>
@@ -342,7 +345,7 @@ function CourseForm({ id }) {
                             <ArrowDown size={20} aria-hidden="true" />
                         </span>
                         <div className="import-card-actions">
-                            <Link className="text-link" to="/dashboard/admin/courses">
+                            <Link className="text-link" to={back.to}>
                                 Cancel
                             </Link>
                             <button className="btn" disabled={busy || locked}>

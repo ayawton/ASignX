@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { sourceStickyTop,contentRemainsBelow } from '../src/data/importLayout.js'
+import { sourceStickyTop,contentRemainsBelow,shouldShowPreviewReturn } from '../src/data/importLayout.js'
 assert.equal(sourceStickyTop(400,800,80),96,'Short source follows below the topbar')
 assert.equal(sourceStickyTop(1000,800,80),-216,'Tall source can scroll into view before its bottom follows')
 assert.equal(sourceStickyTop(700,800,80),84,'A nearly full-height card still leaves room at its bottom')
@@ -12,3 +12,7 @@ assert.equal(contentRemainsBelow(701,700,800),false,'Fractional scroll rounding 
 assert.equal(contentRemainsBelow(704,700,800),true,'Content actually below the footer still shows the arrow')
 assert.equal(contentRemainsBelow(900,1400,800),true,'Offscreen card does not claim the content is finished')
 console.log('PASS sticky source offsets, topbar resizing and card end detection independent of textarea scrolling')
+assert.equal(shouldShowPreviewReturn(400,800,80,-300),false,'A short preview never needs the return arrow, even far down the page')
+assert.equal(shouldShowPreviewReturn(1200,800,80,30),false,'A long preview must be scrolled 100px before showing the arrow')
+assert.equal(shouldShowPreviewReturn(1200,800,80,3),true,'A long scrolled preview shows the return arrow')
+assert.equal(shouldShowPreviewReturn(1200,1600,80,-200),false,'Resizing to fit the preview hides the arrow')

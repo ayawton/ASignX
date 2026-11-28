@@ -113,6 +113,18 @@ At 1000px and below, the cards stack in source-then-preview order; the preview c
 can collapse while its title and footer actions stay visible. A successful preview
 opens it before focusing its heading. Footers remain inside their respective cards
 at every breakpoint.
+The text import dashboard grid has no extra bottom padding; the import page has
+a modest 24px bottom inset. Place a 44px squircle up-arrow in the Preview card's
+ sticky footer, absolutely positioned at its horizontal center 40px above the
+ footer. It takes no layout space and never changes card height or action positions.
+ Show it only when the preview exceeds the available viewport height and after scrolling 100px
+ past the Preview heading's position below the topbar, rather than using the page's
+ scroll offset. It scrolls to the Preview heading, smoothly unless reduced motion is
+ requested. Use a blue fill, white arrow, soft downward shadow and slightly stronger
+ hover shadow. This shadow is an exception for the return control, not regular
+ cards. Do not use a separate viewport overlay or alter source card actions.
+Validation alerts below the cards remain
+in normal document flow and must still be reachable.
 On desktop the source card follows the preview within the shared grid boundaries.
 Short cards stick below the header; taller cards scroll naturally until their bottom
 fits the viewport, then follow it. Recalculate that offset on size changes without

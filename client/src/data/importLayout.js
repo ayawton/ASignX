@@ -7,3 +7,7 @@ export function sourceStickyTop(cardHeight, viewportHeight, headerHeight) {
 export function contentRemainsBelow(contentEnd, footerTop, viewportHeight) {
  return contentEnd > Math.min(footerTop, viewportHeight) + 2
 }
+
+export function shouldShowPreviewReturn(cardHeight, viewportHeight, headerHeight, headingTop) {
+ return cardHeight > viewportHeight - headerHeight - 24 + 2 && headingTop < headerHeight + 24 - 100
+}

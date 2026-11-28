@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FileText, Download, ArrowLeft, ArrowDown, CheckCircle2 } from 'lucide-react'
+import { FileText, Download, ArrowLeft, ArrowDown, ArrowUp, CheckCircle2 } from 'lucide-react'
 import { api } from '../auth'
 import { courseTemplate, lessonsTemplate } from '../data/courseTemplate'
 import './Admin.css'
 import useImportCardLayout from '../useImportCardLayout'
+import { shouldShowPreviewReturn } from '../data/importLayout'
 const types = { choice:'Single choice', boolean:'True / false', recognition:'Sign with camera', fingerspelling:'Fingerspell a word', watch_choice:'Watch and choose', video_choice:'Choose the correct video' }
 export default function CourseTextImport(){
  const { id }=useParams()
@@ -13,6 +14,8 @@ export default function CourseTextImport(){
 function TextImport({id}){
  const navigate=useNavigate(),previewHeading=useRef(null),errorPanel=useRef(null),mounted=useRef(true),requestId=useRef(null)
  const [structureOpen,setStructureOpen]=useState(false)
+ const [showBackToTop,setShowBackToTop]=useState(false)
+ function backToTop(){previewHeading.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
  const [text,setText]=useState(''),[preview,setPreview]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[course,setCourse]=useState(null),[loadError,setLoadError]=useState('')
  const template=id?lessonsTemplate:courseTemplate,back=id?`/dashboard/admin/courses/${id}`:'/dashboard/admin/courses'
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
@@ -20,6 +23,19 @@ function TextImport({id}){
  useEffect(()=>{if(error)errorPanel.current?.focus()},[error])
  const unavailable=Boolean(id&&(!course||course.is_published||course.is_archived))
  const {source,sourceEnd,sourceFooter,previewCard,previewEnd,previewFooter,more}=useImportCardLayout(!unavailable&&!loadError)
+ useEffect(()=>{
+  const card=previewCard.current,heading=previewHeading.current
+  if(!card||!heading||!preview){setShowBackToTop(false);return}
+  const update=()=>{
+   const headerHeight=Number.parseFloat(getComputedStyle(card).getPropertyValue('--workspace-header-height'))||80
+   const content=card.querySelector('.import-preview-content')
+   const visible=Boolean(content?.getClientRects().length)
+   setShowBackToTop(visible&&shouldShowPreviewReturn(card.getBoundingClientRect().height,window.innerHeight,headerHeight,heading.getBoundingClientRect().top))
+  }
+  const observer=new ResizeObserver(update);observer.observe(card)
+  update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update)
+  return()=>{observer.disconnect();window.removeEventListener('scroll',update);window.removeEventListener('resize',update)}
+ },[preview,structureOpen,previewCard])
  function change(value){if(value===text)return;setText(value);setPreview(null);setError('');requestId.current=null}
  function showPreview(){setStructureOpen(true);setTimeout(()=>previewHeading.current?.focus(),0)}
  async function upload(event){
@@ -63,7 +79,7 @@ function TextImport({id}){
     </>:<div className="import-preview-empty"><FileText size={36} aria-hidden="true"/><h3>Your lesson outline will appear here</h3><p>Preview checks the structure, choices and sign labels without creating any records.</p></div>}
     <div ref={previewEnd} className="import-content-end" aria-hidden="true"/>
     </div>
-    <footer ref={previewFooter} className={`import-card-footer${more.preview?' has-more':''}`}><span className={`import-scroll-cue${more.preview?'': ' is-hidden'}`} role="img" aria-label="More content below" aria-hidden={!more.preview} title="More content below"><ArrowDown size={20} aria-hidden="true"/></span><div className="import-card-actions"><button className="btn" type="button" onClick={save} disabled={busy||!preview}>{id?'Add lessons to draft':'Create draft course'}</button><Link className="text-link" to={back}>Cancel</Link></div></footer>
+    <footer ref={previewFooter} className={`import-card-footer${more.preview?' has-more':''}`}><div className="import-preview-return">{showBackToTop&&<button className="import-back-to-top" type="button" onClick={backToTop} aria-label="Back to preview top" title="Back to preview top"><ArrowUp size={21} aria-hidden="true"/></button>}</div><span className={`import-scroll-cue${more.preview?'': ' is-hidden'}`} role="img" aria-label="More content below" aria-hidden={!more.preview} title="More content below"><ArrowDown size={20} aria-hidden="true"/></span><div className="import-card-actions"><button className="btn" type="button" onClick={save} disabled={busy||!preview}>{id?'Add lessons to draft':'Create draft course'}</button><Link className="text-link" to={back}>Cancel</Link></div></footer>
    </section>
   </div>
   {error&&<div ref={errorPanel} tabIndex={-1} className="admin-notice import-error" role="alert"><p>{error}</p><p>Correct the text and preview again. If a save response was interrupted, <Link className="text-link" to={back}>check {id?'the course':'your course list'}</Link> before starting a new import.</p></div>}

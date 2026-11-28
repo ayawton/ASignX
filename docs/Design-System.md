@@ -71,6 +71,40 @@ documented category palette.
 - Motion is brief feedback. Respect reduced-motion preferences. Never hide content
   behind an entrance animation.
 
+### Scrolling workspaces and course import
+
+Keep the dashboard header above a fixed desktop sidebar. Measure the actual header
+height into `--workspace-header-height`; anchor the sidebar immediately below it
+with `bottom: 0` so it fills the remaining viewport and never shifts with document
+scrolling. Reserve its width in the content grid. Reuse sidebar-width and gutter
+variables across breakpoints; long navigation scrolls internally. On small screens,
+use the compact, collapsible in-flow navigation instead of a fixed side column.
+Avoid ancestor overflow that moves sticky card headers into an unintended container.
+
+The text importer keeps actions inside their owning cards: Preview structure is in
+the Course structure card; Create draft course (or Add lessons to draft) and Cancel
+are in the Preview card. Titles remain at the top; actions belong at the bottom
+of each card in a `position: sticky; bottom: 0` footer. Do not combine them into a
+shared page toolbar or a fixed bottom bar.
+Save remains visible but disabled until a successful preview; editing source
+invalidates that preview. Import cards grow naturally with their content and use
+document scrolling only: do not apply height caps or overflow scrolling to either
+card or its preview content. Only the Paste your structure textarea retains its own
+scrollbar. Each action footer stays at the viewport bottom while its card is in
+view and stops at that card's boundaries. Add a white-to-transparent fade above
+the opaque white footer as a functional overflow cue; keep it pointer-transparent
+and leave space before the footer so the final content remains readable. This is
+an approved exception to the decorative-gradient restriction. The course editor outline also
+sticks below the workspace header.
+
+At 1000px and below, the cards stack in source-then-preview order; the preview content
+can collapse while its title and footer actions stay visible. A successful preview
+opens it before focusing its heading. Footers remain inside their respective cards
+at every breakpoint.
+At 800px and below, workspace navigation collapses and the layout becomes one column.
+Keep focus and validation messages clear of sticky headers, and preserve source text
+on preview errors.
+
 ## Achievement visual language
 
 Center icon and color family come from the existing `metric`. Tier determines

@@ -86,14 +86,26 @@ the Course structure card; Create draft course (or Add lessons to draft) and Can
 are in the Preview card. Titles remain at the top; actions belong at the bottom
 of each card in a `position: sticky; bottom: 0` footer. Do not combine them into a
 shared page toolbar or a fixed bottom bar.
-Save remains visible but disabled until a successful preview; editing source
-invalidates that preview. Import cards grow naturally with their content and use
+Preview structure is blue before validation and after source edits. After a
+successful preview it becomes white with a blue border; clicking it opens and
+focuses the existing preview without another request. Keep its label unchanged.
+Failed previews stay blue and retryable. Save remains visible but disabled until
+a successful preview; editing source invalidates that preview. Import cards grow naturally with their content and use
 document scrolling only: do not apply height caps or overflow scrolling to either
 card or its preview content. Only the Paste your structure textarea retains its own
 scrollbar. Each action footer stays at the viewport bottom while its card is in
-view and stops at that card's boundaries. Add a white-to-transparent fade above
-the opaque white footer as a functional overflow cue; keep it pointer-transparent
-and leave space before the footer so the final content remains readable. This is
+view and stops at that card's boundaries. Align footer actions to the right and
+reserve the left for a downward arrow that appears only while more content remains
+below the visible area. Card cues track document content only: unread text inside
+the independently scrollable textarea must not keep the card arrow visible.
+Show the fade above the footer only while that cue is active, in one vertical
+direction: transparent at the top and white at the bottom. Extend it across the
+full card interior width, including the left and right padding;
+keep it pointer-transparent and leave space before the footer so final content is
+readable. Extend footers horizontally through card padding while preserving the
+action inset. Keep the bottom inset so neither the footer nor fade covers the
+bottom border or corners. Set both cards' margins, padding and heading
+metrics explicitly so inherited panel spacing cannot lower one card. This is
 an approved exception to the decorative-gradient restriction. The course editor outline also
 sticks below the workspace header.
 
@@ -101,6 +113,11 @@ At 1000px and below, the cards stack in source-then-preview order; the preview c
 can collapse while its title and footer actions stay visible. A successful preview
 opens it before focusing its heading. Footers remain inside their respective cards
 at every breakpoint.
+On desktop the source card follows the preview within the shared grid boundaries.
+Short cards stick below the header; taller cards scroll naturally until their bottom
+fits the viewport, then follow it. Recalculate that offset on size changes without
+adding internal card scrolling. At 1000px and below, disable source following and
+stack the cards; keep right-aligned footer controls wrapping within the card width.
 At 800px and below, workspace navigation collapses and the layout becomes one column.
 Keep focus and validation messages clear of sticky headers, and preserve source text
 on preview errors.

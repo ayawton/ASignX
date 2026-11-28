@@ -98,7 +98,7 @@ function CourseForm({ id }) {
             else setError(failure.message)
         } finally { setBusy(false) }
     }
-    return <section className="admin-authoring studio-section studio-page course-draft-editor">
+    return <section className="admin-authoring studio-section studio-page course-draft-editor editor-workspace">
         <Link className="text-link editor-back-link" to="/dashboard/admin/courses">
             <ArrowLeft size={16} aria-hidden="true" />
             Back to courses

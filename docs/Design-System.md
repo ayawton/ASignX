@@ -7,7 +7,30 @@ direction on 27 November 2026.
 
 ## Foundations
 
-Tokens live in `client/src/studio.css`. Use their variables instead of introducing
+### CSS ownership and loading
+
+`client/src/design-system.css` is the single owner of reusable visual rules:
+theme/shape/spacing tokens, base typography, buttons and text links, back links,
+panel surfaces, form controls and labels, validation, sliders, pagination, shared
+editor width and sticky form footer actions, fades and scroll cues. Import it once
+in `main.jsx`, after App's page styles. The former `shape-tokens.css` and
+`form-states.css` have been merged into this file and removed.
+
+Base rules use the `design-system` CSS cascade layer. Unlayered page styles may
+compose layouts and deliberate local variants without escalating specificity.
+The shared input/select/slider state rules remain unlayered at the end of the
+file to keep focus, hover, invalid and disabled feedback consistent. Keep new
+reusable component styles in this file; remove replaced rules from their former
+owners instead of adding another competing override.
+
+Page CSS still owns page composition, responsive column proportions, sticky
+placement, content-specific states and banner/badge artwork. Existing classes
+such as `btn`, `admin-form`, `import-card-footer` and `badge-pagination` remain
+supported and now get their shared styling here. `editor-workspace` applies the
+shared width; tune `--editor-max-width` (currently 1300px) and `--editor-gap` here.
+Preserve intentional circular artwork and native slider/keyboard behavior.
+
+Tokens and reusable visual rules live in `client/src/design-system.css`. Use their variables instead of introducing
 slightly different colors for each screen.
 
 | Role | Token | Value |
@@ -31,7 +54,7 @@ Use squircles instead of sharp squares for interface surfaces and controls.
 Squircle corners are the system-wide default for new and existing buttons, inputs,
 dropdowns, cards, panels, and dialogs, including icon-only actions and pagination.
 Do not introduce square-cornered versions of these elements in new designs.
-Reuse `client/src/shape-tokens.css`:
+Reuse `client/src/design-system.css`:
 `--radius-control` (12px) for controls, `--radius-panel` (20px) for larger containers,
 and `--radius-detail` (8px) for small nested details. Use `corner-shape: squircle`
 with these radii; browsers without support retain the rounded-square fallback.
@@ -63,7 +86,7 @@ documented category palette.
   `Pagination` across Gallery, List, and each By type group; mark the current button
   with `aria-current="page"`. Preserve accessible arrow names and result counts.
 - Dropdowns and input fields share hover, focus, disabled, and invalid states in
-  `client/src/form-states.css`, including borders, backgrounds and focus outlines.
+  `client/src/design-system.css`, including borders, backgrounds and focus outlines.
   Error outlines stay red on focus and disabled fields do not gain hover styling.
   Shared field rings use `:focus`, not only `:focus-visible`: native selects must
   show the same ring when clicked as text inputs do. Load shared field states after
@@ -71,7 +94,7 @@ documented category palette.
 - Board view was intentionally removed. Do not reintroduce it without a new need.
 - Sliders (`input[type=range]`) use the borderless treatment originally defined
   for the course banner designer in `components/CourseCover.css`. Shared rules
-  live in `form-states.css`: a 4px borderless track and 16px blue circular thumb
+  live in `design-system.css`: a 4px borderless track and 16px blue circular thumb
   with native range interaction, blue accent, transparent
   background, zero border, zero padding, no box shadow, and a 44px interaction
   height. Keep this treatment on hover, focus and disabled states; do not give
@@ -145,7 +168,7 @@ This functional scroll fade is an approved exception to the decorative-gradient
 restriction. Individual cards keep their own actions; do not merge them into a
 page-wide toolbar.
 
-Form-and-preview editors use a centered working area up to 1200px wide, including
+Form-and-preview editors use a centered working area up to 1300px wide, including
 their page heading, with 24px column gaps. Extra wide-screen space belongs outside
 the editor, not between its form and preview. Draft courses use a flexible form
 and a 280–360px preview; text import uses equal flexible columns. Set grid children

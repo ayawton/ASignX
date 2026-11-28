@@ -54,7 +54,7 @@ function TextImport({ id }) {
         try { const result = await api(id ? `/admin/courses/${id}/import` : '/admin/courses/import', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) navigate(`/dashboard/admin/courses/${result.id}`) } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
     }
     const questions = preview?.lessons.reduce((total, l) => total + l.exercises.length, 0) || 0
-    return <section className="admin-authoring studio-section studio-page course-text-import">
+    return <section className="admin-authoring studio-section studio-page course-text-import editor-workspace">
         <Link className="text-link editor-back-link" to={back}>
             <ArrowLeft size={16} aria-hidden="true" />
             Back to {id ? 'course' : 'courses'}

@@ -55,8 +55,8 @@ function TextImport({ id }) {
     }
     const questions = preview?.lessons.reduce((total, l) => total + l.exercises.length, 0) || 0
     return <section className="admin-authoring studio-section studio-page course-text-import">
-        <Link className="text-link" to={back}>
-            <ArrowLeft size={16} />
+        <Link className="text-link editor-back-link" to={back}>
+            <ArrowLeft size={16} aria-hidden="true" />
             Back to {id ? 'course' : 'courses'}
         </Link>
         <header className="page-heading">

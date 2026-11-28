@@ -90,6 +90,19 @@ documented category palette.
 
 ### Scrolling workspaces and course import
 
+#### Page back links
+
+Use `text-link editor-back-link` for the draft course and text import page-level
+back links. Place them at the top left above the page heading, aligned to the
+editor content edge. Use a decorative 16px left-arrow SVG, an 8px icon/text gap,
+13px semibold blue text, transparent background, no border, no extra horizontal
+padding, a minimum 44px click height, and 8px spacing before the heading. Hover
+uses darker blue and an underline; keyboard focus uses a visible squircle outline.
+Keep the destination in the label: Back to courses or Back to course. Use an
+explicit route to that destination rather than browser history. Retain text on
+small screens for these forms. Cancel stays in the form footer and remains
+distinct from the page-level back link.
+
 #### Shared form action footers
 
 Use the text import footer as the reference for form actions throughout the system.

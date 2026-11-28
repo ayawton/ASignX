@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../auth'
-import { ArrowDown } from 'lucide-react'
+import { ArrowDown, ArrowLeft } from 'lucide-react'
 import CourseCover from '../components/CourseCover'
 import CourseCard from '../components/CourseCard'
 import './Admin.css'
@@ -89,7 +89,8 @@ function CourseForm({ id }) {
         } finally { setBusy(false) }
     }
     return <section className="admin-authoring studio-section studio-page course-draft-editor">
-        <Link className="text-link" to="/dashboard/admin/courses">
+        <Link className="text-link editor-back-link" to="/dashboard/admin/courses">
+            <ArrowLeft size={16} aria-hidden="true" />
             Back to courses
         </Link>
         <div className="page-heading">
@@ -332,7 +333,7 @@ function CourseForm({ id }) {
                                 Cancel
                             </Link>
                             <button className="btn" disabled={busy || locked}>
-                                {busy ? 'Saving.' : id ? 'Save changes' : 'Save draft and add lessons'}
+                                {busy ? 'Saving...' : id ? 'Save changes' : 'Save draft and add lessons'}
                             </button>
                         </div>
                     </footer>

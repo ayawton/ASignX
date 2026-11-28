@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../auth'
-import { ArrowDown, ArrowLeft } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ChevronDown, ChevronRight, Undo2, Redo2 } from 'lucide-react'
 import CourseCover from '../components/CourseCover'
 import CourseCard from '../components/CourseCard'
 import './Admin.css'
 import { coverLayouts, coverPalettes } from '../components/coverOptions'
 import { coverFonts } from '../components/coverFonts'
 import { contentRemainsBelow } from '../data/importLayout'
+import { createGraphicHistory, beginGraphicChange, endGraphicChange, changeGraphic, undoGraphic, redoGraphic } from '../data/courseGraphicHistory'
 export default function AdminCourseForm() {
     const { id } = useParams()
     return <CourseForm key={id || 'new'} id={id} />
@@ -19,8 +20,18 @@ function CourseForm({ id }) {
     const footerRef = useRef(null)
     const [fieldErrors, setFieldErrors] = useState({})
     const [moreBelow, setMoreBelow] = useState(false)
-    const [previousGraphic, setPreviousGraphic] = useState(null)
-    const [value, setValue] = useState({ title: '', description: '', cover_text: '', cover_style: 'plain', cover_tone: 'sky', cover_font: 'outfit', cover_weight: '600', cover_density: 5, cover_angle: -18, cover_size: 100 })
+    const [graphicOpen, setGraphicOpen] = useState(true)
+    const [editor, setEditor] = useState(createGraphicHistory({ title: '', description: '', cover_text: '', cover_style: 'plain', cover_tone: 'sky', cover_font: 'outfit', cover_weight: '600', cover_density: 5, cover_angle: -18, cover_size: 100 }))
+    const value = editor.value
+    function setValue(next) { setEditor(createGraphicHistory(next)) }
+    function beginChange() { setEditor(beginGraphicChange) }
+    function endChange() { setEditor(endGraphicChange) }
+    const groupedInput = { onFocus: beginChange, onBlur: endChange }
+    const sliderGesture = {
+        onPointerDown: beginChange, onPointerUp: endChange, onPointerCancel: endChange, onBlur: endChange,
+        onKeyDown: event => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) beginChange() },
+        onKeyUp: endChange
+    }
     const [loading, setLoading] = useState(Boolean(id)), [busy, setBusy] = useState(false), [error, setError] = useState(''), [locked, setLocked] = useState(false)
     useEffect(() => { if (!id) return; let active = true; api(`/admin/courses/${id}`).then(course => { if (active) { setValue({ ...course, cover_font: coverFonts.some(font => font.value === course.cover_font) ? course.cover_font : 'outfit' }); setLocked(false); setLoading(false) } }).catch(e => { if (active) { setError(e.message); setLoading(false); setLocked(true) } }); return () => { active = false } }, [id])
     useEffect(() => {
@@ -46,11 +57,12 @@ function CourseForm({ id }) {
         }
     }, [loading])
     function field(name, v) {
-        setValue(previous => ({ ...previous, [name]: v }))
+        setEditor(previous => changeGraphic(previous, { [name]: v }))
         setFieldErrors(previous => ({ ...previous, [name]: undefined }))
     }
     function showFieldErrors(errors) {
         setFieldErrors(errors)
+        if (Object.keys(errors).some(name => name.startsWith('cover_'))) setGraphicOpen(true)
         requestAnimationFrame(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus())
     }
     function invalid(name) {
@@ -60,10 +72,8 @@ function CourseForm({ id }) {
         return fieldErrors[name] && <span id={`course-error-${name}`} className="course-field-error">{fieldErrors[name]}</span>
     }
     function randomizeGraphic() {
-        setPreviousGraphic(Object.fromEntries(Object.entries(value).filter(([key]) => key.startsWith('cover_'))))
         const pick = options => options[Math.floor(Math.random() * options.length)]
-        setValue(previous => ({
-            ...previous,
+        setEditor(previous => changeGraphic(endGraphicChange(previous), {
             cover_style: pick(coverLayouts)[0], cover_tone: pick(coverPalettes)[0],
             cover_font: pick(coverFonts).value, cover_size: pick([80, 100, 120, 140]), cover_weight: pick(['400', '600', '700']),
             cover_density: pick([1, 2, 3, 4, 5]), cover_angle: pick([-30, -18, -10, 0, 10, 18, 30]),
@@ -141,187 +151,190 @@ function CourseForm({ id }) {
                         </label>
                         <div className="course-graphic-heading">
                             <h2>
-                                Course graphic
+                                <button type="button" className="course-graphic-toggle" aria-expanded={graphicOpen} aria-controls="course-graphic-settings" title="Show or hide manual banner settings" onClick={() => setGraphicOpen(open => !open)}>
+                                    Course graphic
+                                    {
+                                        graphicOpen
+                                            ? <ChevronDown size={20} aria-hidden="true" />
+                                            : <ChevronRight size={20} aria-hidden="true" />
+                                    }
+                                </button>
                             </h2>
                             <div className="graphic-random-actions">
-                                {
-                                    previousGraphic &&
-                                    <button className="text-link" type="button" onClick={
-                                        () => {
-                                            setValue(current => ({ ...current, ...previousGraphic }));
-                                            setPreviousGraphic(null)
-                                        }
-                                    }>
-                                        Undo randomize
-                                    </button>
-                                }
+
+                                <button className="btn btn-secondary graphic-history-button" type="button" title="Undo graphic change" aria-label="Undo graphic change"
+                                    disabled={!editor.past.length && !editor.gesture}
+                                    onClick={() => setEditor(undoGraphic)}>
+                                    <Undo2 size={18} strokeWidth={2.75} aria-hidden="true" />
+                                </button>
+
+                                <button className="btn btn-secondary graphic-history-button" type="button" title="Redo graphic change" aria-label="Redo graphic change"
+                                    disabled={!editor.future.length}
+                                    onClick={() => setEditor(redoGraphic)}>
+                                    <Redo2 size={18} strokeWidth={2.75} aria-hidden="true" />
+                                </button>
+                                
                                 <button className="btn btn-secondary" type="button" onClick={randomizeGraphic}>
                                     Randomize graphic
                                 </button>
                             </div>
                         </div>
-                        <label>
-                            Graphic text
-                            <input {...invalid('cover_text')} maxLength={32} aria-describedby={fieldErrors.cover_text ? 'cover-text-help course-error-cover_text' : 'cover-text-help'} placeholder="For example, Aa"
-                                value={value.cover_text}
-                                onChange={
-                                    e => field('cover_text', e.target.value)
-                                } />
-                            {fieldError('cover_text')}
-                        </label>
-                        <small className="cover-field-help" id="cover-text-help">
-                            Up to 32 characters. Leave empty to use the course title.
-                        </small>
-                        <fieldset>
-                            <legend>
-                                Graphic layout
-                            </legend>
-                            <div className="cover-layout-options">
-                                {
-                                    coverLayouts.map(([key, label]) =>
-                                        <label className="cover-layout-choice"
-                                            key={key}>
+                        <div id="course-graphic-settings" hidden={!graphicOpen}>
+                            <label>
+                                Graphic text
+                                <input {...groupedInput} {...invalid('cover_text')} maxLength={32} aria-describedby={fieldErrors.cover_text ? 'cover-text-help course-error-cover_text' : 'cover-text-help'} placeholder="For example, Aa"
+                                    value={value.cover_text}
+                                    onChange={
+                                        e => field('cover_text', e.target.value)
+                                    } />
+                                {fieldError('cover_text')}
+                            </label>
+                            <small className="cover-field-help" id="cover-text-help">
+                                Up to 32 characters. Leave empty to use the course title.
+                            </small>
+                            <fieldset>
+                                <legend className="course-option-label">Graphic layout</legend>
+                                <div className="cover-layout-options">
+                                    {
+                                        coverLayouts.map(([key, label]) =>
+                                            <label className="cover-layout-choice"
+                                                key={key}>
 
-                                            <CourseCover course={{ ...value, cover_style: key }} />
+                                                <CourseCover course={{ ...value, cover_style: key }} />
 
-                                            <span className="cover-choice-label">
-                                                <input type="radio" name="cover-style"
-                                                    checked={value.cover_style === key}
-                                                    onChange={() => field('cover_style', key)} />
+                                                <span className="cover-choice-label">
+                                                    <input type="radio" name="cover-style"
+                                                        checked={value.cover_style === key}
+                                                        onChange={() => field('cover_style', key)} />
+                                                    {label}
+                                                </span>
+                                            </label>)
+                                    }
+                                </div>
+                            </fieldset>
+
+                            <fieldset>
+                                <legend className="course-option-label">Color palette</legend>
+                                <div className="cover-color-options">
+                                    {
+                                        coverPalettes.map(([key, label, color]) =>
+                                            <label className="cover-color-choice"
+                                                key={key}>
+
+                                                <input type="radio" name="cover-tone"
+                                                    checked={value.cover_tone === key}
+                                                    onChange={() => field("cover_tone", key)} />
+                                                <span className="cover-color-dot" style={{ "--swatch": color }} aria-hidden="true" />
                                                 {label}
-                                            </span>
-                                        </label>)
-                                }
-                            </div>
-                        </fieldset>
+                                            </label>)}
+                                </div>
+                            </fieldset>
 
-                        <fieldset>
-                            <legend>
-                                Color palette
-                            </legend>
-                            <div className="cover-color-options">
-                                {
-                                    coverPalettes.map(([key, label, color]) =>
-                                        <label className="cover-color-choice"
-                                            key={key}>
+                            <fieldset>
+                                <legend className="course-option-label">Font</legend>
+                                <div className="cover-color-options">
+                                    {
+                                        coverFonts.map(font =>
+                                            <label className="cover-color-choice"
+                                                key={font.value}
+                                                style={{ fontFamily: font.family }}>
 
-                                            <input type="radio" name="cover-tone"
-                                                checked={value.cover_tone === key}
-                                                onChange={() => field("cover_tone", key)} />
-                                            <span className="cover-color-dot" style={{ "--swatch": color }} aria-hidden="true" />
-                                            {label}
-                                        </label>)}
-                            </div>
-                        </fieldset>
+                                                <input type="radio" name="cover-font"
+                                                    checked={value.cover_font === font.value}
+                                                    onChange={() => field('cover_font', font.value)} />{font.label}
+                                            </label>)
+                                    }
+                                </div>
+                            </fieldset>
 
-                        <fieldset>
-                            <legend>
-                                Font
-                            </legend>
-                            <div className="cover-color-options">
-                                {
-                                    coverFonts.map(font =>
-                                        <label className="cover-color-choice"
-                                            key={font.value}
-                                            style={{ fontFamily: font.family }}>
+                            <fieldset>
+                                <legend className="course-option-label">Text weight</legend>
+                                <div className="cover-color-options">
+                                    {
+                                        [['400', 'Regular'], ['600', 'Semibold'], ['700', 'Bold']].map(([weight, label]) =>
+                                            <label className="cover-color-choice"
+                                                key={weight}
+                                                style={{ fontWeight: weight }}>
 
-                                            <input type="radio" name="cover-font"
-                                                checked={value.cover_font === font.value}
-                                                onChange={() => field('cover_font', font.value)} />{font.label}
-                                        </label>)
-                                }
-                            </div>
-                        </fieldset>
+                                                <input type="radio" name="cover-weight"
+                                                    checked={value.cover_weight === weight}
+                                                    onChange={() => field('cover_weight', weight)} />
+                                                {label}
+                                            </label>)
+                                    }
+                                </div>
+                            </fieldset>
 
-                        <fieldset>
-                            <legend>
-                                Text weight
-                            </legend>
-                            <div className="cover-color-options">
-                                {
-                                    [['400', 'Regular'], ['600', 'Semibold'], ['700', 'Bold']].map(([weight, label]) =>
-                                        <label className="cover-color-choice"
-                                            key={weight}
-                                            style={{ fontWeight: weight }}>
-
-                                            <input type="radio" name="cover-weight"
-                                                checked={value.cover_weight === weight}
-                                                onChange={() => field('cover_weight', weight)} />
-                                            {label}
-                                        </label>)
-                                }
-                            </div>
-                        </fieldset>
-
-                        <label className="cover-density">
-                            Graphic font size
-                            <span className="cover-density-labels">
-                                <span>
-                                    Smaller
-                                </span>
-                                <output>
-                                    {value.cover_size}%
-                                </output>
-                                <span>
-                                    Larger
-                                </span>
-                            </span>
-                            <input type="range" min="60" max="180" step="10"
-                                value={value.cover_size}
-                                aria-valuetext={
-                                    `${value.cover_size} percent`
-                                }
-                                onChange={
-                                    e => field("cover_size", Number(e.target.value))
-                                } />
-                        </label>
-                        {value.cover_style === 'pattern' && <>
                             <label className="cover-density">
-                                Pattern angle
+                                Graphic font size
                                 <span className="cover-density-labels">
                                     <span>
-                                        -45°
+                                        Smaller
                                     </span>
                                     <output>
-                                        {value.cover_angle}°
+                                        {value.cover_size}%
                                     </output>
                                     <span>
-                                        45°
+                                        Larger
                                     </span>
                                 </span>
-                                <input type="range" min="-45" max="45" step="1"
-                                    value={value.cover_angle}
+                                <input {...sliderGesture} type="range" min="60" max="180" step="10"
+                                    value={value.cover_size}
                                     aria-valuetext={
-                                        `${value.cover_angle} degrees`
+                                        `${value.cover_size} percent`
                                     }
                                     onChange={
-                                        e => field("cover_angle", Number(e.target.value))
+                                        e => field("cover_size", Number(e.target.value))
                                     } />
                             </label>
-                            <label className="cover-density">
-                                Pattern density
-                                <span className="cover-density-labels">
-                                    <span>
-                                        Fewer words
+                            {value.cover_style === 'pattern' && <>
+                                <label className="cover-density">
+                                    Pattern angle
+                                    <span className="cover-density-labels">
+                                        <span>
+                                            -45°
+                                        </span>
+                                        <output>
+                                            {value.cover_angle}°
+                                        </output>
+                                        <span>
+                                            45°
+                                        </span>
                                     </span>
-                                    <output>
-                                        {value.cover_density} of 5
-                                    </output>
-                                    <span>
-                                        More words
+                                    <input {...sliderGesture} type="range" min="-45" max="45" step="1"
+                                        value={value.cover_angle}
+                                        aria-valuetext={
+                                            `${value.cover_angle} degrees`
+                                        }
+                                        onChange={
+                                            e => field("cover_angle", Number(e.target.value))
+                                        } />
+                                </label>
+                                <label className="cover-density">
+                                    Pattern density
+                                    <span className="cover-density-labels">
+                                        <span>
+                                            Fewer words
+                                        </span>
+                                        <output>
+                                            {value.cover_density} of 5
+                                        </output>
+                                        <span>
+                                            More words
+                                        </span>
                                     </span>
-                                </span>
-                                <input type="range" min="1" max="5" step="1"
-                                    value={value.cover_density}
-                                    aria-valuetext={
-                                        `${value.cover_density} of 5`
-                                    }
-                                    onChange={
-                                        e => field("cover_density", Number(e.target.value))
-                                    } />
-                            </label>
-                        </>
-                        }
+                                    <input {...sliderGesture} type="range" min="1" max="5" step="1"
+                                        value={value.cover_density}
+                                        aria-valuetext={
+                                            `${value.cover_density} of 5`
+                                        }
+                                        onChange={
+                                            e => field("cover_density", Number(e.target.value))
+                                        } />
+                                </label>
+                            </>
+                            }
+                        </div>
                     </fieldset>
                     <span ref={formEnd} className="course-form-end" aria-hidden="true" />
                     <footer ref={footerRef} className={`import-card-footer course-save-bar${moreBelow ? ' has-more' : ''}`}>

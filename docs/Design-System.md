@@ -90,6 +90,26 @@ documented category palette.
 
 ### Scrolling workspaces and course import
 
+#### Course graphic disclosure and history
+
+Course title and Description stay visible. Course graphic is expanded initially
+and uses a heading button with a chevron, `aria-expanded` and `aria-controls`.
+Collapse only the manual banner settings, preserving their values and history.
+Undo, Redo and Randomize remain visible beside the heading in both states; the
+chevron indicates additional manual editing options below. Keep learner preview
+and the Save/Cancel footer outside this disclosure.
+Expand the designer before focusing a graphic field with a validation error.
+
+Place 44px squircle Undo and Redo icon buttons before Randomize graphic, to the
+right of the Course graphic heading. Wrap the group below the heading when space
+is limited. Use accessible names and tooltips, with disabled states at history
+boundaries. Keep up to 20 graphic changes in editor memory only. Include manual
+graphic changes and randomization, excluding title and description. Group each
+slider drag or keyboard adjustment into one change and graphic-text typing into
+one focus/blur edit. Undo/Redo preserves course details; a new graphic change after
+Undo clears Redo. Loading a course starts fresh history; nothing is stored in the
+database beyond the current saved graphic settings.
+
 #### Page back links
 
 Use `text-link editor-back-link` for the draft course and text import page-level
@@ -137,6 +157,11 @@ shrinking to one column on narrow phones. Keep the desktop learner preview below
 the measured workspace header; disable its sticky position when stacked.
 Course details uses an Outfit section heading within its legend, matching the
 Course graphic heading in size and hierarchy.
+Course designer field labels and option-group legends share 14px semibold (600)
+body typography and the ink color. This includes Graphic text, Graphic layout,
+Color palette, Font, Text weight and slider labels. Keep section headings distinct;
+do not make fieldset legends thinner than ordinary field labels. Preserve explicit
+font and weight samples inside the designer's selectable options.
 Course title is required, marked by a red asterisk beside its label. Description
 and graphic text are optional. Validate fields inline, focus the first invalid
 field, and keep service failures in general alerts. Save stays enabled when the

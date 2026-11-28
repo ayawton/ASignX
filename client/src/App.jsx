@@ -7,7 +7,7 @@ import Lesson from './pages/Lesson'
 import Course from './pages/Course'
 import Practice from './pages/Practice'
 import AccountLesson from './pages/AccountLesson'
-import Admin from './pages/Admin'
+import AdminCourses from './pages/AdminCourses'
 import AdminCourseForm from './pages/AdminCourseForm'
 import CourseTextImport from './pages/CourseTextImport'
 import AdminCourse from './pages/AdminCourse'
@@ -46,7 +46,7 @@ export default function App() {
   <Route path="/dashboard" element={<Protected><DashboardLayout /></Protected>}>
    <Route index element={<Dashboard />} />
    <Route path="admin" element={<AdminOverview />} />
-   <Route path="admin/courses" element={<Admin />} />
+   <Route path="admin/courses" element={<AdminCourses />} />
    <Route path="admin/achievements" element={<AdminAchievements />} />
    <Route path="admin/signs" element={<AdminSigns />} />
    <Route path="admin/courses/import" element={<CourseTextImport />} />

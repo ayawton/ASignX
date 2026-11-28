@@ -15,7 +15,7 @@ function CourseCollection({ title, courses, archived = false }) {
         </CourseCard>)}</div> : <p>No current courses. Create a draft course to get started.</p>}
     </section>
 }
-export default function Admin() {
+export default function AdminCourses() {
     const [courses, setCourses] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0)
     useEffect(() => { let active = true; api('/admin/courses').then(rows => { if (active) { setCourses(rows); setError('') } }).catch(e => { if (active) setError(e.message) }); return () => { active = false } }, [retry])
     const current = courses?.filter(course => !course.is_archived) || []

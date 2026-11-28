@@ -688,7 +688,7 @@
   border: 0;
   padding: 16px var(--import-card-padding)
     calc(12px + env(safe-area-inset-bottom));
-  margin: 48px calc(-1 * var(--import-card-padding)) 0;
+  margin: 0px calc(-1 * var(--import-card-padding)) 0;
   background: var(--paper, #fff);
   z-index: 10;
 }
@@ -949,3 +949,36 @@
 .admin-authoring > .editor-back-link svg { width: 16px; height: 16px; flex-shrink: 0; }
 .admin-authoring > .editor-back-link:hover { color: var(--accent-dark, #1647cb); text-decoration: underline; text-underline-offset: 4px; }
 .admin-authoring > .editor-back-link:focus-visible { outline: 3px solid var(--accent, #2962f5); outline-offset: 3px; border-radius: var(--radius-detail, 8px); corner-shape: squircle; }
+
+/* Course designer disclosure and local graphic history. */
+.course-draft-editor .course-graphic-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink, #18294c);
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: var(--radius-detail, 8px);
+    corner-shape: squircle;
+}
+.course-draft-editor .course-graphic-toggle:hover { color: var(--accent, #2962f5); }
+.course-draft-editor .graphic-history-button { width: 44px; height: 44px; min-width: 44px; padding: 0; justify-content: center; }
+.course-draft-editor .graphic-random-actions { gap: 8px; }
+.course-draft-editor .graphic-random-actions[hidden],
+.course-draft-editor #course-graphic-settings[hidden] { display: none; }
+
+/* Fieldset legends and ordinary labels share the same label hierarchy. */
+.course-draft-editor .admin-form label,
+.course-draft-editor .admin-form fieldset > legend:not(:has(.course-details-title)) {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink, #18294c);
+}

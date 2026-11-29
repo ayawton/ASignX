@@ -6,18 +6,46 @@ Implementation reference — 27 November 2026.
 
 | Stored type | Learner task | Authoring requirements |
 | --- | --- | --- |
-| `choice` | Select a text answer | 2–6 choices; exactly one correct |
+| `choice` | Select a text or video answer | 2-6 choices; exactly one correct; each choice may reference any published library sign video; optional question video |
 | `boolean` | Select True or False | Exactly two fixed choices; one correct |
 | `recognition` | Produce one target sign using the camera | Published, linked sign supported by the running model |
 | `fingerspelling` | Sign a word letter by letter, then submit | 1–20 uppercase letters; no spaces, J or Z; all letters model-supported |
-| `watch_choice` | Watch a sign video and select a text answer | Published, linked prompt video plus 2–6 choices |
-| `video_choice` | Select the video matching a written prompt | 2–6 distinct published, linked sign videos; exactly one correct |
+| `watch_choice` | Watch a sign video and select a text answer | Published library prompt video plus 2–6 choices |
+| `video_choice` | Select the video matching a written prompt | 2–6 distinct published library sign videos; exactly one correct |
 
 Existing lesson definitions remain unchanged. Administrators choose exercise type,
 target and answer choices in the lesson editor. Video selectors use existing sign
 library records, rather than arbitrary external URLs. The preview shows the prompt
 and media without starting a graded camera session. Published/used lessons remain
 locked; a draft copy preserves word targets and video references for revision.
+
+The editor now exposes four types: Multiple choice, True/false, Sign with camera,
+and Fingerspell a word. Watch-and-choose and video-choice remain accepted stored
+and text-import formats; editing them presents Multiple choice and preserves their
+media links. Saving a revised draft uses `choice`. Each answer independently uses
+Text or Video; both Multiple choice and True/false may attach a question video.
+Published lessons are not rewritten. Existing `exercises.sign_id` and
+`exercise_options.sign_id` fields store these references, so this consolidation
+requires no additional database columns. Media may use any published library sign.
+Only camera targets must be linked to the lesson. Video distractors and optional
+question videos do not automatically add Lesson signs, including during text import.
+Image choices and sign-image uploads are deferred.
+
+Migration `20261128194217_library_exercise_media` updates the publication function
+to allow published library media outside Lesson signs, including legacy video
+types, while keeping camera targets lesson-linked and rejecting unpublished media.
+Apply it before using unrestricted videos with legacy watch/video-choice records.
+The command-line application attempt on 29 November 2026 was blocked by a database
+connection `EACCES`; the migration passed disposable-database tests but has not been
+confirmed applied to hosted Supabase. Run `npm run db:migrate` from `server` in an
+environment with database access before deployment.
+
+If migration reports `exercise_options.sign_id already exists`, the manually
+applied visual schema may lack the migration name expected by Drizzle 1.x.
+From `server`, run `npm run db:repair-visual`. This verifies both columns,
+constraints and functions before reconciling only the visual migration journal
+entry, preserves any existing audit hash and all learner data, then runs pending
+migrations normally. It refuses incompatible schemas or ambiguous history.
 
 ## Recognition and grading
 

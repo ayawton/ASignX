@@ -19,7 +19,8 @@ try {
  assert.ok(!word.includes('Submit spelling'))
  const {default:Editor}=await vite.ssrLoadModule('/src/components/ExerciseEditor.jsx')
  const editor=renderToStaticMarkup(h(Editor,{question:{prompt:'Spell CAT',answer_type:'fingerspelling',target_word:'CAT',options:[]},index:0,signs:[],onChange(){},onRemove(){}}))
- for(const type of ['fingerspelling','watch_choice','video_choice'])assert.ok(editor.includes(`value="${type}"`))
+ for(const type of ['choice','boolean','recognition','fingerspelling'])assert.ok(editor.includes(`value="${type}"`))
+ for(const type of ['watch_choice','video_choice'])assert.ok(!editor.includes(`value="${type}"`),'Legacy video types are folded into multiple choice')
  assert.ok(editor.includes('pattern="[A-IK-Y]{1,20}"'))
  const invalidEditor=renderToStaticMarkup(h(Editor,{question:{prompt:'',answer_type:'fingerspelling',target_word:'J',options:[]},index:0,signs:[],errors:{'exercises.0.prompt':'Enter the question text.','exercises.0.target_word':'Use supported letters.'},onChange(){},onRemove(){}}))
  assert.equal((invalidEditor.match(/aria-invalid="true"/g)||[]).length,2)
@@ -38,5 +39,24 @@ try {
  }
  const readonly=renderToStaticMarkup(h(Editor,{question:{prompt:'Read only',answer_type:'choice',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]},index:0,signs:[],disabled:true,onChange(){},onRemove(){}}))
  assert.ok(!readonly.includes('Delete question')&&!readonly.includes('Delete choice'),'Read-only questions hide delete controls')
+ const mixed=renderToStaticMarkup(h(Choices,{question:{id:'mixed',answer_type:'choice',options:[{id:'text',option_text:'Visible text'},{id:'video',sign_id:'A',option_text:'Hidden gloss',video_path:'signs/a.mp4'}]},onChoose(){}}))
+ assert.ok(mixed.includes('Visible text')&&mixed.includes('Choose video 2')&&!mixed.includes('Hidden gloss'),'Each choice uses its own text or video presentation')
+ const library=[{id:'A',gloss:'A',is_published:true},{id:'B',gloss:'B',is_published:true},{id:'hidden',gloss:'Hidden sign',is_published:false}]
+ for(const type of ['choice','recognition']){
+  const markup=renderToStaticMarkup(h(Editor,{question:{prompt:'Choose',answer_type:type,options:type==='choice'?[{sign_id:'B',option_text:'Video 1',is_correct:true},{option_text:'A',is_correct:false}]:[]},index:0,signs:library,lessonSignIds:['A'],supported:['A','B'],onChange(){},onRemove(){}}))
+  assert.equal(markup.includes('>B</span>'),type==='choice','Video selections display in the searchable trigger while camera targets remain lesson-linked')
+  assert.ok(!markup.includes('Hidden sign'),'Unpublished signs stay out of selectors')
+ }
+ const {SignPickerPanel,default:Picker}=await vite.ssrLoadModule('/src/components/SignPicker.jsx')
+ const {filterSigns}=await vite.ssrLoadModule('/src/data/signPicker.js')
+ const searchable=[{id:'A',gloss:'A',meaning:'Letter A',category:'Alphabet'},{id:'hello',gloss:'HELLO',meaning:'A greeting',category:'Everyday',demo_path:'signs/hello.mp4'}]
+ assert.deepEqual(filterSigns(searchable,' GREET everyday ').map(s=>s.id),['hello'])
+ assert.deepEqual(filterSigns(searchable,'letter a').map(s=>s.id),['A'])
+ assert.equal(filterSigns(searchable,'no match').length,0)
+ const picker=renderToStaticMarkup(h(Picker,{id:'picker',signs:searchable,value:'hello',onChange(){},'aria-invalid':true,'aria-describedby':'picker-error'}))
+ assert.ok(picker.includes('HELLO · A greeting')&&picker.includes('aria-haspopup="dialog"')&&picker.includes('aria-describedby="picker-error"'))
+ const panel=renderToStaticMarkup(h(SignPickerPanel,{id:'test-panel',signs:searchable,value:'A',allowClear:true,anchor:{current:null},onClose(){},onSelect(){}}))
+ assert.ok(panel.includes('Search signs by name or meaning')&&panel.includes('Preview HELLO')&&panel.includes('No video')&&panel.includes('Text only'))
+ assert.ok(!panel.includes('<video'),'Sign previews load only on request')
  console.log('PASS visual answer labels, video error state, word camera initial state and new exercise editor choices')
 } finally {await vite.close()}

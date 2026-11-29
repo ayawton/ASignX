@@ -9,6 +9,13 @@ export function lessonValues(body: Record<string, unknown>) {
  for (const q of exercises) {
   if(!q || !['choice','boolean','recognition','fingerspelling','watch_choice','video_choice'].includes(q.answer_type ?? 'choice')) return null;
   if(['recognition','watch_choice'].includes(q.answer_type) && !validId(q.sign_id)) return null;
+  if(q.sign_id!=null && !validId(q.sign_id))return null;
+  if(Array.isArray(q.options) && q.options.some((o:Question['options'][number])=>o?.sign_id!=null && !validId(o.sign_id)))return null;
+  if(Array.isArray(q.options)){
+   const media=q.options.filter((o:Question['options'][number])=>o?.sign_id).map((o:Question['options'][number])=>o.sign_id);
+   if(new Set(media).size!==media.length)return null;
+   if(cameraTypes.includes(q.answer_type??'')||q.answer_type==='boolean')if(media.length)return null;
+  }
   if(q.answer_type==='fingerspelling' && (typeof q.target_word!=='string' || !/^[A-IK-Y]{1,20}$/.test(q.target_word)))return null;
   if(q.answer_type==='video_choice' && (!Array.isArray(q.options) || q.options.some((o:Question['options'][number])=>!validId(o?.sign_id)) || new Set(q.options.map((o:Question['options'][number])=>o.sign_id)).size!==q.options.length))return null;
   if(q.answer_type==='boolean' && (!Array.isArray(q.options) || q.options.length!==2 || q.options[0]?.option_text!=='True' || q.options[1]?.option_text!=='False')) return null;
@@ -23,8 +30,8 @@ export async function writeLessonContent(tx:TransactionSql<{}>,lesson:string,que
 /** Batch child rows so large text imports do not pay one remote round trip per option. */
 export async function writeLessonContents(tx:TransactionSql<{}>,lessons:{id:string;exercises:Question[];sign_ids:string[]}[]){
  const links=lessons.flatMap(l=>l.sign_ids.map((id,i)=>({lesson_id:l.id,sign_id:id,sort_order:i+1})));
- const questions=lessons.flatMap(l=>l.exercises.map((q,i)=>({id:randomUUID(),lesson_id:l.id,prompt:q.prompt.trim(),sort_order:i+1,answer_type:q.answer_type??'choice',sign_id:['recognition','watch_choice'].includes(q.answer_type??'')?q.sign_id!:null,target_word:q.answer_type==='fingerspelling'?q.target_word!:null,options:q.options})));
- const options=questions.flatMap(q=>q.options.map((o,i)=>({exercise_id:q.id,option_text:o.option_text.trim(),is_correct:o.is_correct,sort_order:i+1,sign_id:q.answer_type==='video_choice'?o.sign_id!:null})));
+ const questions=lessons.flatMap(l=>l.exercises.map((q,i)=>({id:randomUUID(),lesson_id:l.id,prompt:q.prompt.trim(),sort_order:i+1,answer_type:q.answer_type??'choice',sign_id:q.answer_type==='fingerspelling'?null:q.sign_id??null,target_word:q.answer_type==='fingerspelling'?q.target_word!:null,options:q.options})));
+ const options=questions.flatMap(q=>q.options.map((o,i)=>({exercise_id:q.id,option_text:o.option_text.trim(),is_correct:o.is_correct,sort_order:i+1,sign_id:o.sign_id??null})));
  // Explicit text->JSONB avoids the configured driver's JSON parameter serializer.
  if(links.length)await tx`insert into lesson_signs(lesson_id,sign_id,sort_order) select lesson_id,sign_id,sort_order from jsonb_to_recordset(${JSON.stringify(links)}::text::jsonb) as r(lesson_id uuid,sign_id uuid,sort_order int)`;
  if(questions.length)await tx`insert into exercises(id,lesson_id,prompt,sort_order,answer_type,sign_id,target_word) select id,lesson_id,prompt,sort_order,answer_type,sign_id,target_word from jsonb_to_recordset(${JSON.stringify(questions)}::text::jsonb) as r(id uuid,lesson_id uuid,prompt text,sort_order int,answer_type text,sign_id uuid,target_word text)`;

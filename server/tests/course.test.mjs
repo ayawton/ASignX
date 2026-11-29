@@ -81,5 +81,13 @@ test('course details enforce enrollment/publication and return only ordered pers
   assert.equal(incorrect.selected_option_id,id(61)); assert.equal(incorrect.solved,false);
   assert.deepEqual((await lessonRequest(id(30))).body.exercises, []);
   assert.equal((await db.query('select count(*)::int as count from lesson_progress')).rows[0].count, 2, 'Reading does not create progress');
+  await db.exec(`update signs set demo_path='signs/a.mp4' where id='${id(40)}'; update exercises set sign_id='${id(40)}' where id='${id(51)}'; update exercise_options set sign_id='${id(40)}' where id='${id(60)}';`);
+  const media=(await lessonRequest(id(31))).body.exercises[0];
+  assert.equal(media.has_video,true);
+  assert.equal(media.video_path,'signs/a.mp4');
+  assert.equal(media.options[0].is_video,false);
+  assert.equal(media.options[1].is_video,true);
+  assert.equal(media.options[1].option_text,'Video 2');
+  assert.ok(!('sign_id' in media)&&media.options.every(o=>!('sign_id' in o)&&!('is_correct' in o)),'Mixed-media learner responses omit sign identities and answer keys');
  } finally { delete globalThis.__courseTestSql; await db.close(); }
 });

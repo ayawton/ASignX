@@ -6,7 +6,7 @@ import { courseTemplate, lessonsTemplate } from '../data/courseTemplate'
 import './Admin.css'
 import useImportCardLayout from '../useImportCardLayout'
 import { shouldShowPreviewReturn } from '../data/importLayout'
-const types = { choice: 'Single choice', boolean: 'True / false', recognition: 'Sign with camera', fingerspelling: 'Fingerspell a word', watch_choice: 'Watch and choose', video_choice: 'Choose the correct video' }
+const types = { choice: 'Multiple choice', boolean: 'True / false', recognition: 'Sign with camera', fingerspelling: 'Fingerspell a word', watch_choice: 'Multiple choice · question video', video_choice: 'Multiple choice · video answers' }
 export default function CourseTextImport() {
     const { id } = useParams()
     return <TextImport key={id || 'new'} id={id} />

@@ -295,9 +295,8 @@ test('mixed answer types grade on server, keep keys private and save only truste
    insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order) values
    ('${uid(412)}','${boolean}','True',true,1),('${uid(413)}','${boolean}','False',false,2);
    update signs set is_published=true,demo_path='signs/' || id || '/demo.mp4' where id in ('${sign}','${otherSign}');
-   insert into lesson_signs values ('${lesson}','${otherSign}',2);
    insert into exercises(id,lesson_id,prompt,sort_order,answer_type,target_word) values ('${word}','${lesson}','Spell AA',4,'fingerspelling','AA');
-   insert into exercises(id,lesson_id,prompt,sort_order,answer_type,sign_id) values ('${watch}','${lesson}','Watch the video',5,'watch_choice','${sign}'),('${videos}','${lesson}','Choose a video',6,'video_choice',null);
+   insert into exercises(id,lesson_id,prompt,sort_order,answer_type,sign_id) values ('${watch}','${lesson}','Watch the video',5,'watch_choice','${otherSign}'),('${videos}','${lesson}','Choose a video',6,'video_choice',null);
    insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order,sign_id) values
     ('${uid(415)}','${watch}','A',true,1,null),('${uid(416)}','${watch}','B',false,2,null),
     ('${uid(417)}','${videos}','Do not expose this answer label',true,1,'${sign}'),('${uid(418)}','${videos}','Another hidden label',false,2,'${otherSign}');

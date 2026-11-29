@@ -814,25 +814,25 @@
 }
 /* Canonical input, dropdown and slider states */
 /* Inputs and dropdowns share the same interaction language throughout ASignX. */
-:root body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit]):not([type=button]):not([type=hidden]), textarea, select) {
+:root body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit]):not([type=button]):not([type=hidden]), textarea, select, .sign-picker-trigger) {
     transition: border-color 150ms, background-color 150ms, outline-color 150ms;
 }
-:root body :is(input, textarea, select):hover:not(:disabled):not(:focus):not([aria-invalid=true]) {
+:root body :is(input, textarea, select, .sign-picker-trigger):hover:not(:disabled):not(:focus):not([aria-invalid=true]) {
     border-color: #93a9ce;
 }
-:root body :is(input, textarea, select):focus {
+:root body :is(input, textarea, select, .sign-picker-trigger):focus {
     border-color: var(--accent,#2962f5);
     outline: 2px solid var(--accent,#2962f5);
     outline-offset: 2px;
 }
-:root body :is(input, textarea, select)[aria-invalid=true] {
+:root body :is(input, textarea, select, .sign-picker-trigger)[aria-invalid=true] {
     border-color: #a52b38;
     background: #fffafb;
 }
-:root body :is(input, textarea, select)[aria-invalid=true]:focus {
+:root body :is(input, textarea, select, .sign-picker-trigger)[aria-invalid=true]:focus {
     outline-color: #a52b38;
 }
-:root body :is(input, textarea, select):disabled {
+:root body :is(input, textarea, select, .sign-picker-trigger):disabled {
     background: #f6f8fc;
     color: #65758c;
     border-color: #dce5f3;
@@ -840,7 +840,7 @@
     opacity: 1;
 }
 @media(prefers-reduced-motion:reduce) {
-    :root body :is(input, textarea, select) {
+    :root body :is(input, textarea, select, .sign-picker-trigger) {
         transition: none;
     }
 }
@@ -927,5 +927,43 @@
 .course-content-editor .exercise-answer-toolbar label { margin: 0; min-width: 0; }
 .exercise-choice-row { display: flex; align-items: flex-start; gap: 12px; margin: 12px 0; }
 .exercise-choice-row > label { flex: 1; min-width: 0; margin: 0; }
+.exercise-choice-row > .exercise-choice-format { flex: 0 0 88px; }
+.exercise-choice-row .sign-video { margin-top: 12px; }
 .exercise-choice-row > .danger-icon-button { margin-top: 28px; }
 @media (max-width: 750px) { .exercise-answer-toolbar { grid-template-columns: minmax(0,1fr); } .exercise-answer-toolbar > .btn { margin-top: 0; justify-self: start; } }
+@media (max-width: 450px) { .exercise-choice-row { flex-wrap: wrap; } .exercise-choice-row > .exercise-choice-format { flex-basis: 100%; } .exercise-choice-row > label:not(.exercise-choice-format) { flex-basis: calc(100% - 56px); } }
+
+/* Searchable sign selection: top-layer popover, centered dialog on phones. */
+.exercise-media-field { min-width: 0; }
+.exercise-choice-row > .exercise-media-field { flex: 1; min-width: 0; }
+.course-content-editor .exercise-choice-row .exercise-media-field > label { margin: 0 0 8px; }
+.sign-picker { min-width: 0; }
+.sign-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); corner-shape: squircle; background: var(--paper); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sign-picker-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sign-picker-trigger > svg { flex-shrink: 0; }
+.sign-picker-panel { position: fixed; inset: auto; left: var(--picker-left,16px); top: var(--picker-top,16px); width: var(--picker-width,360px); max-width: calc(100vw - 32px); max-height: var(--picker-height,520px); margin: 0; padding: 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-panel); corner-shape: squircle; color: var(--ink); background: var(--paper); box-shadow: 0 12px 32px rgb(24 41 76 / 16%); overflow: hidden; }
+.sign-picker-panel[open] { display: flex; flex-direction: column; gap: 12px; }
+.sign-picker-panel::backdrop { background: transparent; }
+.sign-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+.sign-picker-heading h3 { margin: 0; font-size: 18px; }
+.sign-picker-close, .sign-picker-play { display: inline-flex; justify-content: center; align-items: center; width: 44px; height: 44px; padding: 0; flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--radius-control); corner-shape: squircle; background: var(--paper); color: var(--accent); cursor: pointer; }
+.sign-picker-close { border-color: transparent; }
+.sign-picker-search { position: relative; flex-shrink: 0; }
+.sign-picker-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.course-content-editor .sign-picker-search input { width: 100%; padding-left: 38px; margin: 0; box-sizing: border-box; }
+.sign-picker-panel .sign-picker-count { font-size: 12px; color: var(--muted); margin: 0; flex-shrink: 0; }
+.sign-picker-results { min-height: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; }
+.sign-picker-row { display: flex; align-items: center; gap: 8px; border-radius: var(--radius-control); corner-shape: squircle; padding-right: 6px; }
+.sign-picker-row.is-selected { background: var(--cream); }
+.sign-picker-option { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 56px; padding: 8px; width: 100%; border: 0; border-radius: var(--radius-control); corner-shape: squircle; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.sign-picker-option strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.sign-picker-option small { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.sign-picker-check { width: 18px; flex: 0 0 18px; color: var(--accent); }
+.sign-picker-option:hover, .sign-picker-close:hover, .sign-picker-play:hover { background: var(--cream); }
+.sign-picker-panel button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sign-picker-no-video { white-space: nowrap; font-size: 12px; color: var(--muted); padding: 8px; }
+.sign-picker-empty { font-size: 14px; color: var(--muted); padding: 16px 8px; }
+.sign-picker-keyboard { display: flex; flex-wrap: wrap; gap: 16px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; flex-shrink: 0; }
+.sign-picker-preview { max-height: 180px; overflow-y: auto; flex-shrink: 0; }
+.sign-picker-preview video { width: 100%; max-height: 160px; }
+@media (max-width: 600px) { .sign-picker-panel { inset: 0; margin: auto; width: calc(100vw - 32px); max-height: min(80dvh,620px); height: min(80dvh,620px); } .sign-picker-panel::backdrop { background: rgb(24 41 76 / 35%); } .exercise-choice-row > .exercise-media-field { flex-basis: calc(100% - 56px); } }

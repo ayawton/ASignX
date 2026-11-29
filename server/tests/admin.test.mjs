@@ -123,6 +123,15 @@ test('admin checks current database roles and permits only validated draft write
    const authored=(await call('get','/courses/:id',{},temp.body.id)).body;
    assert.deepEqual(authored.lessons[0].exercises.map(q=>q.answer_type),['boolean','recognition']);
    assert.equal((await call('post','/courses/:id/lessons',{...mixed,sort_order:2,sign_ids:[]},temp.body.id)).code,400);
+   const mediaQuestion={prompt:'Choose A',answer_type:'choice',sign_id:newSign.body.id,options:[{option_text:'Text answer',is_correct:false},{option_text:'Video 2',sign_id:newSign.body.id,is_correct:true}]};
+   assert.equal((await call('post','/courses/:id/lessons',{...lesson,sort_order:2,exercises:[mediaQuestion]},temp.body.id)).code,200,'Mixed text/video multiple choice saves');
+   const reloaded=(await call('get','/courses/:id',{},temp.body.id)).body.lessons.find(l=>l.sort_order===2).exercises[0];
+   assert.equal(reloaded.sign_id,newSign.body.id,'Optional question video survives saving');
+   assert.equal(reloaded.options[0].sign_id,null);
+   assert.equal(reloaded.options[1].sign_id,newSign.body.id,'Per-choice video survives saving');
+   assert.equal((await call('post','/courses/:id/lessons',{...lesson,sort_order:3,sign_ids:[],exercises:[mediaQuestion]},temp.body.id)).code,200,'Published library videos need not belong to the lesson');
+   const unlinked=(await call('get','/courses/:id',{},temp.body.id)).body.lessons.find(l=>l.sort_order===3);
+   assert.deepEqual(unlinked.sign_ids,[],'Video choices do not add Lesson signs');
    await db.query('delete from exercise_options where exercise_id in (select x.id from exercises x join lessons l on l.id=x.lesson_id where l.course_id=$1)',[temp.body.id]);
    await db.query('delete from exercises where lesson_id in (select id from lessons where course_id=$1)',[temp.body.id]);
    await db.query('delete from lesson_signs where lesson_id in (select id from lessons where course_id=$1)',[temp.body.id]);

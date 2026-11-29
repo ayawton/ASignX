@@ -539,8 +539,8 @@ Related artifacts: [ERD PNG](ER-Schema.png), [ERD SVG](ER-Schema.svg), [editable
 | --- | --- | --- |
 | exercises.target_word | varchar(20), nullable | Required uppercase target for fingerspelling only; excludes J/Z and spaces |
 | exercises.answer_type | varchar(16) | choice, boolean, recognition, fingerspelling, watch_choice, video_choice |
-| exercises.sign_id | uuid, nullable FK signs.id | Single-sign recognition target or watch-choice prompt video |
-| exercise_options.sign_id | uuid, nullable FK signs.id | Sign-library video used as a video-choice answer |
+| exercises.sign_id | uuid, nullable FK signs.id | Single-sign recognition target or optional question video for choice/boolean questions; legacy watch-choice prompt video |
+| exercise_options.sign_id | uuid, nullable FK signs.id | Sign-library video for an individual multiple-choice answer; null for a text answer; also used by legacy video-choice answers |
 
 Existing attempts, runs, XP and guest storage are reused. See
 [Visual-And-Fingerspelling-Exercises.md](Visual-And-Fingerspelling-Exercises.md) for

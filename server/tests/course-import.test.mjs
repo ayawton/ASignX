@@ -50,6 +50,7 @@ test('visual imports resolve videos and word targets without exposing answer lab
   assert.equal(result.code,201);
   assert.equal(await scalar("select target_word from exercises where answer_type='fingerspelling'"),'ABA');
   assert.equal(await scalar("select count(*)::int from exercise_options where sign_id is not null"),2);
+  assert.equal(await scalar('select count(*)::int from lesson_signs'),0,'Video prompts and distractors do not add Lesson signs');
   assert.equal((await call('/courses/import/preview',{text:visual.replace('Target: ABA','Target: JAZZ')})).code,400);
   await db.exec(`update signs set demo_path=null where gloss='Hidden'`);
   assert.equal((await call('/courses/import/preview',{text:visual})).code,200,'Missing clips must not block course import');

@@ -501,7 +501,8 @@ function CourseEditor({ id }) {
                                                 draft.exercises.map(
                                                     (item, index) =>
                                                         <ExerciseEditor key={item.id || index} question={item} index={index}
-                                                            signs={signs.filter(sign => draft.sign_ids.includes(sign.id))}
+                                                            signs={signs}
+                                                            lessonSignIds={draft.sign_ids}
                                                             supported={recognition?.labels}
                                                             recognitionError={recognitionError}
                                                             errors={fieldErrors}

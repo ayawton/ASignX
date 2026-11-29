@@ -58,8 +58,8 @@
 .catalog-card-meta { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; align-items:center; margin-top:auto; padding-top:6px; font-size:12px; color:var(--text); }
 .catalog-card-meta > span { display:inline-flex; gap:5px; align-items:center; }
 .badge-status { display:inline-flex; align-items:center; justify-content:center; width:fit-content; padding:4px 9px; border-radius:var(--radius-detail);corner-shape:squircle; background:var(--badge-soft); color:var(--text); font-size:12px; line-height:1.5; }
-.status-published { background:var(--badge-green-soft); color:var(--badge-green); }
-.status-draft { background:var(--badge-gold-soft); color:var(--badge-gold); }
+.badge-status.status-published { background:var(--badge-green-soft); color:var(--badge-green); }
+.badge-status.status-draft { background:var(--badge-gold-soft); color:var(--badge-gold); }
 .badge-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:center; }
 .badge-view-switch { display:flex; gap:2px; padding:4px; background:var(--badge-soft); border:1px solid var(--line); border-radius:var(--radius-control);corner-shape:squircle; }
 .badge-view-switch button { display:flex; justify-content:center; align-items:center; gap:7px; padding:8px 12px; border:0; border-radius:var(--radius-detail);corner-shape:squircle; background:transparent; color:var(--text); min-height:36px; cursor:pointer; }

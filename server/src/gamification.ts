@@ -120,7 +120,7 @@ export const gamification=Router();
 gamification.get('/hearts',async(_req,res)=>res.json(await sql.begin(tx=>heartState(tx,res.locals.user.id))));
 async function practiceView(tx:Tx,round:Record<string,any>){
  const [score]=await tx`select count(*)::int as correct_count from practice_submissions where round_id=${round.id} and is_correct`;
- const [question]=round.completed_at?[]:await tx`select x.id,x.prompt,x.answer_type,case when x.answer_type='watch_choice' then (select s.demo_path from signs s where s.id=x.sign_id and s.is_published) end as video_path,q.question_index,
+ const [question]=round.completed_at?[]:await tx`select x.id,x.prompt,x.answer_type,(x.sign_id is not null) as has_video,case when x.answer_type not in ('recognition','fingerspelling') then (select s.demo_path from signs s where s.id=x.sign_id and s.is_published) end as video_path,q.question_index,
  l.is_published and c.is_published and exists(
    select 1 from enrollments e join lesson_progress p on p.enrollment_id=e.id
    where e.user_id=${round.user_id} and e.course_id=c.id and p.lesson_id=l.id and p.completed_at is not null
@@ -131,8 +131,8 @@ async function practiceView(tx:Tx,round:Record<string,any>){
    select 1 from practice_submissions s where s.round_id=q.round_id and s.question_index=q.question_index and s.is_correct
  ) order by q.question_index limit 1`;
  if(question&&!question.eligible)return {id:round.id,correct_count:score?.correct_count??0,completed_at:round.completed_at,heart_restored:round.heart_restored,question:null};
- const options=question?await tx`select o.id,case when ${question.answer_type}='video_choice' then 'Video ' || o.sort_order else o.option_text end as option_text,s.demo_path as video_path from exercise_options o left join signs s on s.id=o.sign_id and s.is_published where exercise_id=${question.id} order by o.sort_order`:[];
- return {id:round.id,correct_count:score?.correct_count??0,completed_at:round.completed_at,heart_restored:round.heart_restored,question:question?{id:question.id,prompt:question.prompt,answer_type:question.answer_type,video_path:question.video_path,question_index:question.question_index,options}:null};
+ const options=question?await tx`select o.id,(o.sign_id is not null) as is_video,case when o.sign_id is not null or ${question.answer_type}='video_choice' then 'Video ' || o.sort_order else o.option_text end as option_text,s.demo_path as video_path from exercise_options o left join signs s on s.id=o.sign_id and s.is_published where exercise_id=${question.id} order by o.sort_order`:[];
+ return {id:round.id,correct_count:score?.correct_count??0,completed_at:round.completed_at,heart_restored:round.heart_restored,question:question?{id:question.id,prompt:question.prompt,answer_type:question.answer_type,has_video:question.has_video,video_path:question.video_path,question_index:question.question_index,options}:null};
 }
 gamification.post('/practice/start',async(_req,res)=>{
  const result=await sql.begin(async tx=>{

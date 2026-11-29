@@ -206,11 +206,20 @@ sign validation errors reopen it. Question headers place a separate soft red
 Use `danger-icon-button`: pale red #fff0f1, dark red #a52b38, darker hover and
 visible keyboard focus. Confirm question deletion with `AppDialog`.
 Expanded questions put the single-line prompt first, then an answer toolbar.
-Choice, watch-and-choose and video-choice types show a correct-answer dropdown
+The editor exposes four answer types: Multiple choice, True/false, Sign with camera,
+and Fingerspell a word. Legacy watch-and-choose and video-choice questions display
+as Multiple choice and retain their sign links. Each Multiple choice answer has
+its own Text/Video format selector, with text input or a published library sign selector and
+available video preview. Non-camera questions may attach an optional question video.
+Question videos and video answers may use any published library sign, regardless
+of Lesson signs. Distractors never automatically add teaching material. Only camera
+targets must be lesson-linked and supported by the running recognition model.
+Image support is deferred to the sign library update; do not add upload controls yet.
+Multiple choice questions show a correct-answer dropdown
 and Add choice on that row; retain 2–6 choices, single-line text or sign selectors,
 inline errors and a trash action at the right of each row. Deleting the correct
 choice clears the answer selection; never silently pick another answer.
-True/false shows only its True/False correct-answer selector, without choice
+True/false shows only its True/False correct-answer selector and optional question video, without choice
 mutation controls. Recognition and fingerspelling show target sign/word fields,
 without choice or correct-answer controls. Stack toolbar controls on narrow screens.
 Only title, order and XP are required for draft saving. Written material is required before
@@ -471,3 +480,20 @@ use two columns; phones stack them. Preserve the shared squircle tokens and fiel
 interaction styles. Camera spelling shows a wrapping row of letter cells, marks the
 current letter and captured letters, and offers explicit submission after capture.
 Authoring previews do not create graded attempts or request camera permission.
+
+### Searchable sign picker
+
+Use `SignPicker` for question videos, video answer choices and camera target signs.
+It replaces long native sign dropdowns, while small fixed-option selectors remain
+native. Search matches sign names, meanings and categories. Results scroll within
+the picker and show selection checks, metadata, and a separate preview button;
+previewing never changes the selected sign. Only the requested preview loads a
+video. Missing clips show No video without hiding an otherwise eligible sign.
+Desktop uses an anchored top-layer dialog clamped to the viewport; phones use a
+centered modal. A restrained floating-panel shadow is allowed for this overlay.
+Use native dialog focus containment, Escape, outside dismissal and return focus.
+Arrow keys navigate results, Enter selects, and Tab reaches preview/close controls.
+Keep a labeled search, empty states, optional Text only action, disabled/read-only
+behavior and field-specific error descriptions. Picker triggers use the canonical
+input hover/focus/invalid/disabled rules and shared squircle tokens. Video fields
+offer published library signs; camera fields retain lesson/model restrictions.

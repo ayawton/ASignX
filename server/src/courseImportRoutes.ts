@@ -37,7 +37,7 @@ async function handleImport(req:Request,res:Response,save:boolean){
     throw new ImportError(matches.length?`Sign “${label}” is ambiguous. Use its exact library label.`:`Published sign “${label}” was not found. Add it to the sign library first.`,line);
    };
    const lessons=await Promise.all(plan.lessons.map(async(l,index)=>{
-    const linked=[...new Map([...l.signs,...l.exercises.flatMap(q=>[...(q.target&&q.answer_type!=='fingerspelling'?[q.target]:[]),...q.options.flatMap(o=>o.video_label?[o.video_label]:[])])].map(label=>{const s=resolve(label,l.line);return [s.id,s]})).values()];
+    const linked=[...new Map([...l.signs,...l.exercises.flatMap(q=>q.answer_type==='recognition'&&q.target?[q.target]:[])].map(label=>{const s=resolve(label,l.line);return [s.id,s]})).values()];
     if(linked.length>50)throw new ImportError('Each lesson supports up to 50 distinct linked signs.',l.line);
     const exercises=l.exercises.map(q=>{
      const target=q.target&&q.answer_type!=='fingerspelling'?resolve(q.target,q.line):null;

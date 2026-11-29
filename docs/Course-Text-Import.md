@@ -71,9 +71,15 @@ Parser and disposable-database tests cover all answer types, template compatibil
 From `server/`, run `npm run build` and `node scripts/check-course-import.mjs` with DATABASE_URL configured to exercise the actual PostgreSQL driver using transaction fixtures that always roll back. This verifies handler persistence and publication constraints, not browser interaction or live-camera accuracy.
 # Visual and word exercise additions
 
+The lesson editor groups `watch_choice` and `video_choice` under Multiple choice.
+Their text-import syntax below remains supported. After import, admins can choose
+Text or Video independently for each answer and optionally attach a question video.
+Mixed formats can be configured in the editor; no new text-import syntax is added.
+
 The importer also accepts the following question structures. Video targets and
-video-choice labels resolve to existing published sign-library records with videos,
-and are linked to the lesson automatically. The correct choice is marked with `*`.
+video-choice labels resolve to existing published sign-library records. Media
+references do not automatically add Lesson signs; only explicit lesson signs and
+camera targets do. The correct choice is marked with `*`.
 
 ```text
 Question: fingerspelling | Fingerspell CAT

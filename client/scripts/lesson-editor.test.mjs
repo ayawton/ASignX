@@ -17,4 +17,10 @@ assert.ok(lessonErrors(word,['B','O'])['exercises.0.target_word'])
 assert.ok(lessonErrors({...word,exercises:[{...word.exercises[0],target_word:'JAZZ'}]})['exercises.0.target_word'])
 const video={...word,sign_ids:['A'],exercises:[{answer_type:'video_choice',prompt:'Choose a sign',options:[{sign_id:'A',option_text:'Video 1',is_correct:true},{sign_id:'A',option_text:'Video 2',is_correct:false}]}]}
 assert.ok(lessonErrors(video)['exercises.0.options.1.sign_id'],'Video choices must be distinct lesson signs')
+ const mixed={...video,exercises:[{...video.exercises[0],answer_type:'choice',options:[{option_text:'Text',is_correct:false},{option_text:'Video 2',sign_id:'A',is_correct:true}]}]}
+ assert.deepEqual(lessonErrors(mixed),{})
+ assert.deepEqual(lessonErrors({...mixed,sign_ids:[]}),{},'Video choices need not belong to Lesson signs')
+ const legacy=lessonDraft({lessons:[]},{...course.lessons[0],exercises:video.exercises})
+ assert.equal(legacy.exercises[0].answer_type,'choice')
+ assert.equal(legacy.exercises[0].options[0].sign_id,'A','Legacy video choices keep their sign references')
 console.log('PASS lesson drafts, nested edit isolation, dirty state, draft material rules and field-level exercise validation')

@@ -30,7 +30,7 @@ function CourseEditor({ id }) {
     const [course, setCourse] = useState(null), [error, setError] = useState(''), [message, setMessage] = useState('')
     const [draft, setDraft] = useState(null), [baseline, setBaseline] = useState('')
     const [busy, setBusy] = useState(false), [revision, setRevision] = useState(0), [confirmPublish, setConfirmPublish] = useState(false)
-    const [signs, setSigns] = useState([]), [signsOpen, setSignsOpen] = useState(true), [questionsOpen, setQuestionsOpen] = useState(true)
+    const [signs, setSigns] = useState([]), [signsOpen, setSignsOpen] = useState(true)
     const [fieldErrors, setFieldErrors] = useState({}), [saveError, setSaveError] = useState('')
     const [collapsedQuestions, setCollapsedQuestions] = useState([])
     const [dialog, setDialog] = useState(null)
@@ -88,7 +88,7 @@ function CourseEditor({ id }) {
     function openLesson(lesson) {
         const next = lessonDraft(course, lesson)
         setDraft(next); setBaseline(JSON.stringify(next)); setMessage(''); setSaveError(''); setFieldErrors({}); setConfirmPublish(false)
-        setSignsOpen(!lesson); setQuestionsOpen(true)
+        setSignsOpen(!lesson)
         setCollapsedQuestions(next.exercises.map((_, index) => index))
         requestAnimationFrame(() => heading.current?.focus())
     }
@@ -113,7 +113,6 @@ function CourseEditor({ id }) {
     function showErrors(errors) {
         setFieldErrors(errors)
         if (errors.sign_ids) setSignsOpen(true)
-        if (Object.keys(errors).some(key => key.startsWith('exercises'))) setQuestionsOpen(true)
         setCollapsedQuestions(previous => previous.filter(index => !Object.keys(errors).some(key => key.startsWith(`exercises.${index}.`))))
         requestAnimationFrame(() => form.current?.querySelector('[aria-invalid="true"]')?.focus())
     }
@@ -288,7 +287,7 @@ function CourseEditor({ id }) {
                                                     {lesson.title}
                                                 </strong>
                                                 <small>
-                                                    {lesson.xp_reward} XP{lesson.locked || frozen ? ' · Read only' : ''}
+                                                    {lesson.xp_reward} XP{lesson.locked || frozen ? ' | Read only' : ''}
                                                 </small>
                                             </span>
                                         </button>
@@ -434,7 +433,7 @@ function CourseEditor({ id }) {
                                                                     {sign.gloss}
                                                                 </strong>
                                                                 <small>
-                                                                    {sign.meaning}{!sign.is_published ? ' · Unavailable' : ''}
+                                                                    {sign.meaning}{!sign.is_published ? ' | Unavailable' : ''}
                                                                 </small>
                                                             </span>
                                                         </label>)
@@ -481,21 +480,14 @@ function CourseEditor({ id }) {
                                     </section>
                                     <section className="course-editor-disclosure">
                                         <h3>
-                                            <button className="course-section-toggle" type="button" aria-expanded={questionsOpen} aria-controls="lesson-question-settings"
-                                                onClick={() => setQuestionsOpen(value => !value)}>
-                                                {
-                                                    questionsOpen
-                                                        ? <ChevronDown size={18} aria-hidden="true" />
-                                                        : <ChevronRight size={18} aria-hidden="true" />
-                                                }
-                                                Knowledge check
+                                            <span className="course-section-heading">Knowledge check
                                                 <span>
                                                     ({draft.exercises.length} {draft.exercises.length === 1 ? 'question' : 'questions'})
                                                 </span>
-                                            </button>
+                                            </span>
                                         </h3>
 
-                                        <div id="lesson-question-settings" hidden={!questionsOpen}>
+                                        <div id="lesson-question-settings" >
                                             <p>
                                                 Questions are optional. Camera targets are checked against the running recognition model when saving.
                                             </p>
@@ -511,7 +503,7 @@ function CourseEditor({ id }) {
                                                             recognitionError={recognitionError}
                                                             errors={fieldErrors}
                                                             disabled={readOnly}
-                                                            active={questionsOpen}
+                                                            active={true}
                                                             expanded={!collapsedQuestions.includes(index)}
                                                             onExpandedChange={expanded => setCollapsedQuestions(previous => expanded ? previous.filter(value => value !== index) : [...previous, index])}
                                                             onChange={change => question(index, change)}

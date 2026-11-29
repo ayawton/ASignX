@@ -24,7 +24,7 @@ export default function Guest() {
     <p role="alert">{error}</p>
     <button className="btn" type="button" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Try again</button>
    </> : <p role="status">Opening your dashboard…</p>}
-   <p><Link to="/learn">Explore ASignLearn</Link> · <Link to="/login">Log in</Link></p>
+   <p><Link to="/learn">Explore ASignLearn</Link> | <Link to="/login">Log in</Link></p>
   </div>
  </section>
 }

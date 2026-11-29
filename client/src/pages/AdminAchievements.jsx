@@ -134,7 +134,7 @@ export default function AdminAchievements() {
    <aside className="studio-progress-panel badge-preview"><h2>Learner preview</h2><div className="badge-filters" aria-label="Preview state">
     {[[false, 'Locked'], [true, 'Earned']].map(([value, label]) => <button key={label} aria-pressed={previewEarned === value} onClick={() => setPreviewEarned(value)}>{label}</button>)}</div>
     <ul className="collection-grid"><BadgeCard badge={preview} preview /></ul>
-    <div className="badge-size-preview"><h3>Artwork at every size</h3><div>{[[32, 'Small'], [64, 'Medium'], [112, 'Large']].map(([size, label]) => <figure key={size}><div style={{ width: size, height: size * 1.125 }}><BadgeArt badge={form} /></div><figcaption>{label}</figcaption></figure>)}</div><p>{badgeCategories[form.metric].label} · {badgeTiers[form.tier]} · SVG artwork</p></div>
+    <div className="badge-size-preview"><h3>Artwork at every size</h3><div>{[[32, 'Small'], [64, 'Medium'], [112, 'Large']].map(([size, label]) => <figure key={size}><div style={{ width: size, height: size * 1.125 }}><BadgeArt badge={form} /></div><figcaption>{label}</figcaption></figure>)}</div><p>{badgeCategories[form.metric].label} | {badgeTiers[form.tier]} | SVG artwork</p></div>
    </aside>
   </div> : selected ? <>
    <button className="text-link inspector-back" onClick={() => setSelected(null)}><ArrowLeft size={16} /> Back to badges</button>
@@ -155,7 +155,7 @@ export default function AdminAchievements() {
    <details className="badge-more-filters"><summary>More filters{visibility !== 'all' ? ' (1 active)' : ''}</summary><label>Badge visibility<CustomSelect value={visibility} onChange={e => { setVisibility(e.target.value); setPage(1) }}><option value="all">All visibility</option><option value="visible">Visible</option><option value="secret">Secret</option></CustomSelect></label></details>
    {!visible.length ? <p className="badge-empty" role="status">{badges.length ? 'No badges match your search or status filter.' : 'No badges yet. Create a new badge to get started.'}</p> : view === 'type' ? <BadgeTypeGroups key={filterKey} badges={visible} renderCard={card} /> : <>
     {view === 'gallery' ? <ul className="catalog-grid">{pageBadges.map(card)}</ul> :
-     <ul className="badge-list catalog-list">{pageBadges.map(b => <li key={b.id}><button onClick={() => setSelected(b)}><BadgeArt badge={b} /><span><strong>{b.name}</strong><small>{b.threshold} {achievementMetrics[b.metric]?.toLowerCase()} · {badgeTiers[b.tier || 'starter']}</small></span><span>{b.is_secret ? 'Secret' : 'Visible'}</span><span className={`badge-status status-${b.status}`}>{statusLabels[b.status]}</span></button></li>)}</ul>}
+     <ul className="badge-list catalog-list">{pageBadges.map(b => <li key={b.id}><button onClick={() => setSelected(b)}><BadgeArt badge={b} /><span><strong>{b.name}</strong><small>{b.threshold} {achievementMetrics[b.metric]?.toLowerCase()} | {badgeTiers[b.tier || 'starter']}</small></span><span>{b.is_secret ? 'Secret' : 'Visible'}</span><span className={`badge-status status-${b.status}`}>{statusLabels[b.status]}</span></button></li>)}</ul>}
     <footer className="badge-pagination">
      <p className="catalog-count" role="status">{start + 1}–{Math.min(start + pageSize, visible.length)} of {visible.length} {visible.length === 1 ? 'badge' : 'badges'}</p>
      <Pagination label="Badge pages" current={currentPage} total={pageCount} onChange={setPage} />

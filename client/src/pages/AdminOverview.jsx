@@ -86,7 +86,7 @@ function Overview() {
                                             </Link>
                                         </h3>
                                         <p>
-                                            {course.is_published ? 'Published' : course.is_archived ? 'Archived' : 'Draft'} · Created {new Date(course.created_at).toLocaleDateString()}
+                                            {course.is_published ? 'Published' : course.is_archived ? 'Archived' : 'Draft'} | Created {new Date(course.created_at).toLocaleDateString()}
                                         </p>
                                     </div>
                                     <Link className="btn btn-secondary" to={`/dashboard/admin/courses/${course.id}`}>

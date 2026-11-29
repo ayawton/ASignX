@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
-const h={states:[],refs:[],r:0,i:0};globalThis.__editorStateTest=h
+const h={states:[],refs:[],effects:[],r:0,i:0};globalThis.__editorStateTest=h
 const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'editor-state-test',enforce:'pre',
  resolveId(source,importer){if(['ExerciseEditor.jsx','ExerciseChoices.jsx'].includes(importer?.replaceAll('\\','/').split('/').at(-1))&&(source==='react'||source.startsWith('./')))return '\0editor-state:'+source},
- load(id){if(!id.startsWith('\0editor-state:'))return;if(id.endsWith(':react'))return `const h=globalThis.__editorStateTest;export function useState(initial){const i=h.i++;if(!(i in h.states))h.states[i]=initial;return[h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}export function useRef(value){return h.refs[h.r++]??={current:value}}export const useId=()=> 'question-test'`;if(id.endsWith(':./QuestionPreview'))return 'export function QuestionPreviewButton(){return null}';return 'export default function Child(){return null}'}
+ load(id){if(!id.startsWith('\0editor-state:'))return;if(id.endsWith(':react'))return `const h=globalThis.__editorStateTest;export function useState(initial){const i=h.i++;if(!(i in h.states))h.states[i]=initial;return[h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}export function useEffect(fn){h.effects.push(fn)}export function useRef(value){return h.refs[h.r++]??={current:value}}export const useId=()=> 'question-test'`;if(id.endsWith(':./QuestionPreview'))return 'export function QuestionPreviewButton(){return null}';return 'export default function Child(){return null}'}
 }]})
 try{
  const {default:Editor}=await vite.ssrLoadModule('/src/components/ExerciseEditor.jsx')
@@ -14,6 +14,15 @@ try{
  const props={question:saved,savedQuestion:structuredClone(saved),index:0,signs:[],onChange:value=>{change=value},onRemove:()=>removed++}
  function render(extra={}){h.i=0;h.r=0;return Editor({...props,...extra})}
  let tree=render();assert.equal(find(tree,n=>n.props?.status).props.status,'saved')
+ let cardFocus=0
+ const card={focus(options){assert.equal(options.preventScroll,true);cardFocus++}}
+ assert.equal(tree.props.tabIndex,-1,'Card clicks do not add extra keyboard stops')
+ tree.props.onClick({target:{closest:()=>null},currentTarget:card})
+ assert.equal(cardFocus,1,'Empty card space focuses the question')
+ for(const control of ['input','label','button','video','popover']){
+  tree.props.onClick({target:{closest:()=>({type:control})},currentTarget:card})
+ }
+ assert.equal(cardFocus,1,'Interactive descendants retain their own focus')
  tree=render({question:{...saved,prompt:'Edited'}});assert.equal(find(tree,n=>n.props?.status).props.status,'dirty')
  tree=render({question:{...saved,id:undefined}});assert.equal(find(tree,n=>n.props?.status).props.status,'new')
  tree=render();find(tree,n=>n.props?.['aria-label']==='Delete choice 1').props.onClick();tree=render()
@@ -39,6 +48,17 @@ try{
  switchType('boolean');assert.equal(draft.options[1].is_correct,true);assert.equal(draft.sign_id,'question-video')
  switchType('fingerspelling');assert.equal(draft.target_word,'HELLO')
  assert.equal('typeDrafts' in draft,false,'Alternate type drafts stay outside the save payload')
+ let focusAfterMutation=0
+ h.refs[1].current={focus(options){assert.equal(options.preventScroll,true);focusAfterMutation++}}
+ draft={...saved,options:Array.from({length:5},(_,i)=>({option_text:String(i),is_correct:i===0}))}
+ tree=render({question:draft,onChange:patch=>{draft={...draft,...patch}}})
+ find(tree,n=>n.type==='button'&&n.props?.children?.at?.(-1)==='Add choice').props.onClick()
+ tree=render({question:draft});h.effects.at(-1)()
+ assert.equal(focusAfterMutation,1,'Reaching the choice limit restores card focus')
+ assert.equal(find(tree,n=>n.type==='button'&&n.props?.children?.at?.(-1)==='Add choice').props.disabled,true)
+ find(tree,n=>n.props?.['aria-label']==='Delete choice 6').props.onClick()
+ tree=render({question:{...draft,...change}});h.effects.at(-1)()
+ assert.equal(focusAfterMutation,2,'Removing an unsaved choice restores card focus')
  const {default:Choices}=await vite.ssrLoadModule('/src/components/ExerciseChoices.jsx')
  h.states=[];h.i=0
  tree=Choices({question:{id:'q',answer_type:'choice',has_video:true,video_path:'question.mp4',options:[{id:'v',is_video:true,video_path:'answer.mp4'}]},onChoose(){}})

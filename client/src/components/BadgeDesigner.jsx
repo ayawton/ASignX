@@ -22,7 +22,7 @@ export default function BadgeDesigner({ badge, catalog, onChange, disabled, erro
  return <fieldset disabled={disabled} className="badge-designer" id="badge-field-badge_design" tabIndex={-1} aria-invalid={Boolean(errors.badge_design)} aria-describedby={errors.badge_design ? 'badge-error-badge_design' : undefined}>
   <legend>Badge designer</legend>
   {errors.badge_design && <p id="badge-error-badge_design" className="field-error">{errors.badge_design}</p>}
-  <p className="badge-design-identity"><strong>{category.label}</strong><span>{category.icon} icon · coordinated category colors</span></p>
+  <p className="badge-design-identity"><strong>{category.label}</strong><span>{category.icon} icon | coordinated category colors</span></p>
   <fieldset className="badge-visual-field" id="badge-field-tier" tabIndex={-1} aria-invalid={Boolean(errors.tier)} aria-describedby={errors.tier ? 'badge-error-tier' : undefined}><legend>Tier <span className="field-required" role="img" aria-label="Required">*</span></legend>
    <div className="badge-visual-options">{Object.entries(badgeTiers).map(([key, label]) => <button type="button" key={key} aria-pressed={snapshot.tier === key} onClick={() => apply({ ...snapshot, tier: key })}><BadgeSvg badge={{ ...badge, tier: key, badge_design: recipe }} /><strong>{label}</strong><span>{badgeShapes[key]}</span></button>)}</div>
    {errors.tier && <p id="badge-error-tier" className="field-error">{errors.tier}</p>}

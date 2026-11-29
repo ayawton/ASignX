@@ -192,7 +192,7 @@ export default function Arcade() {
         {game.laser && <svg key={game.laser.id} className="strike-shot" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="50" y1="87" x2={game.laser.x} y2={game.laser.y} vectorEffect="non-scaling-stroke" /></svg>}
         <div className="strike-defense" style={{ top: defenseLine + '%' }} />
         <div className="strike-player"><Ship /><p className="strike-prompt" aria-live="polite">
-          {game.lastLetter && (input === 'camera' ? 'Detected ' : 'Typed ') + game.lastLetter + ' · '}
+          {game.lastLetter && (input === 'camera' ? 'Detected ' : 'Typed ') + game.lastLetter + ' | '}
           {locked ? `${input === 'camera' ? 'Sign' : 'Type'} ${locked.word[locked.typed]}` : input === 'camera' ? 'Sign a first letter' : 'Type a first letter'}
         </p></div>
         {inRound && game.feedback && <p className={`strike-feedback is-${game.feedback.tone}`} role="status">{game.feedback.text}</p>}
@@ -218,7 +218,7 @@ export default function Arcade() {
           </div>
           {input === 'camera' && <p className="strike-camera-hint" role="status">{cameraReady ? 'Camera ready. Lower your hand briefly before signing the same letter again.' : recognition.status === 'loading' ? 'Loading sign recognition…' : 'Start the camera to enable fingerspelling.'}</p>}
           <button className="strike-primary" type="button" disabled={!canPlay} onClick={() => { if (!fullscreen) enterFullscreen(); play('START') }}>Start round</button>
-          <p className="strike-best">Best score · {best}</p>
+          <p className="strike-best">Best score | {best}</p>
         </div>
       </div>}
 
@@ -229,8 +229,8 @@ export default function Arcade() {
       </div></div>}
 
       {complete && <div className="strike-overlay"><div className="strike-card"><h2>{game.shields ? 'Round complete' : 'Out of shields'}</h2>
-        <p>{game.score} points · {game.cleared} ships cleared</p>
-        {game.mode === 'endless' && <p>Highest wave reached · {game.wave}</p>}
+        <p>{game.score} points | {game.cleared} ships cleared</p>
+        {game.mode === 'endless' && <p>Highest wave reached | {game.wave}</p>}
         <button className="strike-primary" type="button" disabled={!canPlay} onClick={() => play('START')}>Play again</button>
         <button className="strike-secondary" type="button" onClick={() => dispatch({ type: 'RESET' })}>Round settings</button>
       </div></div>}

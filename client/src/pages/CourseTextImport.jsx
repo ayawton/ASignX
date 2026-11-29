@@ -6,7 +6,7 @@ import { courseTemplate, lessonsTemplate } from '../data/courseTemplate'
 import './Admin.css'
 import useImportCardLayout from '../useImportCardLayout'
 import { shouldShowPreviewReturn } from '../data/importLayout'
-const types = { choice: 'Multiple choice', boolean: 'True / false', recognition: 'Sign with camera', fingerspelling: 'Fingerspell a word', watch_choice: 'Multiple choice · question video', video_choice: 'Multiple choice · video answers' }
+const types = { choice: 'Multiple choice', boolean: 'True / false', recognition: 'Sign with camera', fingerspelling: 'Fingerspell a word', watch_choice: 'Multiple choice | question video', video_choice: 'Multiple choice | video answers' }
 export default function CourseTextImport() {
     const { id } = useParams()
     return <TextImport key={id || 'new'} id={id} />
@@ -183,7 +183,7 @@ function TextImport({ id }) {
                                 </p>
                             }
                             <p className="import-summary">
-                                {preview.lessons.length} lessons · {questions} questions · {preview.lessons.reduce((n, l) => n + l.xp_reward, 0)} total XP
+                                {preview.lessons.length} lessons | {questions} questions | {preview.lessons.reduce((n, l) => n + l.xp_reward, 0)} total XP
                             </p>
                             <ol className="import-outline">
                                 {preview.lessons.map((lesson, i) =>

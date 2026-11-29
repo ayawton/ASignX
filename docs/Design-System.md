@@ -49,6 +49,48 @@ Use Outfit for headings and DM Sans for body text, labels, and controls. Keep th
 existing logo assets. App titles are about 28–32px; body copy is 14–16px; metadata
 is 12–13px. Check actual contrast on the surface used.
 
+### Question headers and dropdown indicators
+
+Highlight the entire question card with the accent border and a 2px outline
+(2px offset) while any descendant has focus, using `:focus-within`. Tint its
+header pale blue. Include fields, actions and open descendant dropdown menus;
+clear the highlight when focus leaves. Preserve individual field focus/error
+feedback and card dimensions; this is a focus cue, not an unsaved-state marker.
+Question cards have `tabIndex=-1` so clicking their empty space can focus the
+card without adding a redundant Tab stop. Do not intercept clicks on labels,
+fields, media, dropdown menus or action controls. Focus the card with
+`preventScroll` to keep the editor's scroll position stable.
+After removing a choice, or adding the sixth choice which disables Add choice,
+restore focus to the owning question card after the update. Confirmed saved-choice
+deletions restore focus after the confirmation closes; cancellation keeps its
+normal dialog focus restoration. Layout shifts must not clear the question cue.
+
+Knowledge check is always open. Use a static heading with the question count,
+without a section chevron or toggle. Individual saved questions start collapsed;
+new questions start expanded. Keep Add question available in the open section.
+Preserve the former section heading's 52px minimum height and 8px vertical
+padding; removing the toggle must not remove its spacing within the card.
+
+Question headers use a neutral squircle tag beside the question number, with an
+outline icon and answer-type label: ListChecks for Multiple choice, CircleCheck
+for True / false, Camera for Sign with camera, SpellCheck for Fingerspell a word.
+Keep the question number, small type tag and truncated summary on one compact
+line. Use 14px type icons and 20px-high tags. Below 900px, show the type icon only,
+retaining its accessible name and tooltip. Tags remain visible when collapsed or
+expanded and follow the current draft. Keep Saved,
+Preview and Delete aligned on the right and preserve full-row hover/focus.
+
+Custom dropdown arrows point right when closed and down when open. Use the actual
+open state, preserving the shared 17px size and 14px right inset in both states.
+
+### Information separators
+
+Never use a center dot to separate interface information. Use a vertical bar
+(`|`) with a space on either side instead, for example `A | Letter A` or
+`6 lessons | 20 exercises`. Apply this consistently to metadata, summaries,
+dropdown labels and other inline information across the system. This is a text
+content rule; CSS alone does not replace separators in rendered strings.
+
 Use white panels, restrained pale blue fills, and quiet 1px borders.
 Use squircles instead of sharp squares for interface surfaces and controls.
 Squircle corners are the system-wide default for new and existing buttons, inputs,
@@ -502,11 +544,15 @@ Both use the same neutral borders, chevron inset, focus/error styles, label-only
 focus behavior, keyboard selection and outside-click focus transfer. Preserve
 disabled fields and options, accessible labels and existing form-state callbacks.
 
-Keep lesson exercises in authoring order. Randomize text/video multiple-choice
-answers by default using a server-provided permutation tied to the attempt ID.
+Keep lesson exercises in authoring order. Always randomize the order of text/video
+multiple-choice answers using a server-provided permutation tied to the attempt ID.
+Do not show a Choice order selector or persist a random/fixed preference.
 Keep True/False in its familiar order. Do not reshuffle on re-render, refresh,
 submission retry or resume. Preserve choice IDs for selection and grading.
 Do not add an exercise-order selector to the editor.
+The whole dropdown trigger, including its caret, toggles the menu. Decorative
+caret SVGs pass pointer events to the trigger; prevent implicit label activation
+from synthesizing a second toggle when nested trigger content is clicked.
 In the answer-type menu, show a compact neutral Current tag on the last
 database-saved type, independently of the checked draft selection. New unsaved
 questions have no Current tag. Move it only after a successful lesson save.

@@ -56,7 +56,7 @@ try {
  assert.deepEqual(filterSigns(searchable,'letter a').map(s=>s.id),['A'])
  assert.equal(filterSigns(searchable,'no match').length,0)
  const picker=renderToStaticMarkup(h(Picker,{id:'picker',signs:searchable,value:'hello',onChange(){},'aria-invalid':true,'aria-describedby':'picker-error'}))
- assert.ok(picker.includes('HELLO · A greeting')&&picker.includes('aria-haspopup="dialog"')&&picker.includes('aria-describedby="picker-error"'))
+ assert.ok(picker.includes('HELLO | A greeting')&&picker.includes('aria-haspopup="dialog"')&&picker.includes('aria-describedby="picker-error"'))
  const panel=renderToStaticMarkup(h(SignPickerPanel,{id:'test-panel',signs:searchable,value:'A',allowClear:true,anchor:{current:null},onClose(){},onSelect(){}}))
  assert.ok(panel.includes('Search signs by name or meaning')&&panel.includes('Preview HELLO video')&&panel.includes('No video available')&&panel.includes('Text only'))
  assert.ok(!panel.includes('<video'),'Sign previews load only on request')

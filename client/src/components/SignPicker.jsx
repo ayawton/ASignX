@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, Search } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Search } from 'lucide-react'
 import SignPreview from './SignPreview'
 import { filterSigns } from '../data/signPicker'
 import { useSignPreview } from './signPreviewContext'
@@ -26,10 +26,10 @@ export default function SignPicker({ signs, value, onChange, placeholder = 'Choo
     return <div className="sign-picker">
         <button {...attributes} ref={trigger} type="button" className="sign-picker-trigger" disabled={disabled}
             aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popupId : undefined}
-            aria-required={required || undefined} onClick={() => { setActive(null); setOpen(previous => !previous) }}
+            aria-required={required || undefined} onClick={event => { event?.preventDefault(); setActive(null); setOpen(previous => !previous) }}
             onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setActive(null); setOpen(true) } }}>
-            <span>{selected ? `${selected.gloss}${selected.meaning ? ` · ${selected.meaning}` : ''}` : value ? 'Sign unavailable — choose another' : placeholder}</span>
-            <ChevronDown size={17} aria-hidden="true" />
+            <span>{selected ? `${selected.gloss}${selected.meaning ? ` | ${selected.meaning}` : ''}` : value ? 'Sign unavailable — choose another' : placeholder}</span>
+            {open ? <ChevronDown size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
         </button>
         {open && <SignPickerPanel id={popupId} signs={signs} value={value} allowClear={allowClear} anchor={trigger} searchable={searchable} previews={previews}
             onClose={() => setOpen(false)} onSelect={id => { onChange(id); setOpen(false) }} />}
@@ -129,7 +129,7 @@ export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose,
             {filtered.map(sign => <div key={sign.id} className={`sign-picker-row${value === sign.id ? ' is-selected' : ''}`}>{previews && <SignPreview sign={sign}>
                 <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={value === sign.id} onClick={() => onSelect(sign.id)}>
                     <span className="sign-picker-check">{value === sign.id && <Check size={17} aria-hidden="true" />}</span>
-                    <span><strong>{sign.gloss}</strong><small>{[sign.meaning, sign.category].filter(Boolean).join(' · ')}</small></span>
+                    <span><strong>{sign.gloss}</strong><small>{[sign.meaning, sign.category].filter(Boolean).join(' | ')}</small></span>
                 </button>
             </SignPreview>}{!previews && <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={value===sign.id} disabled={sign.disabled} onClick={()=>onSelect(sign.id)}><span>{sign.gloss}</span>{sign.isCurrent&&<span className="dropdown-current-tag">Current</span>}{value===sign.id&&<Check size={17} aria-hidden="true"/>}</button>}</div>)}
         </div>

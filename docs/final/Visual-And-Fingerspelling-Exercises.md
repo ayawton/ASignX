@@ -19,6 +19,18 @@ library records, rather than arbitrary external URLs. The preview shows the prom
 and media without starting a graded camera session. Published/used lessons remain
 locked; a draft copy preserves word targets and video references for revision.
 
+Authoring sign previews are explicit inline toggles. Selecting a sign does not
+load its video. Opening the toggle starts muted, looping autoplay with controls;
+closing, changing the sign, collapsing its section or opening another preview
+stops playback. One shared coordinator covers Lesson signs, question/choice media
+and the searchable picker. Missing clips disable the preview button.
+
+The full question preview uses a reusable content modal, separate from compact
+confirmation dialogs. It renders current unsaved text and choices, permits local
+answer feedback, and never saves attempts, XP, hearts or progress. Camera previews
+describe the task without requesting camera permission. X, Escape and backdrop
+close the modal, stop media and restore focus. No database changes are needed.
+
 The editor now exposes four types: Multiple choice, True/false, Sign with camera,
 and Fingerspell a word. Watch-and-choose and video-choice remain accepted stored
 and text-import formats; editing them presents Multiple choice and preserves their

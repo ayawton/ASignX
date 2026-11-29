@@ -12,7 +12,7 @@ const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr
  name:'content-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/AdminCourse.jsx'))return
-  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/SignVideo','../components/AppDialog','../useFormScrollCue'].includes(source))return '\0content-test:'+source
+  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/SignPreview','../components/SignPreviewProvider','../components/AppDialog','../useFormScrollCue'].includes(source))return '\0content-test:'+source
  },
  load(id){
   if(!id.startsWith('\0content-test:'))return

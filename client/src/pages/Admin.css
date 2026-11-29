@@ -841,8 +841,6 @@
 .course-sign-order { padding-left: 24px; margin: 16px 0 0; }
 .course-sign-order li { padding: 4px 0; }
 .course-sign-order li > div { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.course-sign-order summary { cursor: pointer; color: var(--accent); font-size: 13px; padding: 8px 0; }
-.course-sign-order .sign-video { max-width: 320px; }
 .course-editor-error { border-left: 3px solid #a52b38; }
 .course-publish-confirm { margin-bottom: 24px; }
 .course-editor-empty { min-width: 0; }

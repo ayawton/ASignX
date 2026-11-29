@@ -28,6 +28,8 @@ try {
  const collapsedEditor=renderToStaticMarkup(h(Editor,{question:{prompt:'Choose the letter A',answer_type:'choice',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]},index:0,signs:[],expanded:false,onExpandedChange(){},onChange(){},onRemove(){}}))
  assert.ok(collapsedEditor.includes('aria-expanded="false"')&&collapsedEditor.includes('hidden=""'))
  assert.ok(collapsedEditor.includes('Choose the letter A')&&collapsedEditor.includes('value="B"'),'Collapsed questions retain their field values and expose a prompt summary')
+ assert.ok(collapsedEditor.indexOf('aria-label="Preview question"')<collapsedEditor.indexOf('<fieldset'),'Collapsed questions keep the preview icon in the header')
+ assert.equal((collapsedEditor.match(/aria-label="Preview question"/g)||[]).length,1,'Question preview is not duplicated at the bottom')
  for(const type of ['choice','watch_choice','video_choice','boolean','recognition','fingerspelling']){
   const camera=['recognition','fingerspelling'].includes(type)
   const markup=renderToStaticMarkup(h(Editor,{question:{prompt:'Question first',answer_type:type,target_word:'CAT',options:camera?[]:[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]},index:0,signs:[],onChange(){},onRemove(){}}))
@@ -56,7 +58,7 @@ try {
  const picker=renderToStaticMarkup(h(Picker,{id:'picker',signs:searchable,value:'hello',onChange(){},'aria-invalid':true,'aria-describedby':'picker-error'}))
  assert.ok(picker.includes('HELLO · A greeting')&&picker.includes('aria-haspopup="dialog"')&&picker.includes('aria-describedby="picker-error"'))
  const panel=renderToStaticMarkup(h(SignPickerPanel,{id:'test-panel',signs:searchable,value:'A',allowClear:true,anchor:{current:null},onClose(){},onSelect(){}}))
- assert.ok(panel.includes('Search signs by name or meaning')&&panel.includes('Preview HELLO')&&panel.includes('No video')&&panel.includes('Text only'))
+ assert.ok(panel.includes('Search signs by name or meaning')&&panel.includes('Preview HELLO video')&&panel.includes('No video available')&&panel.includes('Text only'))
  assert.ok(!panel.includes('<video'),'Sign previews load only on request')
  console.log('PASS visual answer labels, video error state, word camera initial state and new exercise editor choices')
 } finally {await vite.close()}

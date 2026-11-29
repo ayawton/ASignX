@@ -1,13 +1,9 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId } from 'react'
+import useModalDialog from './useModalDialog'
 
 export default function AppDialog({ title, children, confirmLabel = 'Continue', cancelLabel = 'Cancel', danger = false, onConfirm, onCancel }) {
-    const ref = useRef(null)
+    const ref = useModalDialog()
     const titleId = useId()
-    useEffect(() => {
-        const dialog = ref.current
-        dialog.showModal()
-        return () => dialog.close()
-    }, [])
     return <dialog ref={ref} className="app-dialog" aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); (onCancel || onConfirm)() }}>
         <h2 id={titleId}>{title}</h2>

@@ -87,6 +87,11 @@ documented category palette.
   with `aria-current="page"`. Preserve accessible arrow names and result counts.
 - Dropdowns and input fields share hover, focus, disabled, and invalid states in
   `client/src/design-system.css`, including borders, backgrounds and focus outlines.
+  Default text inputs, textareas, native selects and custom picker triggers have
+  white backgrounds and neutral gray borders (`--field-border: #dce1e8`). Hover
+  darkens only the border (`--field-border-hover: #9aa4b2`). Reserve blue borders
+  and rings for focus, red for validation errors, and muted styling for disabled
+  fields. Do not use pale blue borders to indicate ordinary unfocused fields.
   Error outlines stay red on focus and disabled fields do not gain hover styling.
   Shared field rings use `:focus`, not only `:focus-visible`: native selects must
   show the same ring when clicked as text inputs do. Load shared field states after
@@ -488,12 +493,62 @@ It replaces long native sign dropdowns, while small fixed-option selectors remai
 native. Search matches sign names, meanings and categories. Results scroll within
 the picker and show selection checks, metadata, and a separate preview button;
 previewing never changes the selected sign. Only the requested preview loads a
-video. Missing clips show No video without hiding an otherwise eligible sign.
-Desktop uses an anchored top-layer dialog clamped to the viewport; phones use a
-centered modal. A restrained floating-panel shadow is allowed for this overlay.
-Use native dialog focus containment, Escape, outside dismissal and return focus.
+video. Missing clips disable Preview with a No video available tooltip, without hiding an otherwise eligible sign.
+Desktop uses an anchored nonmodal top-layer popover clamped to the viewport;
+phones center the same nonmodal picker. A restrained shadow is allowed here.
+Label clicks focus the picker trigger without opening it. Direct trigger clicks,
+Enter/Space and ArrowDown open it. Outside pointer clicks and keyboard focus
+changes close it without consuming the interaction or restoring focus to the old
+trigger; the newly clicked control receives focus normally. Escape, selection and
+the close button return focus to the trigger. Do not trap focus in this picker.
+Native and custom dropdown arrows in the course editor use the same 17px chevron
+and 14px right inset via `--dropdown-arrow-size` and `--dropdown-arrow-inset`.
 Arrow keys navigate results, Enter selects, and Tab reaches preview/close controls.
 Keep a labeled search, empty states, optional Text only action, disabled/read-only
 behavior and field-specific error descriptions. Picker triggers use the canonical
 input hover/focus/invalid/disabled rules and shared squircle tokens. Video fields
 offer published library signs; camera fields retain lesson/model restrictions.
+
+### Authoring previews and popup roles
+
+Selecting a sign never expands or loads its video automatically. Use the shared
+`SignPreview` toggle beside the picker, immediately before the choice trash action.
+It expands below the field, starts muted autoplay and looping with controls, and
+stops/unmounts on close, sign change or section collapse. `SignPreviewProvider`
+coordinates the editor and picker so only one sign preview is open at a time.
+Opening a picker or a question preview closes the previous sign preview. Keep
+manual playback available when the browser blocks autoplay.
+
+Keep `AppDialog` for compact confirmations and messages. Use the separate reusable
+`ContentPreviewModal` for roomier content previews, with a title, X close action,
+optional footer and responsive scrollable content. Both reuse `useModalDialog`
+for native focus containment, Escape, video teardown and restoring trigger focus.
+Content modals additionally dismiss when the backdrop is clicked.
+
+An Eye icon button for Preview question sits immediately before the question
+trash action in the header, available even when the question is collapsed. Do not
+add a second preview action at the bottom. Hovering the disclosure toggle highlights
+the entire header row, including the area behind its actions; keyboard focus gets
+the same full-row treatment. Keep disclosure and action buttons separate.
+Preview actions share the trash button's 44px borderless squircle geometry and
+soft-fill treatment: blue for Eye/question and Play/video, red for delete, with
+darker semantic hover states and visible keyboard focus. Eye and Play must remain
+visually distinct icons.
+In the course content editor, use an 8px gap between paired action buttons and
+between a sign picker and its Preview action. Keep action buttons and picker
+triggers 44px tall. Media-field labels sit 8px above their control; remove the
+ordinary label margins inside these wrappers so spacing does not accumulate.
+Keep 16px vertical separation around standalone media fields.
+Use `--action-preview-bg` (#edf3ff), `--action-preview-hover-bg` (#dfe9ff),
+`--action-danger-bg` (#fff0f1), `--action-danger-hover-bg` (#ffe0e4),
+`--danger` (#a52b38), and `--danger-dark` (#87212d) for those actions. Reuse
+`--accent`/`--accent-dark` for preview icons instead of copying color literals.
+
+The question preview shows
+the current unsaved prompt, media and choices in a content modal. Answers and
+correct/incorrect feedback exist only in local preview state: no attempts, XP,
+hearts or progress writes. Camera questions show instructions and targets without
+requesting camera access. Read-only review can open previews while fields and
+mutation controls remain disabled. Closing or reopening resets preview feedback.
+Remove replaced automatic previews, duplicate preview state and obsolete styles;
+retain existing exercise/import compatibility code.

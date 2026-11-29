@@ -6,7 +6,8 @@ import CourseLifecycle from '../components/CourseLifecycle'
 import CourseStatus from '../components/CourseStatus'
 import AppDialog from '../components/AppDialog'
 import ExerciseEditor from '../components/ExerciseEditor'
-import SignVideo from '../components/SignVideo'
+import SignPreview from '../components/SignPreview'
+import SignPreviewProvider from '../components/SignPreviewProvider'
 import useFormScrollCue from '../useFormScrollCue'
 import { lessonDraft, lessonChanged, lessonErrors } from '../data/lessonEditor'
 import './Admin.css'
@@ -15,11 +16,7 @@ const required = <span className="field-required" role="img" aria-label="Require
 const blankQuestion = () => ({ answer_type: 'choice', prompt: '', options: [{ option_text: '', is_correct: true }, { option_text: '', is_correct: false }] })
 
 function LessonSignPreview({ sign, active }) {
-    const [open, setOpen] = useState(false)
-    return <details onToggle={event => setOpen(event.currentTarget.open)}>
-        <summary>Watch {sign.gloss}</summary>
-        {open && active && <SignVideo path={sign.demo_path} label={sign.gloss} />}
-    </details>
+    return <SignPreview sign={sign} enabled={active}><span>{sign.gloss}</span></SignPreview>
 }
 
 export default function AdminCourse() {
@@ -202,20 +199,20 @@ function CourseEditor({ id }) {
                                 disabled={busy || Boolean(draft)}
                                 onChanged={() => { setCourse(null); setRevision(value => value + 1) }} />
                         </div>
-                                {!course.is_published &&
-                                    <button className="btn course-publish-button" type="button"
-                                        disabled={busy || !course.lessons.length}
-                                        onClick={() => {
-                                            if (draft) {
-                                                setDialog('publish')
-                                                return
-                                            }
-                                            setConfirmPublish(true)
-                                        }}>
-                                        <CheckCircle2 size={17} aria-hidden="true" />
-                                        {course.is_archived ? 'Restore course' : 'Publish course'}
-                                    </button>
-                                }
+                        {!course.is_published &&
+                            <button className="btn course-publish-button" type="button"
+                                disabled={busy || !course.lessons.length}
+                                onClick={() => {
+                                    if (draft) {
+                                        setDialog('publish')
+                                        return
+                                    }
+                                    setConfirmPublish(true)
+                                }}>
+                                <CheckCircle2 size={17} aria-hidden="true" />
+                                {course.is_archived ? 'Restore course' : 'Publish course'}
+                            </button>
+                        }
                     </div>
 
                     {confirmPublish &&
@@ -253,20 +250,20 @@ function CourseEditor({ id }) {
                         </p>
                     }
 
-                    <div className="course-content-grid">
+                    <SignPreviewProvider key={draft?.lesson_id || 'new'}><div className="course-content-grid">
                         <aside className="studio-progress-panel course-outline-panel" aria-label="Course outline">
                             <div className="course-outline-heading">
-                            <h2>
-                                <BookOpen size={20} aria-hidden="true" />
-                                Course outline
-                            </h2>
-                            {!frozen && !draft &&
-                                <Link className="btn btn-secondary course-import-button"
-                                    to={`/dashboard/admin/courses/${id}/import`}
-                                    aria-label="Import lessons" title="Import lessons">
-                                    <Import size={18} aria-hidden="true" />
-                                </Link>
-                            }
+                                <h2>
+                                    <BookOpen size={20} aria-hidden="true" />
+                                    Course outline
+                                </h2>
+                                {!frozen && !draft &&
+                                    <Link className="btn btn-secondary course-import-button"
+                                        to={`/dashboard/admin/courses/${id}/import`}
+                                        aria-label="Import lessons" title="Import lessons">
+                                        <Import size={18} aria-hidden="true" />
+                                    </Link>
+                                }
                             </div>
                             <p>
                                 {course.lessons.length} {course.lessons.length === 1 ? 'lesson' : 'lessons'} in course order
@@ -331,45 +328,45 @@ function CourseEditor({ id }) {
                                     </legend>
 
                                     <div className="course-lesson-basics">
-                                    <label>
-                                        <span>
-                                            Lesson title {required}
-                                        </span>
-                                        <input {...invalid('title')}
-                                            disabled={readOnly}
-                                            required maxLength={150}
-                                            value={draft.title}
-                                            onChange={event => field('title', event.target.value)} />
-                                        {fieldError('title')}
-                                    </label>
-
-                                    <div className="admin-field-pair">
                                         <label>
                                             <span>
-                                                Lesson order {required}
+                                                Lesson title {required}
                                             </span>
-                                            <input {...invalid('sort_order')}
+                                            <input {...invalid('title')}
                                                 disabled={readOnly}
-                                                type="number"
-                                                required min={1}
-                                                max={2147483647}
-                                                value={draft.sort_order}
-                                                onChange={event => field('sort_order', event.target.value === '' ? '' : Number(event.target.value))} />
-                                            {fieldError('sort_order')}
+                                                required maxLength={150}
+                                                value={draft.title}
+                                                onChange={event => field('title', event.target.value)} />
+                                            {fieldError('title')}
                                         </label>
 
-                                        <label>
-                                            <span>XP reward {required}</span>
-                                            <input {...invalid('xp_reward')}
-                                                disabled={readOnly}
-                                                type="number"
-                                                required min={0}
-                                                max={2147483647}
-                                                value={draft.xp_reward}
-                                                onChange={event => field('xp_reward', event.target.value === '' ? '' : Number(event.target.value))} />
-                                            {fieldError('xp_reward')}
-                                        </label>
-                                    </div>
+                                        <div className="admin-field-pair">
+                                            <label>
+                                                <span>
+                                                    Lesson order {required}
+                                                </span>
+                                                <input {...invalid('sort_order')}
+                                                    disabled={readOnly}
+                                                    type="number"
+                                                    required min={1}
+                                                    max={2147483647}
+                                                    value={draft.sort_order}
+                                                    onChange={event => field('sort_order', event.target.value === '' ? '' : Number(event.target.value))} />
+                                                {fieldError('sort_order')}
+                                            </label>
+
+                                            <label>
+                                                <span>XP reward {required}</span>
+                                                <input {...invalid('xp_reward')}
+                                                    disabled={readOnly}
+                                                    type="number"
+                                                    required min={0}
+                                                    max={2147483647}
+                                                    value={draft.xp_reward}
+                                                    onChange={event => field('xp_reward', event.target.value === '' ? '' : Number(event.target.value))} />
+                                                {fieldError('xp_reward')}
+                                            </label>
+                                        </div>
 
                                     </div>
 
@@ -507,6 +504,7 @@ function CourseEditor({ id }) {
                                                             recognitionError={recognitionError}
                                                             errors={fieldErrors}
                                                             disabled={readOnly}
+                                                            active={questionsOpen}
                                                             expanded={!collapsedQuestions.includes(index)}
                                                             onExpandedChange={expanded => setCollapsedQuestions(previous => expanded ? previous.filter(value => value !== index) : [...previous, index])}
                                                             onChange={change => question(index, change)}
@@ -568,6 +566,7 @@ function CourseEditor({ id }) {
                             </article>
                         }
                     </div>
+                    </SignPreviewProvider>
                 </>
         }
     </section>

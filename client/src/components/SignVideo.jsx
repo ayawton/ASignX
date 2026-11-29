@@ -4,6 +4,8 @@ import { supabase } from '../auth'
 export default function SignVideo({ path, label, loop = false, autoPlay = false, onAvailabilityChange }) {
  const [source,setSource]=useState(null),[error,setError]=useState(''),[revision,setRevision]=useState(0)
  const availability=useRef(onAvailabilityChange)
+ const player=useRef(null)
+ useEffect(()=>{const video=player.current;return()=>video?.pause()},[source?.url])
  useEffect(()=>{availability.current=onAvailabilityChange},[onAvailabilityChange])
  useEffect(()=>{
   let active=true
@@ -20,5 +22,5 @@ export default function SignVideo({ path, label, loop = false, autoPlay = false,
   return()=>{active=false}
  },[path,revision])
  if(!path)return null
- return <div className="sign-video">{error?<p role="alert">{error} <button className="text-link" type="button" onClick={()=>{setError('');setRevision(v=>v+1)}}>Retry video</button></p>:source?.path===path?<video key={source.url} controls playsInline muted autoPlay={autoPlay} loop={loop} preload={autoPlay ? 'metadata' : 'none'} aria-label={`${label} sign demonstration`} onPlay={event=>{if(!autoPlay)document.querySelectorAll('video').forEach(other=>{if(other!==event.currentTarget)other.pause()})}} onError={()=>{setError('Video unavailable or link expired. Try again.');onAvailabilityChange?.(false)}}><source src={source.url} type="video/mp4" />Your browser does not support this video.</video>:<p role="status">Loading demonstration…</p>}</div>
+ return <div className="sign-video">{error?<p role="alert">{error} <button className="text-link" type="button" onClick={()=>{setError('');setRevision(v=>v+1)}}>Retry video</button></p>:source?.path===path?<video ref={player} key={source.url} controls playsInline muted autoPlay={autoPlay} loop={loop} preload={autoPlay ? 'metadata' : 'none'} aria-label={`${label} sign demonstration`} onPlay={event=>{document.querySelectorAll('video').forEach(other=>{if(other!==event.currentTarget)other.pause()})}} onError={()=>{setError('Video unavailable or link expired. Try again.');onAvailabilityChange?.(false)}}><source src={source.url} type="video/mp4" />Your browser does not support this video.</video>:<p role="status">Loading demonstration…</p>}</div>
 }

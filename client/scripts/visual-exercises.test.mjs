@@ -67,5 +67,11 @@ try {
  assert.ok(shortPanel.includes('First</span><span class="dropdown-current-tag">Current</span>'),'Saved type is marked independently of the selected draft type')
  assert.ok(shortPanel.includes('First')&&shortPanel.includes('Second')&&!shortPanel.includes('Search signs')&&!shortPanel.includes('Preview sign'),'Short option menus omit search and video actions')
  assert.ok(!shortPanel.includes('<h3')&&!shortPanel.includes('Close sign picker')&&shortPanel.includes('Enter Select'),'Dropdowns omit title/close chrome but retain keyboard hints')
+ const {default:LessonSigns}=await vite.ssrLoadModule('/src/components/LessonSigns.jsx')
+ const linked=renderToStaticMarkup(h(LessonSigns,{signs:[{id:'A',gloss:'A',meaning:'Letter A',is_published:true}],signIds:['A'],questions:[{sign_id:'A',options:[{sign_id:'A'}]}],readOnly:false,active:true,onChange(){}}))
+ assert.ok(linked.includes('Used in 1 question')&&!linked.includes('Used in 2'),'Count a question only once')
+ assert.ok(linked.includes('No video')&&linked.includes('Add signs')&&linked.includes('Remove A from lesson'),'Published signs without clips remain linked and removable')
+ const review=renderToStaticMarkup(h(LessonSigns,{signs:searchable,signIds:['A'],questions:[],readOnly:true,active:true,onChange(){}}))
+ assert.ok(!review.includes('Add lesson signs')&&!review.includes('Remove A from lesson'),'Read-only lessons hide mutation actions')
  console.log('PASS visual answer labels, video error state, word camera initial state and new exercise editor choices')
 } finally {await vite.close()}

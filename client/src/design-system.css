@@ -1119,3 +1119,25 @@
 .error-dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; color: var(--danger); }
 .error-dialog p { margin: 0 0 24px; overflow-wrap: anywhere; }
 .error-dialog .app-dialog-actions { flex-wrap: wrap; }
+
+/* Compact lesson sign links, using the shared sign picker in multi-select mode. */
+.sign-picker-selection { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-shrink: 0; font-size: var(--type-meta); }
+.lesson-signs-content { display: grid; gap: 12px; min-width: 0; }
+.lesson-signs-content[aria-invalid=true] { outline: 2px solid var(--danger); outline-offset: 3px; border-radius: var(--radius-detail); corner-shape: squircle; }
+.lesson-sign-rows { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.lesson-sign-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; min-width: 0; }
+.lesson-sign-row > .sign-preview-control { flex: 1; min-width: 0; }
+.lesson-sign-copy { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 8px; min-height: 44px; min-width: 0; align-content: center; }
+.lesson-sign-copy > strong { font-size: var(--type-control); font-weight: var(--weight-semibold); }
+.lesson-sign-copy > span { font-size: var(--type-control); overflow-wrap: anywhere; }
+.lesson-sign-copy > small { grid-column: 1 / -1; color: var(--text); }
+@media(max-width:450px) { .lesson-sign-row { flex-wrap: wrap; } .lesson-sign-row > .sign-preview-control { flex-basis: 100%; } .lesson-sign-row > button:first-of-type { margin-left: auto; } }
+
+/* Neutral question reorder actions share the standard row-action geometry. */
+.reorder-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; padding: 0; box-sizing: border-box; border: 1px solid var(--field-border); border-radius: var(--radius-control); corner-shape: squircle; background: var(--surface-neutral); color: var(--text); cursor: pointer; }
+.reorder-icon-button:hover:not(:disabled) { border-color: var(--field-border-hover); color: var(--ink); }
+.reorder-icon-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.reorder-icon-button:disabled { opacity: .45; cursor: not-allowed; }
+@media(max-width:450px) { .exercise-question-header:has(.reorder-icon-button) { flex-wrap: wrap; justify-content: flex-end; } .exercise-question-header:has(.reorder-icon-button) > .exercise-question-heading { flex-basis: 100%; } }
+.lesson-sign-row > .sign-preview-control.has-reorder-actions { grid-template-columns: minmax(0,1fr) repeat(4,44px); }
+@media(max-width:550px) { .lesson-sign-row > .sign-preview-control.has-reorder-actions { grid-template-columns: repeat(4,44px); justify-content: end; } .lesson-sign-row .has-reorder-actions > .lesson-sign-copy { grid-column: 1 / -1; } }

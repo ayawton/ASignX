@@ -109,5 +109,21 @@ try{
  assert.equal(below.top-anchor.bottom,6)
  const edge=dropdownPosition({left:370,top:180,bottom:224},{width:350,height:520},{width:390,height:700})
  assert.ok(edge.left>=16&&edge.left+350<=374)
- console.log('PASS sign search, keyboard navigation, label focus without opening, outside-click focus transfer and Escape focus restoration')
+ h.states=[];h.refs=[]
+ let chosen=['A']
+ const multiProps=()=>({...pickerProps,multiple:true,value:chosen,maxSelections:2,onChange:ids=>{chosen=ids}})
+ tree=render(Picker,multiProps());find(tree,n=>n.type==='button').props.onClick();tree=render(Picker,multiProps())
+ find(tree,n=>n.type===Panel).props.onSelect('B');tree=render(Picker,multiProps())
+ assert.deepEqual(chosen,['A','B'])
+ assert.equal(find(tree,n=>n.type==='button').props['aria-expanded'],true,'Multi-selection keeps the picker open')
+ find(tree,n=>n.type===Panel).props.onSelect('hello');assert.deepEqual(chosen,['A','B'],'Selection limit does not add an extra sign')
+ find(tree,n=>n.type===Panel).props.onSelect('A');tree=render(Picker,multiProps());assert.deepEqual(chosen,['B'],'Existing selections can be toggled off')
+ const panelProps=find(tree,n=>n.type===Panel).props
+ h.states=[];h.refs=[]
+ const multiPanel=render(Panel,panelProps)
+ find(multiPanel,n=>n.type==='button'&&n.props.children==='Done').props.onClick()
+ tree=render(Picker,multiProps())
+ // Panel onClose is wired to its owning picker; selection has not been saved.
+ assert.deepEqual(chosen,['B'])
+ console.log('PASS sign search, keyboard navigation, focus/anchoring, multi-select toggles and selection limits')
 }finally{globalThis.document=previousDocument;globalThis.window=previousWindow;globalThis.ResizeObserver=previousObserver;delete globalThis.__pickerTest;await vite.close()}

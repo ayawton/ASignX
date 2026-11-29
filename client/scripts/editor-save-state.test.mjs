@@ -67,6 +67,16 @@ try{
  find(tree,n=>n.props?.['aria-label']==='Delete choice 6').props.onClick()
  tree=render({question:{...draft,...change}});h.effects.at(-1)()
  assert.equal(focusAfterMutation,2,'Removing an unsaved choice restores card focus')
+ let movement=0
+ tree=render({index:0,onMove:offset=>{movement=offset},canMoveUp:false,canMoveDown:true})
+ assert.equal(find(tree,n=>n.props?.['aria-label']==='Move question 1 up').props.disabled,true)
+ find(tree,n=>n.props?.['aria-label']==='Move question 1 down').props.onClick()
+ assert.equal(movement,1)
+ tree=render({index:1,onMove(){},canMoveUp:true,canMoveDown:false});h.effects.at(-1)()
+ assert.equal(focusAfterMutation,3,'Focus moves to the owning card after reordering')
+ assert.equal(find(tree,n=>n.props?.['aria-label']==='Move question 2 down').props.disabled,true)
+ tree=render({disabled:true,onMove(){},canMoveUp:true,canMoveDown:true})
+ assert.equal(find(tree,n=>n.props?.['aria-label']?.startsWith('Move question')),undefined,'Read-only questions cannot reorder')
  const {default:Choices}=await vite.ssrLoadModule('/src/components/ExerciseChoices.jsx')
  h.states=[];h.i=0
  tree=Choices({question:{id:'q',answer_type:'choice',has_video:true,video_path:'question.mp4',options:[{id:'v',is_video:true,video_path:'answer.mp4'}]},onChoose(){}})

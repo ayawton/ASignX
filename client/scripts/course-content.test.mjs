@@ -12,7 +12,7 @@ const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr
  name:'content-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/AdminCourse.jsx'))return
-  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/SignPreview','../components/SignPreviewProvider','../components/SaveState','../components/CustomSelect','../components/AppDialog','../useFormScrollCue'].includes(source))return '\0content-test:'+source
+  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/LessonSigns','../components/SignPreview','../components/SignPreviewProvider','../components/SaveState','../components/CustomSelect','../components/AppDialog','../useFormScrollCue'].includes(source))return '\0content-test:'+source
  },
  load(id){
   if(!id.startsWith('\0content-test:'))return
@@ -117,9 +117,41 @@ try{
  find(tree,n=>n.type==='button'&&Array.isArray(n.props.children)&&n.props.children.at(-1)==='Add question').props.onClick();tree=render()
  assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,false,'Adding a question preserves saved question collapse')
  assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===1).props.expanded,true,'Added question opens beside collapsed saved questions')
+ assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===1).props.focusOnAdd,true,'Newly added question receives focus')
+ assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.focusOnAdd,false,'Existing questions do not take focus')
  h.allowDiscard=true
  find(tree,n=>n.type==='button'&&n.props?.className?.includes('course-add-lesson')).props.onClick();tree=render()
  find(tree,n=>n.props?.title==='Discard unsaved changes?').props.onConfirm();tree=render()
  assert.equal(find(tree,n=>n.props?.['aria-controls']==='lesson-sign-settings').props['aria-expanded'],true,'New lessons start with signs expanded')
+ tree=await mount({...fixture,lessons:[{...fixture.lessons[0],sign_ids:['A'],exercises:[{prompt:'Sign A',answer_type:'recognition',sign_id:'A',options:[]}]}]})
+ lesson(tree,0).props.onClick();tree=render()
+ find(tree,n=>Array.isArray(n.props?.signIds)).props.onChange([]);tree=render()
+ let removal=find(tree,n=>n.props?.title==='Remove sign link?')
+ assert.ok(removal,'Saved sign removal requires confirmation')
+ assert.ok(JSON.stringify(removal.props.children).includes('Question 1'),'Removal identifies the camera question using the link')
+ assert.deepEqual(find(tree,n=>Array.isArray(n.props?.signIds)).props.signIds,['A'],'Pending removal does not change the draft')
+ removal.props.onCancel();tree=render()
+ assert.deepEqual(find(tree,n=>Array.isArray(n.props?.signIds)).props.signIds,['A'],'Cancellation preserves links')
+ find(tree,n=>Array.isArray(n.props?.signIds)).props.onChange([]);tree=render()
+ find(tree,n=>n.props?.title==='Remove sign link?').props.onConfirm();tree=render()
+ assert.deepEqual(find(tree,n=>Array.isArray(n.props?.signIds)).props.signIds,[])
+ assert.equal(find(tree,n=>n.props?.question).props.question.sign_id,'A','Removing a link never silently changes its question')
+ await submit(tree);tree=render()
+ assert.ok(find(tree,n=>n.props?.question).props.errors['exercises.0.sign_id'],'Camera target must be replaced before saving')
+ const options=[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]
+ tree=await mount({...fixture,lessons:[{...fixture.lessons[0],exercises:[{id:'first',prompt:'First',answer_type:'choice',options},{id:'second',prompt:'Second',answer_type:'choice',options}]}]})
+ lesson(tree,0).props.onClick();tree=render()
+ let firstQuestion=find(tree,n=>n.props?.question?.id==='first')
+ const stableKey=firstQuestion.key
+ firstQuestion.props.onExpandedChange(true);tree=render()
+ const beforeMove=h.calls.length
+ find(tree,n=>n.props?.question?.id==='first').props.onMove(1);tree=render()
+ firstQuestion=find(tree,n=>n.props?.question?.id==='first')
+ assert.equal(firstQuestion.props.index,1)
+ assert.equal(firstQuestion.props.expanded,true)
+ assert.equal(firstQuestion.key,stableKey,'The question component stays mounted under its stable key')
+ assert.equal(h.calls.length,beforeMove,'Reorder does not write to the database')
+ await submit(tree)
+ assert.deepEqual(JSON.parse(h.calls.at(-1).body).exercises.map(q=>q.id),['second','first'],'Save persists the authoring order')
  console.log('PASS lesson selection, discard protection, inline validation, duplicate orders, service errors, saving, question defaults and published locks')
 }finally{await vite.close();delete globalThis.__contentTest;if(oldWindow)globalThis.window=oldWindow;else delete globalThis.window;if(oldDocument)globalThis.document=oldDocument;else delete globalThis.document;if(oldRaf)globalThis.requestAnimationFrame=oldRaf;else delete globalThis.requestAnimationFrame}

@@ -1,6 +1,22 @@
+// Symbols survive local object spreads but are omitted from JSON save payloads.
+export const questionEditorKey = Symbol('questionEditorKey')
+export const withQuestionEditorKey = question => ({ ...question, [questionEditorKey]: question[questionEditorKey] || question.id || crypto.randomUUID() })
 export function lessonDraft(course, lesson) {
     if (!lesson) return { title: '', content: '', sort_order: Math.max(0, ...course.lessons.map(item => item.sort_order)) + 1, xp_reward: 10, exercises: [], sign_ids: [] }
-    return { ...lesson, content: lesson.content || '', lesson_id: lesson.id, sign_ids: [...(lesson.sign_ids || [])], exercises: lesson.exercises.map(question => ({ ...question, answer_type: ['watch_choice', 'video_choice'].includes(question.answer_type) ? 'choice' : question.answer_type, options: question.options.map(option => ({ ...option })) })) }
+    return { ...lesson, content: lesson.content || '', lesson_id: lesson.id, sign_ids: [...(lesson.sign_ids || [])], exercises: lesson.exercises.map(question => withQuestionEditorKey({ ...question, answer_type: ['watch_choice', 'video_choice'].includes(question.answer_type) ? 'choice' : question.answer_type, options: question.options.map(option => ({ ...option })) })) }
+}
+
+export function moveQuestionState(draft, errors, collapsed, index, offset) {
+    const target = index + offset
+    if (![-1,1].includes(offset) || index < 0 || target < 0 || index >= draft.exercises.length || target >= draft.exercises.length) return null
+    const remap = value => value === index ? target : value === target ? index : value
+    const exercises = [...draft.exercises]
+    ;[exercises[index], exercises[target]] = [exercises[target], exercises[index]]
+    return {
+        draft: { ...draft, exercises },
+        collapsed: collapsed.map(remap),
+        errors: Object.fromEntries(Object.entries(errors).map(([key,value]) => [key.replace(/^exercises\.(\d+)(?=\.|$)/, (_,number) => `exercises.${remap(Number(number))}`),value])),
+    }
 }
 
 export const lessonChanged = (draft, baseline) => Boolean(draft && JSON.stringify(draft) !== baseline)

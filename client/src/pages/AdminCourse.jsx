@@ -7,16 +7,15 @@ import CourseLifecycle from '../components/CourseLifecycle'
 import CourseStatus from '../components/CourseStatus'
 import AppDialog from '../components/AppDialog'
 import ExerciseEditor from '../components/ExerciseEditor'
-import SignPreview from '../components/SignPreview'
+import LessonSigns from '../components/LessonSigns'
 import SignPreviewProvider from '../components/SignPreviewProvider'
-import CustomSelect from '../components/CustomSelect'
 import SaveState from '../components/SaveState'
 import useFormScrollCue from '../useFormScrollCue'
-import { lessonDraft, lessonChanged, lessonErrors } from '../data/lessonEditor'
+import { lessonDraft, lessonChanged, lessonErrors, questionEditorKey, withQuestionEditorKey, moveQuestionState } from '../data/lessonEditor'
 import './Admin.css'
 
 const required = <span className="field-required" role="img" aria-label="Required">*</span>
-const blankQuestion = () => (
+const blankQuestion = () => withQuestionEditorKey(
     {
         answer_type: 'choice',
         prompt: '', options: [
@@ -26,13 +25,6 @@ const blankQuestion = () => (
     }
 )
 
-function LessonSignPreview({ sign, active }) {
-    return <SignPreview sign={sign} enabled={active}>
-        <span>
-            {sign.gloss}
-        </span>
-    </SignPreview>
-}
 
 export default function AdminCourse() {
     const { id } = useParams(), { user } = useAuth()
@@ -46,7 +38,10 @@ function CourseEditor({ id }) {
     const [signs, setSigns] = useState([]), [signsOpen, setSignsOpen] = useState(true)
     const [fieldErrors, setFieldErrors] = useState({}), [saveError, setSaveError] = useState('')
     const [collapsedQuestions, setCollapsedQuestions] = useState([])
+    const [orderAnnouncement, setOrderAnnouncement] = useState('')
+    const [focusQuestionKey, setFocusQuestionKey] = useState(null)
     const [dialog, setDialog] = useState(null)
+    const [signRemovalNote, setSignRemovalNote] = useState('')
     const pendingDialog = useRef(null)
     const approvedLink = useRef(false)
     function askDiscard(action) {
@@ -114,7 +109,15 @@ function CourseEditor({ id }) {
     }
     function field(name, value) {
         const apply = () => { setDraft(previous => ({ ...previous, [name]: value })); clearErrors(name) }
-        if (name === 'sign_ids' && baseline && JSON.parse(baseline).sign_ids.some(id => draft.sign_ids.includes(id) && !value.includes(id))) { pendingDialog.current = apply; setDialog('delete'); return }
+        if (name === 'sign_ids') {
+            const removed = draft.sign_ids.filter(id => !value.includes(id))
+            const affected = draft.exercises.flatMap((question,index) => question.answer_type==='recognition'&&removed.includes(question.sign_id) ? [index+1] : [])
+            if ((baseline && JSON.parse(baseline).sign_ids.some(id => removed.includes(id))) || affected.length) {
+                pendingDialog.current = apply
+                setSignRemovalNote(affected.length ? ` Camera target used in ${affected.map(index=>`Question ${index}`).join(', ')}. Choose a replacement target before saving; questions will not be deleted.` : '')
+                setDialog('delete'); return
+            }
+        }
         apply()
     }
     function question(index, change) {
@@ -134,7 +137,21 @@ function CourseEditor({ id }) {
         field('exercises', draft.exercises.filter((_, i) => i !== index))
         setCollapsedQuestions(previous => previous.filter(value => value !== index).map(value => value > index ? value - 1 : value))
     }
+    function addQuestion() {
+        if (busy || readOnly || draft.exercises.length >= 10) return
+        const added = blankQuestion()
+        setDraft(previous => ({ ...previous, exercises: [...previous.exercises, added] }))
+        setFocusQuestionKey(added[questionEditorKey])
+    }
+    function moveQuestion(index, offset) {
+        if (busy || readOnly) return
+        const moved = moveQuestionState(draft, fieldErrors, collapsedQuestions, index, offset)
+        if (!moved) return
+        setDraft(moved.draft); setFieldErrors(moved.errors); setCollapsedQuestions(moved.collapsed)
+        setOrderAnnouncement(`Question ${index+1} moved to position ${index+offset+1}.`)
+    }
     function showErrors(errors) {
+        setOrderAnnouncement('')
         showErrorDialog({fields:errors})
         setFieldErrors(errors)
         if (errors.sign_ids) setSignsOpen(true)
@@ -171,13 +188,13 @@ function CourseEditor({ id }) {
     const sortedLessons = [...(course?.lessons || [])].sort((a, b) => a.sort_order - b.sort_order)
     return <section className="admin-authoring studio-section studio-page editor-workspace course-content-editor">
         {dialog &&
-            <AppDialog title={dialog === 'delete' ? 'Remove saved sign link?' : dialog === 'discard' ? 'Discard unsaved changes?' : 'Finish editing this lesson'}
+            <AppDialog title={dialog === 'delete' ? 'Remove sign link?' : dialog === 'discard' ? 'Discard unsaved changes?' : 'Finish editing this lesson'}
                 confirmLabel={dialog === 'delete' ? 'Remove link' : dialog === 'discard' ? 'Discard changes' : 'Got it'} danger={dialog === 'discard' || dialog === 'delete'}
                 onCancel={dialog === 'discard' || dialog === 'delete' ? () => { pendingDialog.current = null; setDialog(null) } : undefined}
                 onConfirm={() => { const action = pendingDialog.current; pendingDialog.current = null; setDialog(null); action?.() }}>
                 <p>
                     {dialog === 'delete'
-                        ? 'This sign link is saved in the database. Removing it takes effect when you save the lesson; the library sign itself is preserved.'
+                        ? `Removing the sign link takes effect when you save the lesson; the library sign itself is preserved.${signRemovalNote}`
                         : dialog === 'discard'
                             ? 'Your unsaved lesson changes will be lost.'
                             : 'Save or close the lesson editor before publishing this course.'
@@ -455,63 +472,9 @@ function CourseEditor({ id }) {
                                                     No published signs yet. Save the lesson and publish signs in the library when ready.
                                                 </p>
                                             }
-                                            <div {...invalid('sign_ids')} className="course-sign-options" role="group" aria-label="Lesson signs" tabIndex={-1}>
-
-                                                {
-                                                    signs.filter(sign => sign.is_published || draft.sign_ids.includes(sign.id)).map(sign =>
-                                                        <label key={sign.id} className="course-sign-choice">
-                                                            <input type="checkbox"
-                                                                checked={draft.sign_ids.includes(sign.id)}
-                                                                disabled={readOnly || !sign.is_published}
-                                                                onChange={event => field('sign_ids', event.target.checked ? [...draft.sign_ids, sign.id] : draft.sign_ids.filter(value => value !== sign.id))} />
-                                                            <span>
-                                                                <strong>
-                                                                    {sign.gloss}
-                                                                </strong>
-                                                                <small>
-                                                                    {sign.meaning}{!sign.is_published ? ' | Unavailable' : ''}
-                                                                </small>
-                                                            </span>
-                                                        </label>)
-                                                }
-                                            </div>
-
-                                            {
-                                                draft.sign_ids.length > 0 &&
-                                                <ol className="course-sign-order">
-                                                    {draft.sign_ids.map((signId, index) => {
-                                                        const sign = signs.find(item => item.id === signId)
-                                                        return <li key={signId}>
-                                                            <div>
-                                                                <span>
-                                                                    {sign?.gloss || 'Unavailable sign'}
-                                                                </span>
-                                                                <button className="text-link" type="button"
-                                                                    disabled={readOnly || index === 0}
-                                                                    onClick={() => {
-                                                                        const ordered = [...draft.sign_ids];[
-                                                                            ordered[index - 1],
-                                                                            ordered[index]] = [ordered[index],
-                                                                            ordered[index - 1]];
-                                                                        field('sign_ids', ordered)
-                                                                    }}>
-                                                                    Move earlier
-                                                                </button>
-                                                            </div>
-                                                            {sign?.demo_path &&
-                                                                <LessonSignPreview sign={sign} active={signsOpen} />
-                                                            }
-
-                                                            {!sign?.is_published &&
-                                                                <button className="text-link" type="button" disabled={readOnly} onClick={
-                                                                    () => field('sign_ids', draft.sign_ids.filter(value => value !== signId))}>
-                                                                    Remove unavailable sign
-                                                                </button>
-                                                            }
-                                                        </li>
-                                                    })}
-                                                </ol>
-                                            }
+                                            <LessonSigns {...invalid('sign_ids')} signs={signs} signIds={draft.sign_ids}
+                                                questions={draft.exercises} readOnly={readOnly} active={signsOpen}
+                                                onChange={ids=>field('sign_ids',ids)} />
                                         </div>
                                     </section>
                                     <section className="course-editor-disclosure">
@@ -528,10 +491,11 @@ function CourseEditor({ id }) {
                                                 Questions are optional. Camera targets are checked against the running recognition model when saving.
                                             </p>
                                             {fieldError('exercises')}
+                                            <p className="course-editor-sr-only" role="status">{orderAnnouncement}</p>
                                             {
                                                 draft.exercises.map(
                                                     (item, index) =>
-                                                        <ExerciseEditor key={item.id || index} question={item} index={index}
+                                                        <ExerciseEditor key={item[questionEditorKey]} question={item} index={index}
                                                             savedQuestion={item.id ? JSON.parse(baseline).exercises.find(question => question.id === item.id) : undefined}
                                                             signs={signs}
                                                             lessonSignIds={draft.sign_ids}
@@ -540,6 +504,8 @@ function CourseEditor({ id }) {
                                                             errors={fieldErrors}
                                                             disabled={readOnly}
                                                             active={true}
+                                                            focusOnAdd={item[questionEditorKey]===focusQuestionKey} canMoveUp={index>0} canMoveDown={index<draft.exercises.length-1}
+                                                            onMove={offset=>moveQuestion(index,offset)}
                                                             expanded={!collapsedQuestions.includes(index)}
                                                             onExpandedChange={expanded => setCollapsedQuestions(previous => expanded ? previous.filter(value => value !== index) : [...previous, index])}
                                                             onChange={change => question(index, change)}
@@ -549,8 +515,7 @@ function CourseEditor({ id }) {
 
                                             {
                                                 draft.exercises.length < 10 &&
-                                                <button className="btn btn-secondary" type="button" disabled={readOnly} onClick={() =>
-                                                    field('exercises', [...draft.exercises, blankQuestion()])}>
+                                                <button className="btn btn-secondary" type="button" disabled={readOnly} onClick={addQuestion}>
                                                     <Plus size={16} aria-hidden="true" />
                                                     Add question
                                                 </button>

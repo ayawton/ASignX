@@ -1,6 +1,6 @@
 import CustomSelect from './CustomSelect'
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Trash2, Plus, ListChecks, CircleCheck, Camera, SpellCheck } from 'lucide-react'
+import { ChevronDown, ChevronRight, Trash2, Plus, ListChecks, CircleCheck, Camera, SpellCheck, ArrowUp, ArrowDown } from 'lucide-react'
 import AppDialog from './AppDialog'
 import SignPreview from './SignPreview'
 import { QuestionPreviewButton } from './QuestionPreview'
@@ -10,18 +10,19 @@ import SaveState from './SaveState'
 const types={choice:'Multiple choice',boolean:'True / false',recognition:'Sign with camera',fingerspelling:'Fingerspell a word'}
 const typeIcons={choice:ListChecks,boolean:CircleCheck,recognition:Camera,fingerspelling:SpellCheck}
 const required=<span className="field-required" role="img" aria-label="Required">*</span>
-export default function ExerciseEditor({ question:q, savedQuestion, index, signs, lessonSignIds=[], supported, recognitionError, errors={}, expanded, onExpandedChange, disabled=false, active=true, onChange, onRemove }) {
+export default function ExerciseEditor({ question:q, savedQuestion, index, signs, lessonSignIds=[], supported, recognitionError, errors={}, expanded, onExpandedChange, disabled=false, active=true, onChange, onRemove, onMove, canMoveUp=false, canMoveDown=false, focusOnAdd=false }) {
  const [localOpen,setLocalOpen]=useState(true)
  const [confirmDelete,setConfirmDelete]=useState(false)
  const [choiceToDelete,setChoiceToDelete]=useState(null)
  const typeDrafts=useRef({})
  const card=useRef(null)
  const restoreCardFocus=useRef(false)
+ useEffect(()=>{if(focusOnAdd)card.current?.focus()},[focusOnAdd])
  useEffect(()=>{
   if(!restoreCardFocus.current||choiceToDelete!==null)return
   restoreCardFocus.current=false
   card.current?.focus({preventScroll:true})
- },[q.options,choiceToDelete])
+ },[q.options,choiceToDelete,index])
  const status=!q.id?'new':savedQuestion&&JSON.stringify(q)!==JSON.stringify(savedQuestion)?'dirty':'saved'
  const removeChoice=choice=>{restoreCardFocus.current=true;onChange({options:q.options.filter((_,i)=>i!==choice)})}
  const panelId=useId()
@@ -52,7 +53,7 @@ export default function ExerciseEditor({ question:q, savedQuestion, index, signs
   <div className="exercise-question-header"><h4 className="exercise-question-heading"><button id={`${panelId}-toggle`} className="exercise-question-toggle" type="button" aria-expanded={open} aria-controls={panelId} title={summary||'New question'} onClick={()=>onExpandedChange?onExpandedChange(!open):setLocalOpen(!open)}>
    {open?<ChevronDown size={18} aria-hidden="true"/>:<ChevronRight size={18} aria-hidden="true"/>}
    <span className="exercise-question-copy"><span className="exercise-question-title"><span>Question {index+1}</span><span className="exercise-type-tag" title={types[type]||types.choice} aria-label={types[type]||types.choice}><TypeIcon size={14} aria-hidden="true"/><span aria-hidden="true">{types[type]||types.choice}</span></span></span><span className="exercise-question-summary">{summary?summary.slice(0,90)+(summary.length>90?'…':''):'New question'}</span></span>
-  </button></h4><SaveState status={hasErrors?'error':status}/>{active&&!hasErrors&&<QuestionPreviewButton question={q} signs={signs}/>}{!disabled&&<button className="danger-icon-button question-delete-button" type="button" aria-label={`Delete question ${index+1}`} title="Delete question" onClick={()=>q.id?setConfirmDelete(true):onRemove()}><Trash2 size={18} aria-hidden="true"/></button>}</div>
+  </button></h4><SaveState status={hasErrors?'error':status}/>{!disabled&&onMove&&<><button type="button" className="reorder-icon-button" disabled={!canMoveUp} aria-label={`Move question ${index+1} up`} title="Move question up" onClick={()=>{restoreCardFocus.current=true;onMove(-1)}}><ArrowUp size={17} aria-hidden="true"/></button><button type="button" className="reorder-icon-button" disabled={!canMoveDown} aria-label={`Move question ${index+1} down`} title="Move question down" onClick={()=>{restoreCardFocus.current=true;onMove(1)}}><ArrowDown size={17} aria-hidden="true"/></button></>}{active&&!hasErrors&&<QuestionPreviewButton question={q} signs={signs}/>}{!disabled&&<button className="danger-icon-button question-delete-button" type="button" aria-label={`Delete question ${index+1}`} title="Delete question" onClick={()=>q.id?setConfirmDelete(true):onRemove()}><Trash2 size={18} aria-hidden="true"/></button>}</div>
   <fieldset id={panelId} className="exercise-question-body" hidden={!open} aria-labelledby={`${panelId}-toggle`}>
   <label><span>Question text {required}</span><input {...invalid('prompt')} disabled={disabled} required maxLength={1000} value={q.prompt} onChange={e=>onChange({prompt:e.target.value})}/>{fieldError('prompt')}</label>
   <div className="exercise-answer-toolbar">

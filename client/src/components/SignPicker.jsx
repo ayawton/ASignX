@@ -5,7 +5,7 @@ import { filterSigns } from '../data/signPicker'
 import { useSignPreview } from './signPreviewContext'
 import { dropdownPosition } from '../data/dropdownPosition'
 
-export default function SignPicker({ signs, value, onChange, placeholder = 'Choose a sign', allowClear = false, disabled = false, required = false, searchable = true, previews = true, ...attributes }) {
+export default function SignPicker({ signs, value, onChange, placeholder = 'Choose a sign', allowClear = false, disabled = false, required = false, searchable = true, previews = true, multiple = false, maxSelections = 50, ...attributes }) {
     const [open, setOpen] = useState(false)
     const {setActive} = useSignPreview()
     const trigger = useRef(null)
@@ -28,21 +28,23 @@ export default function SignPicker({ signs, value, onChange, placeholder = 'Choo
             aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popupId : undefined}
             aria-required={required || undefined} onClick={event => { event?.preventDefault(); setActive(null); setOpen(previous => !previous) }}
             onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setActive(null); setOpen(true) } }}>
-            <span>{selected ? `${selected.gloss}${selected.meaning ? ` | ${selected.meaning}` : ''}` : value ? 'Sign unavailable — choose another' : placeholder}</span>
+            <span>{multiple ? `${placeholder} (${value.length})` : selected ? `${selected.gloss}${selected.meaning ? ` | ${selected.meaning}` : ''}` : value ? 'Sign unavailable - choose another' : placeholder}</span>
             {open ? <ChevronDown size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
         </button>
-        {open && <SignPickerPanel id={popupId} signs={signs} value={value} allowClear={allowClear} anchor={trigger} searchable={searchable} previews={previews}
-            onClose={() => setOpen(false)} onSelect={id => { onChange(id); setOpen(false) }} />}
+        {open && <SignPickerPanel id={popupId} signs={signs} value={value} allowClear={allowClear} anchor={trigger} searchable={searchable} previews={previews} multiple={multiple} maxSelections={maxSelections}
+            onClose={() => setOpen(false)} onSelect={id => { onChange(multiple ? value.includes(id) ? value.filter(item => item !== id) : value.length < maxSelections ? [...value,id] : value : id); if (!multiple) setOpen(false) }} />}
     </div>
 }
 
-export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose, onSelect, searchable = true, previews = true }) {
+export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose, onSelect, searchable = true, previews = true, multiple = false, maxSelections = 50 }) {
     const dialog = useRef(null), searchInput = useRef(null), results = useRef(null)
     const [search, setSearch] = useState('')
     const restoreFocus = useRef(true), closeCallback = useRef(onClose)
     useEffect(() => { closeCallback.current = onClose }, [onClose])
     function dismiss(restore = true) { restoreFocus.current = restore; onClose() }
     const filtered = filterSigns(signs, search)
+    const isSelected = id => multiple ? value.includes(id) : value === id
+    const atLimit = multiple && value.length >= maxSelections
     useEffect(() => {
         const element = dialog.current
         const trigger = anchor.current
@@ -108,7 +110,8 @@ export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose,
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); dismiss(); return }
         if (event.key === 'Enter' && event.target === searchInput.current) {
             event.preventDefault()
-            if (filtered[0]) onSelect(filtered[0].id)
+            const eligible=filtered.find(sign=>!sign.disabled&&(!atLimit||isSelected(sign.id)))
+            if (eligible) onSelect(eligible.id)
             return
         }
         const buttons = [...results.current.querySelectorAll('[data-sign-choice]:not(:disabled)')]
@@ -126,13 +129,14 @@ export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose,
         <div ref={results} className="sign-picker-results">
             {allowClear && <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={!value} onClick={() => onSelect(null)}><span>Text only</span>{!value && <Check size={17} aria-hidden="true" />}</button>}
             {!filtered.length && <p className="sign-picker-empty">{signs.length ? 'No matching signs. Try another name or meaning.' : 'No eligible signs are available.'}</p>}
-            {filtered.map(sign => <div key={sign.id} className={`sign-picker-row${value === sign.id ? ' is-selected' : ''}`}>{previews && <SignPreview sign={sign}>
-                <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={value === sign.id} onClick={() => onSelect(sign.id)}>
-                    <span className="sign-picker-check">{value === sign.id && <Check size={17} aria-hidden="true" />}</span>
-                    <span><strong>{sign.gloss}</strong><small>{[sign.meaning, sign.category].filter(Boolean).join(' | ')}</small></span>
+            {filtered.map(sign => <div key={sign.id} className={`sign-picker-row${isSelected(sign.id) ? ' is-selected' : ''}`}>{previews && <SignPreview sign={sign}>
+                <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={isSelected(sign.id)} disabled={sign.disabled || (atLimit && !isSelected(sign.id))} onClick={() => onSelect(sign.id)}>
+                    <span className="sign-picker-check">{isSelected(sign.id) && <Check size={17} aria-hidden="true" />}</span>
+                    <span><strong>{sign.gloss}</strong><small>{[sign.meaning, sign.category, multiple&&!sign.demo_path?'No video':null].filter(Boolean).join(' | ')}</small></span>
                 </button>
-            </SignPreview>}{!previews && <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={value===sign.id} disabled={sign.disabled} onClick={()=>onSelect(sign.id)}><span>{sign.gloss}</span>{sign.isCurrent&&<span className="dropdown-current-tag">Current</span>}{value===sign.id&&<Check size={17} aria-hidden="true"/>}</button>}</div>)}
+            </SignPreview>}{!previews && <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={isSelected(sign.id)} disabled={sign.disabled || (atLimit && !isSelected(sign.id))} onClick={()=>onSelect(sign.id)}><span>{sign.gloss}</span>{sign.isCurrent&&<span className="dropdown-current-tag">Current</span>}{isSelected(sign.id)&&<Check size={17} aria-hidden="true"/>}</button>}</div>)}
         </div>
+        {multiple && <div className="sign-picker-selection"><span role="status">{value.length} of {maxSelections} selected</span><button className="btn" type="button" onClick={() => dismiss()}>Done</button></div>}
         <div className="sign-picker-keyboard">↑ ↓ Navigate <span>Enter Select</span><span>Esc Close</span></div>
     </div>
 }

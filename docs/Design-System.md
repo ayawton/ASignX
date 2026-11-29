@@ -17,7 +17,8 @@ only after a submit attempt, never during typing, and Review errors closes the
 dialog then focuses the first invalid field. Open affected question/design
 sections before review. Error dialogs use an alert icon, 480px maximum width,
 white squircle surface, shared modal backdrop and right-aligned Close/recovery
-buttons. Red identifies the error; recovery actions remain blue.
+buttons. Use a 44px outlined error icon for clear visual emphasis. Red identifies
+the error; recovery actions remain blue.
 
 Use native modal focus containment and Escape dismissal. Restore prior focus on
 Close; Review errors moves focus after modal cleanup. Coalesce parallel failures
@@ -27,6 +28,27 @@ when an explicit callback safely recovers the action. Local ongoing camera/media
 feedback retains its inline retry controls to avoid repeated interrupting dialogs.
 This component is separate from confirmation dialogs and content previews, while
 reusing their modal foundation, typography, spacing and button styles.
+
+### Lesson signs
+
+Reuse `SignPicker` in multi-select mode for Add signs. Keep its search, anchored
+popover, keyboard hints, selected checks, per-sign preview toggles and focus
+behavior. Selection updates the lesson draft and keeps the picker open; Done
+closes it. Show the selected count and enforce the existing 50-sign limit.
+Missing video disables preview only, not selection of a published sign.
+
+Show linked signs once, in compact rows with gloss, meaning, question usage count,
+No video/Unavailable metadata and shared preview, Up/Down and remove icon
+actions. Reorder arrows use neutral row-action styling, disabled at the first
+and last positions respectively. Reordering changes the draft learner order only.
+Lesson-sign action order is Up, Down, Preview video, Remove, in both visual and
+keyboard order. On small screens, place sign details above the action row.
+Count each question once even if it references the sign more than once.
+Retain learner order, read-only previews, saved-lesson collapsed defaults and
+new-lesson expanded defaults. Saved links require confirmation before removal;
+camera-target removal identifies affected questions and requires choosing a valid
+replacement before Save. Changes apply only on Save lesson, without deleting the
+library sign or altering unrelated question media. No database migration needed.
 
 ### CSS ownership and loading
 
@@ -94,6 +116,22 @@ game scores and other visualizations; they are not ordinary interface headings.
 Do not change spacing/layout or use heading elements solely to enlarge text.
 
 ### Question headers and dropdown indicators
+
+Add question opens and focuses the new question card, bringing it into view with
+normal browser focus scrolling. Only the newly added card receives this focus;
+editing or moving existing questions must not retrigger it. Preserve existing
+question validation errors when adding another question.
+
+Questions show the status indicator, then neutral Up/Down icon actions, followed by Preview and Delete. Match the
+44px squircle geometry and subtle 1px borders of row actions; disable Up at the
+first position and Down at the last. Hide mutation actions in read-only lessons.
+Reorder in the draft only, retaining stable question identity (including new
+questions), type-specific input caches, validation errors and collapsed states.
+Restore focus to the moved card without scrolling and announce its new position
+to screen readers. Unsaved editor identities must not appear in JSON payloads.
+Save lesson persists the array order through existing exercise sort positions;
+answer-choice randomization is independent. No database migration is required.
+On narrow phones, let the heading occupy its own line with actions aligned right.
 
 After question validation has shown errors, revalidate that question on edits.
 Any remaining error within a question gives its whole card a red border; focused

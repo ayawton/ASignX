@@ -47,7 +47,7 @@ function ErrorDialogSession() {
         setError(null)
         frame.current = requestAnimationFrame(() => {
             if (current.validation) {
-                const target = current.focusTarget?.isConnected ? current.focusTarget : document.querySelector('input[aria-invalid="true"],textarea[aria-invalid="true"],button[aria-invalid="true"],select[aria-invalid="true"]')
+                const target = current.focusTarget?.isConnected ? current.focusTarget : document.querySelector('[aria-invalid="true"]:not(fieldset)')
                 target?.focus()
             } else current.onRetry?.()
         })

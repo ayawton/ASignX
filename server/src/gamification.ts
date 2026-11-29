@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { TransactionSql } from 'postgres';
 import { connection } from './db/index.js';
 import { learnerConnection } from './db/learnerConnection.js';
+import { shuffled } from './exerciseOrder.js';
 const sql = learnerConnection(connection);
 type Tx=TransactionSql<{}>;
 const HEART_REGEN_SECONDS=30*60;
@@ -111,7 +112,8 @@ export async function lessonAction(user:string,lesson:string,action:string,body:
   if(progress?.perfected_at)for(const q of allocated)await tx`insert into xp_awards(enrollment_id,lesson_id,exercise_id,source,amount) values(${access.enrollment_id},${lesson},${q.id},'claim',0) on conflict do nothing`;
   const [run]=await tx`insert into lesson_runs(id,enrollment_id,lesson_id,replay) values(${body.start_id},${access.enrollment_id},${lesson},${Boolean(progress?.perfected_at)}) returning *`;
   if(!run)throw new Error('Lesson attempt could not start');
-  for(const [index,q] of allocated.entries())await tx`insert into lesson_run_questions(run_id,exercise_id,xp_value,sort_order) values(${run.id},${q.id},${q.value},${index+1})`;
+  const ordered=access.exercise_order==='fixed'?allocated:shuffled(allocated);
+  for(const [index,q] of ordered.entries())await tx`insert into lesson_run_questions(run_id,exercise_id,xp_value,sort_order) values(${run.id},${q.id},${q.value},${index+1})`;
   if(!questions.length)await finishRun(tx,run,user);
   return {status:200,body:{run:await runView(tx,run.id,user),hearts}};
  });

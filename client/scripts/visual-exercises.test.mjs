@@ -19,7 +19,7 @@ try {
  assert.ok(!word.includes('Submit spelling'))
  const {default:Editor}=await vite.ssrLoadModule('/src/components/ExerciseEditor.jsx')
  const editor=renderToStaticMarkup(h(Editor,{question:{prompt:'Spell CAT',answer_type:'fingerspelling',target_word:'CAT',options:[]},index:0,signs:[],onChange(){},onRemove(){}}))
- for(const type of ['choice','boolean','recognition','fingerspelling'])assert.ok(editor.includes(`value="${type}"`))
+ assert.ok(editor.includes('Fingerspell a word')&&!editor.includes('<select'),'Answer types use the shared custom dropdown')
  for(const type of ['watch_choice','video_choice'])assert.ok(!editor.includes(`value="${type}"`),'Legacy video types are folded into multiple choice')
  assert.ok(editor.includes('pattern="[A-IK-Y]{1,20}"'))
  const invalidEditor=renderToStaticMarkup(h(Editor,{question:{prompt:'',answer_type:'fingerspelling',target_word:'J',options:[]},index:0,signs:[],errors:{'exercises.0.prompt':'Enter the question text.','exercises.0.target_word':'Use supported letters.'},onChange(){},onRemove(){}}))
@@ -35,7 +35,7 @@ try {
   const markup=renderToStaticMarkup(h(Editor,{question:{prompt:'Question first',answer_type:type,target_word:'CAT',options:camera?[]:[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]},index:0,signs:[],onChange(){},onRemove(){}}))
   assert.ok(markup.indexOf('Question text')<markup.indexOf('Answer type'),'Prompt precedes answer controls')
   assert.equal(markup.includes('Add choice'),!camera&&type!=='boolean',`${type} choice controls`)
-  assert.equal(markup.includes('Choose an answer'),!camera,`${type} answer selector`)
+  assert.equal(markup.includes('Correct answer'),!camera,`${type} answer selector`)
   assert.equal(markup.includes('Delete choice 1'),!camera&&type!=='boolean',`${type} choice deletion`)
   assert.ok(!markup.includes('type="radio"'),'Correct answers use a dropdown')
  }
@@ -60,5 +60,10 @@ try {
  const panel=renderToStaticMarkup(h(SignPickerPanel,{id:'test-panel',signs:searchable,value:'A',allowClear:true,anchor:{current:null},onClose(){},onSelect(){}}))
  assert.ok(panel.includes('Search signs by name or meaning')&&panel.includes('Preview HELLO video')&&panel.includes('No video available')&&panel.includes('Text only'))
  assert.ok(!panel.includes('<video'),'Sign previews load only on request')
+ const {default:Select}=await vite.ssrLoadModule('/src/components/CustomSelect.jsx')
+ const select=renderToStaticMarkup(h(Select,{value:'b',disabled:true,'aria-label':'Test choices'},h('option',{value:'a'},'First'),h('option',{value:'b'},'Second')))
+ assert.ok(select.includes('Second')&&select.includes('disabled=""')&&select.includes('aria-label="Test choices"')&&!select.includes('<select'),'Short dropdowns use the same accessible custom trigger')
+ const shortPanel=renderToStaticMarkup(h(SignPickerPanel,{id:'short',signs:[{id:'a',gloss:'First'},{id:'b',gloss:'Second'}],value:'b',searchable:false,previews:false,anchor:{current:null},onClose(){},onSelect(){}}))
+ assert.ok(shortPanel.includes('First')&&shortPanel.includes('Second')&&!shortPanel.includes('Search signs')&&!shortPanel.includes('Preview sign'),'Short option menus omit search and video actions')
  console.log('PASS visual answer labels, video error state, word camera initial state and new exercise editor choices')
 } finally {await vite.close()}

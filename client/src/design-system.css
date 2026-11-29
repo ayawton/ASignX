@@ -951,6 +951,13 @@
 @media (max-width: 450px) { .exercise-choice-row { flex-wrap: wrap; } .exercise-choice-row > .exercise-choice-format { flex-basis: 100%; } .exercise-choice-row > label:not(.exercise-choice-format) { flex-basis: calc(100% - 56px); } }
 
 /* Searchable sign selection: top-layer popover, centered dialog on phones. */
+.custom-select { min-width: 0; width: 100%; }
+.save-state { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 12px; font-weight: 500; line-height: 1.4; padding: 4px 6px; border-radius: var(--radius-detail); corner-shape: squircle; white-space: nowrap; }
+.save-state.is-saved { color: var(--status-published-ink); background: var(--status-published-bg); }
+.save-state.is-dirty { color: var(--status-draft-ink); background: var(--status-draft-bg); }
+.save-state.is-new { color: var(--status-archived-ink); background: var(--status-archived-bg); }
+.sign-picker-option:disabled { color: var(--muted); cursor: not-allowed; opacity: .6; }
+@media(max-width:600px) { .exercise-question-header .save-state > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .exercise-media-field { display: grid; gap: 8px; min-width: 0; }
 .exercise-question-body > .exercise-media-field { margin: 16px 0; }
 .exercise-choice-row > .exercise-media-field { flex: 1; min-width: 0; }
@@ -960,7 +967,6 @@
 .sign-picker-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sign-picker-trigger { padding-right: var(--dropdown-arrow-inset); }
 .sign-picker-trigger > svg { flex-shrink: 0; width: var(--dropdown-arrow-size); height: var(--dropdown-arrow-size); }
-:root body .course-content-editor select:not([multiple]):not([size]) { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%2318294c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right var(--dropdown-arrow-inset) center; background-size: var(--dropdown-arrow-size); padding-right: calc(var(--dropdown-arrow-inset) + var(--dropdown-arrow-size) + 12px); }
 .sign-picker-panel { position: fixed; inset: auto; left: var(--picker-left,16px); top: var(--picker-top,16px); width: var(--picker-width,360px); max-width: calc(100vw - 32px); max-height: var(--picker-height,520px); margin: 0; padding: 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-panel); corner-shape: squircle; color: var(--ink); background: var(--paper); box-shadow: 0 12px 32px rgb(24 41 76 / 16%); overflow: hidden; }
 .sign-picker-panel { flex-direction: column; gap: 12px; z-index: 1000; }
 .sign-picker-panel:popover-open { display: flex; }

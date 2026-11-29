@@ -12,7 +12,7 @@ const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr
  name:'content-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/AdminCourse.jsx'))return
-  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/SignPreview','../components/SignPreviewProvider','../components/AppDialog','../useFormScrollCue'].includes(source))return '\0content-test:'+source
+  if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/SignPreview','../components/SignPreviewProvider','../components/SaveState','../components/CustomSelect','../components/AppDialog','../useFormScrollCue'].includes(source))return '\0content-test:'+source
  },
  load(id){
   if(!id.startsWith('\0content-test:'))return
@@ -94,6 +94,7 @@ try{
  exercise.props.onChange({prompt:'Choose A',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]});tree=render()
  h.failure=new Error('Data service unavailable');await submit(tree);tree=render()
  assert.equal(find(tree,n=>n.props?.role==='alert').props.children,'Data service unavailable')
+ assert.ok(find(tree,n=>n.props?.className==='course-unsaved'),'Failed saves retain the unsaved indicator')
  h.failure=null;await submit(tree)
  assert.equal(JSON.parse(h.calls.at(-1).body).title,'Saved lesson')
  tree=await mount({...fixture,is_published:true})

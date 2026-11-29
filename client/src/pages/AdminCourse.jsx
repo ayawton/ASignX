@@ -8,6 +8,8 @@ import AppDialog from '../components/AppDialog'
 import ExerciseEditor from '../components/ExerciseEditor'
 import SignPreview from '../components/SignPreview'
 import SignPreviewProvider from '../components/SignPreviewProvider'
+import CustomSelect from '../components/CustomSelect'
+import SaveState from '../components/SaveState'
 import useFormScrollCue from '../useFormScrollCue'
 import { lessonDraft, lessonChanged, lessonErrors } from '../data/lessonEditor'
 import './Admin.css'
@@ -94,7 +96,11 @@ function CourseEditor({ id }) {
     function clearErrors(prefix) {
         setFieldErrors(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== prefix && !key.startsWith(prefix + '.'))))
     }
-    function field(name, value) { setDraft(previous => ({ ...previous, [name]: value })); clearErrors(name) }
+    function field(name, value) {
+        const apply=()=>{setDraft(previous => ({ ...previous, [name]: value })); clearErrors(name)}
+        if(name==='sign_ids'&&baseline&&JSON.parse(baseline).sign_ids.some(id=>draft.sign_ids.includes(id)&&!value.includes(id))){pendingDialog.current=apply;setDialog('delete');return}
+        apply()
+    }
     function question(index, change) {
         setDraft(previous => ({ ...previous, exercises: previous.exercises.map((item, i) => i === index ? { ...item, ...change } : item) }))
         if ('answer_type' in change) clearErrors(`exercises.${index}`)
@@ -140,11 +146,11 @@ function CourseEditor({ id }) {
     }
     const sortedLessons = [...(course?.lessons || [])].sort((a, b) => a.sort_order - b.sort_order)
     return <section className="admin-authoring studio-section studio-page editor-workspace course-content-editor">
-        {dialog && <AppDialog title={dialog === 'discard' ? 'Discard unsaved changes?' : 'Finish editing this lesson'}
-            confirmLabel={dialog === 'discard' ? 'Discard changes' : 'Got it'} danger={dialog === 'discard'}
-            onCancel={dialog === 'discard' ? () => { pendingDialog.current = null; setDialog(null) } : undefined}
+        {dialog && <AppDialog title={dialog === 'delete'?'Remove saved sign link?':dialog === 'discard' ? 'Discard unsaved changes?' : 'Finish editing this lesson'}
+            confirmLabel={dialog === 'delete'?'Remove link':dialog === 'discard' ? 'Discard changes' : 'Got it'} danger={dialog === 'discard'||dialog==='delete'}
+            onCancel={dialog === 'discard'||dialog==='delete' ? () => { pendingDialog.current = null; setDialog(null) } : undefined}
             onConfirm={() => { const action = pendingDialog.current; pendingDialog.current = null; setDialog(null); action?.() }}>
-            <p>{dialog === 'discard' ? 'Your unsaved lesson changes will be lost.' : 'Save or close the lesson editor before publishing this course.'}</p>
+            <p>{dialog==='delete'?'This sign link is saved in the database. Removing it takes effect when you save the lesson; the library sign itself is preserved.':dialog === 'discard' ? 'Your unsaved lesson changes will be lost.' : 'Save or close the lesson editor before publishing this course.'}</p>
         </AppDialog>}
         <Link className="text-link editor-back-link" to="/dashboard/admin/courses">
             <ArrowLeft size={16} aria-hidden="true" />
@@ -310,11 +316,11 @@ function CourseEditor({ id }) {
                                     <h2 ref={heading} tabIndex={-1}>
                                         {draft.lesson_id ? 'Lesson details' : 'New lesson'}
                                     </h2>
-                                    {dirty &&
+                                    {dirty ?
                                         <span className="course-unsaved">
-                                            Unsaved changes
+                                            <SaveState status={draft.lesson_id ? 'dirty' : 'new'}/>
                                         </span>
-                                    }
+                                    : <SaveState status={draft.lesson_id ? 'saved' : 'new'}/>}
                                 </div>
 
                                 {readOnly &&
@@ -384,6 +390,7 @@ function CourseEditor({ id }) {
                                     <small>
                                         Plain text, up to 6,000 characters. Material can be added later, but is required before publishing.
                                     </small>
+                                    <label><span>Exercise order</span><CustomSelect disabled={readOnly} value={draft.exercise_order} onChange={event=>field('exercise_order',event.target.value)}><option value="random">Randomized per attempt</option><option value="fixed">Fixed lesson order</option></CustomSelect></label>
 
                                     <section className="course-editor-disclosure">
                                         <h3>
@@ -498,6 +505,7 @@ function CourseEditor({ id }) {
                                                 draft.exercises.map(
                                                     (item, index) =>
                                                         <ExerciseEditor key={item.id || index} question={item} index={index}
+                                                            savedQuestion={item.id ? JSON.parse(baseline).exercises.find(question=>question.id===item.id) : undefined}
                                                             signs={signs}
                                                             lessonSignIds={draft.sign_ids}
                                                             supported={recognition?.labels}

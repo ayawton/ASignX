@@ -61,6 +61,28 @@ migrations normally. It refuses incompatible schemas or ambiguous history.
 
 ## Recognition and grading
 
+### Attempt order and save feedback
+
+Lessons default to randomized exercises for each new attempt, with a Fixed order
+override for instructional sequences. The server persists the selected permutation
+in existing run-question positions. Refresh, resume and submission retries retain
+that order; existing active attempts are not rewritten by the migration. Grading,
+recognition targets and XP remain tied to exercise IDs. Course copies preserve
+the order setting; text imports start with the random default.
+
+Question and answer videos autoplay muted and loop, with playback controls. A
+shared playback group permits side-by-side answer videos; other groups pause.
+This also applies to the local question-preview modal. Individual sign previews
+remain one-at-a-time toggles. Media is paused on unmount/close.
+
+Lesson/question editor headers show Saved, Unsaved changes or Not saved yet from
+their confirmed baseline and IDs. Saved-item removals confirm before changing the
+draft and are applied only on Save lesson. Guest learner feedback explicitly says
+Saved for this session. These UI indicators introduce no persistence columns.
+
+Apply `20261129090737_lesson_exercise_order` with `npm run db:migrate` before running
+the updated authoring backend. Rebuild the guest template/backend as part of deployment.
+
 Lesson camera frames use the existing private recognition service. The browser
 cannot provide its own recognized text, confidence, correctness or XP. Only service
 emissions with finite confidence between 0.8 and 1 are accepted.

@@ -479,18 +479,54 @@ masking, tier semantics, and isolated guest-session behavior remain in force.
 ## Visual exercise controls
 
 Use the shared `ExerciseChoices` component for lesson and Practice video questions.
-Videos play on demand, one at a time, with playback controls separate from answer
-selection. Use neutral numbered video labels in learner views. Desktop video choices
+Playback controls remain separate from answer selection. Use neutral numbered
+video labels in learner views. Desktop video choices
 use two columns; phones stack them. Preserve the shared squircle tokens and field
 interaction styles. Camera spelling shows a wrapping row of letter cells, marks the
 current letter and captured letters, and offers explicit submission after capture.
 Authoring previews do not create graded attempts or request camera permission.
 
+Question videos and answer-choice videos now autoplay muted and loop in learner
+exercises and question previews. Keep controls and manual Play available when
+autoplay is blocked. Videos in the same exercise share a playback group and may
+play simultaneously; playback outside that group is paused. Closing/leaving the
+exercise stops its players. Individual authoring sign-preview toggles remain
+exclusive, with only one expanded at a time.
+
+### Shared dropdowns, save indicators and persisted deletions
+
+Use `CustomSelect` for short option lists, including exercise settings, achievement
+filters/forms and arcade configuration. It reuses the nonmodal SignPicker behavior
+without search or video actions. Keep `SignPicker` for searchable library lists.
+Both use the same neutral borders, chevron inset, focus/error styles, label-only
+focus behavior, keyboard selection and outside-click focus transfer. Preserve
+disabled fields and options, accessible labels and existing form-state callbacks.
+
+Lesson exercise order defaults to Randomized per attempt. Fixed lesson order is
+available when exercises rely on a teaching sequence. Display order in the learner
+attempt follows its stored run-question positions, not the editor's list order.
+Do not reshuffle on re-render, refresh, retrying a submission or resuming an active
+attempt. Keep editor ordering stable for authoring and preserve grading/XP by ID.
+
+Show compact `SaveState` icons/text in lesson and question headers: Saved (green),
+Unsaved changes (amber) and Not saved yet (neutral). Derive states from the last
+server-confirmed baseline and stored IDs; failed saves retain unsaved states.
+These indicators do not imply autosave. On narrow question headers, retain the
+accessible label/tooltip while showing just the icon. Guest learner messages say
+Saved for this session rather than suggesting permanent database progress.
+
+Saved question, saved choice and saved lesson-sign-link removal requires AppDialog
+confirmation. Cancellation preserves the draft. Explain that removal is pending
+until Save lesson succeeds, and that unlinking does not delete a library sign.
+Replacing a saved demonstration also confirms before removing the old file.
+Maintain Cancel-first focus and red destructive actions. Removing new unsaved
+items may happen directly. Existing publication and learner-record locks remain.
+
 ### Searchable sign picker
 
 Use `SignPicker` for question videos, video answer choices and camera target signs.
-It replaces long native sign dropdowns, while small fixed-option selectors remain
-native. Search matches sign names, meanings and categories. Results scroll within
+It handles long sign lists, while `CustomSelect` handles short fixed-option lists.
+Search matches sign names, meanings and categories. Results scroll within
 the picker and show selection checks, metadata, and a separate preview button;
 previewing never changes the selected sign. Only the requested preview loads a
 video. Missing clips disable Preview with a No video available tooltip, without hiding an otherwise eligible sign.

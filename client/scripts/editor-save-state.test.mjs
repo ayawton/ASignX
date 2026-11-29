@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+const h={states:[],i:0};globalThis.__editorStateTest=h
+const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+ name:'editor-state-test',enforce:'pre',
+ resolveId(source,importer){if(['ExerciseEditor.jsx','ExerciseChoices.jsx'].includes(importer?.replaceAll('\\','/').split('/').at(-1))&&(source==='react'||source.startsWith('./')))return '\0editor-state:'+source},
+ load(id){if(!id.startsWith('\0editor-state:'))return;if(id.endsWith(':react'))return `const h=globalThis.__editorStateTest;export function useState(initial){const i=h.i++;if(!(i in h.states))h.states[i]=initial;return[h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}export const useId=()=> 'question-test'`;if(id.endsWith(':./QuestionPreview'))return 'export function QuestionPreviewButton(){return null}';return 'export default function Child(){return null}'}
+}]})
+try{
+ const {default:Editor}=await vite.ssrLoadModule('/src/components/ExerciseEditor.jsx')
+ function find(node,predicate){if(!node||typeof node!=='object')return;if(predicate(node))return node;for(const child of [node.props?.children].flat(Infinity)){const match=find(child,predicate);if(match)return match}}
+ const saved={id:'q',prompt:'Choose A',answer_type:'choice',options:[{id:'a',option_text:'A',is_correct:true},{id:'b',option_text:'B',is_correct:false},{option_text:'C',is_correct:false}]}
+ let change=null,removed=0
+ const props={question:saved,savedQuestion:structuredClone(saved),index:0,signs:[],onChange:value=>{change=value},onRemove:()=>removed++}
+ function render(extra={}){h.i=0;return Editor({...props,...extra})}
+ let tree=render();assert.equal(find(tree,n=>n.props?.status).props.status,'saved')
+ tree=render({question:{...saved,prompt:'Edited'}});assert.equal(find(tree,n=>n.props?.status).props.status,'dirty')
+ tree=render({question:{...saved,id:undefined}});assert.equal(find(tree,n=>n.props?.status).props.status,'new')
+ tree=render();find(tree,n=>n.props?.['aria-label']==='Delete choice 1').props.onClick();tree=render()
+ const confirmation=find(tree,n=>n.props?.title==='Delete saved choice?')
+ assert.ok(confirmation);assert.equal(change,null)
+ confirmation.props.onCancel();assert.equal(change,null,'Cancelling preserves saved choices')
+ tree=render();find(tree,n=>n.props?.['aria-label']==='Delete choice 1').props.onClick();tree=render()
+ find(tree,n=>n.props?.title==='Delete saved choice?').props.onConfirm()
+ assert.equal(change.options.length,2);assert.ok(change.options.every(o=>!o.is_correct),'Deleting the correct answer does not silently assign another')
+ tree=render();find(tree,n=>n.props?.['aria-label']==='Delete question 1').props.onClick();tree=render()
+ assert.equal(removed,0);find(tree,n=>n.props?.title==='Delete question?').props.onConfirm();assert.equal(removed,1)
+ tree=render({disabled:true});assert.equal(find(tree,n=>n.props?.['aria-label']==='Delete question 1'),undefined)
+ assert.equal(find(tree,n=>n.props?.id==='exercise-0-prompt').props.disabled,true)
+ const {default:Choices}=await vite.ssrLoadModule('/src/components/ExerciseChoices.jsx')
+ h.states=[];h.i=0
+ tree=Choices({question:{id:'q',answer_type:'choice',has_video:true,video_path:'question.mp4',options:[{id:'v',is_video:true,video_path:'answer.mp4'}]},onChoose(){}})
+ const questionVideo=find(tree,n=>n.props?.path==='question.mp4'),answerVideo=find(tree,n=>n.props?.path==='answer.mp4')
+ assert.ok(questionVideo.props.autoPlay&&questionVideo.props.loop&&answerVideo.props.autoPlay&&answerVideo.props.loop)
+ assert.equal(questionVideo.props.playbackGroup,answerVideo.props.playbackGroup,'Question/choice videos share a concurrent playback group')
+ console.log('PASS persisted/new/dirty indicators, saved choice/question confirmation, cancellation and read-only guards')
+}finally{delete globalThis.__editorStateTest;await vite.close()}

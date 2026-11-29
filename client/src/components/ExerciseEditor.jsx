@@ -1,15 +1,21 @@
+import CustomSelect from './CustomSelect'
 import { useId, useState } from 'react'
 import { ChevronDown, ChevronRight, Trash2, Plus } from 'lucide-react'
 import AppDialog from './AppDialog'
 import SignPreview from './SignPreview'
 import { QuestionPreviewButton } from './QuestionPreview'
 import SignPicker from './SignPicker'
+import SaveState from './SaveState'
 
 const types={choice:'Multiple choice',boolean:'True / false',recognition:'Sign with camera',fingerspelling:'Fingerspell a word'}
 const required=<span className="field-required" role="img" aria-label="Required">*</span>
-export default function ExerciseEditor({ question:q, index, signs, lessonSignIds=[], supported, recognitionError, errors={}, expanded, onExpandedChange, disabled=false, active=true, onChange, onRemove }) {
+export default function ExerciseEditor({ question:q, savedQuestion, index, signs, lessonSignIds=[], supported, recognitionError, errors={}, expanded, onExpandedChange, disabled=false, active=true, onChange, onRemove }) {
  const [localOpen,setLocalOpen]=useState(true)
  const [confirmDelete,setConfirmDelete]=useState(false)
+ const [choiceToDelete,setChoiceToDelete]=useState(null)
+ const [pendingType,setPendingType]=useState(null)
+ const status=!q.id?'new':savedQuestion&&JSON.stringify(q)!==JSON.stringify(savedQuestion)?'dirty':'saved'
+ const removeChoice=choice=>onChange({options:q.options.filter((_,i)=>i!==choice)})
  const panelId=useId()
  const open=expanded??localOpen
  const summary=(q.prompt||'').trim().replace(/\s+/g,' ')
@@ -20,26 +26,29 @@ export default function ExerciseEditor({ question:q, index, signs, lessonSignIds
  const videos=signs.filter(sign=>sign.is_published)
  const option=(choice,change)=>onChange({options:q.options.map((o,i)=>i===choice?{...o,...change}:o)})
  const media=signs.find(s=>s.id===q.sign_id)
+ function applyType(next){onChange({answer_type:next,sign_id:null,target_word:null,options:['recognition','fingerspelling'].includes(next)?[]:next==='boolean'?[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]:[{option_text:'',is_correct:true},{option_text:'',is_correct:false}]})}
  return <section className="exercise-editor-disclosure">
-  {confirmDelete&&<AppDialog title="Delete question?" confirmLabel="Delete question" danger onCancel={()=>setConfirmDelete(false)} onConfirm={()=>{setConfirmDelete(false);onRemove()}}><p>This removes the question from this lesson draft. Save the lesson to apply the change.</p></AppDialog>}
+  {choiceToDelete!==null&&<AppDialog title="Delete saved choice?" confirmLabel="Remove choice" danger onCancel={()=>setChoiceToDelete(null)} onConfirm={()=>{removeChoice(choiceToDelete);setChoiceToDelete(null)}}><p>This choice is saved in the database. Its removal is applied only when you save the lesson.</p></AppDialog>}
+  {pendingType&&<AppDialog title="Change saved answer type?" confirmLabel="Change type" danger onCancel={()=>setPendingType(null)} onConfirm={()=>{applyType(pendingType);setPendingType(null)}}><p>The saved answer settings and choices will be replaced when you save the lesson.</p></AppDialog>}
+  {confirmDelete&&<AppDialog title="Delete question?" confirmLabel="Delete question" danger onCancel={()=>setConfirmDelete(false)} onConfirm={()=>{setConfirmDelete(false);onRemove()}}><p>This question is saved in the database. Its removal is applied only when you save the lesson.</p></AppDialog>}
   <div className="exercise-question-header"><h4 className="exercise-question-heading"><button id={`${panelId}-toggle`} className="exercise-question-toggle" type="button" aria-expanded={open} aria-controls={panelId} title={summary||'New question'} onClick={()=>onExpandedChange?onExpandedChange(!open):setLocalOpen(!open)}>
    {open?<ChevronDown size={18} aria-hidden="true"/>:<ChevronRight size={18} aria-hidden="true"/>}
    <span>Question {index+1}</span><span className="exercise-question-summary">{summary?summary.slice(0,90)+(summary.length>90?'…':''):'New question'}</span>
-  </button></h4>{active&&<QuestionPreviewButton question={q} signs={signs}/>}{!disabled&&<button className="danger-icon-button" type="button" aria-label={`Delete question ${index+1}`} title="Delete question" onClick={()=>setConfirmDelete(true)}><Trash2 size={18} aria-hidden="true"/></button>}</div>
+  </button></h4><SaveState status={status}/>{active&&<QuestionPreviewButton question={q} signs={signs}/>}{!disabled&&<button className="danger-icon-button" type="button" aria-label={`Delete question ${index+1}`} title="Delete question" onClick={()=>q.id?setConfirmDelete(true):onRemove()}><Trash2 size={18} aria-hidden="true"/></button>}</div>
   <fieldset id={panelId} className="exercise-question-body" hidden={!open} aria-labelledby={`${panelId}-toggle`}>
   <label><span>Question text {required}</span><input {...invalid('prompt')} disabled={disabled} required maxLength={1000} value={q.prompt} onChange={e=>onChange({prompt:e.target.value})}/>{fieldError('prompt')}</label>
   <div className="exercise-answer-toolbar">
-  <label><span>Answer type {required}</span><select disabled={disabled} value={type} onChange={event=>{const next=event.target.value;onChange({answer_type:next,sign_id:null,target_word:null,options:['recognition','fingerspelling'].includes(next)?[]:next==='boolean'?[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]:[{option_text:'',is_correct:true},{option_text:'',is_correct:false}]})}}>{Object.entries(types).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-  {!camera&&<label><span>Correct answer {required}</span><select {...invalid('options')} disabled={disabled} required value={q.options.some(o=>o.is_correct)?String(q.options.findIndex(o=>o.is_correct)):''} onChange={e=>onChange({options:q.options.map((o,i)=>({...o,is_correct:String(i)===e.target.value}))})}><option value="">Choose an answer</option>{q.options.map((o,i)=><option key={i} value={String(i)}>{type==='boolean'?o.option_text:`Choice ${String.fromCharCode(65+i)}`}</option>)}</select>{fieldError('options')}</label>}
+  <label><span>Answer type {required}</span><CustomSelect disabled={disabled} value={type} onChange={event=>{const next=event.target.value;if(next!==type){if(q.id)setPendingType(next);else applyType(next)}}}>{Object.entries(types).map(([key,label])=><option key={key} value={key}>{label}</option>)}</CustomSelect></label>
+  {!camera&&<label><span>Correct answer {required}</span><CustomSelect {...invalid('options')} disabled={disabled} required value={q.options.some(o=>o.is_correct)?String(q.options.findIndex(o=>o.is_correct)):''} onChange={e=>onChange({options:q.options.map((o,i)=>({...o,is_correct:String(i)===e.target.value}))})}><option value="">Choose an answer</option>{q.options.map((o,i)=><option key={i} value={String(i)}>{type==='boolean'?o.option_text:`Choice ${String.fromCharCode(65+i)}`}</option>)}</CustomSelect>{fieldError('options')}</label>}
   {!camera&&type!=='boolean'&&<button type="button" className="btn btn-secondary" disabled={disabled||q.options.length>=6} onClick={()=>onChange({options:[...q.options,{option_text:'',is_correct:false}]})}><Plus size={17} aria-hidden="true"/>Add choice</button>}
   </div>
   {type==='fingerspelling'&&<><label><span>Target word {required}</span><input {...invalid('target_word')} disabled={disabled} required maxLength={20} pattern="[A-IK-Y]{1,20}" value={q.target_word||''} onChange={e=>onChange({target_word:e.target.value.toUpperCase()})}/>{fieldError('target_word')}</label><p>Use 1-20 letters, without spaces, J or Z. Every letter must be supported by the running model. Repeated letters require lowering the hand briefly.</p></>}
   {type!=='fingerspelling'&&<div className="exercise-media-field"><label htmlFor={`exercise-${index}-sign_id`}><span>{type==='recognition'?'Target sign':'Question video (optional)'} {type==='recognition'&&required}</span></label><SignPreview sign={media} enabled={open&&active}><SignPicker {...invalid('sign_id')} disabled={disabled} required={type==='recognition'} value={q.sign_id||''} onChange={id=>onChange({sign_id:id})} allowClear={!camera} placeholder={camera?'Choose a lesson sign':'Text only'} signs={type==='recognition'?signs.filter(s=>s.is_published&&lessonSignIds.includes(s.id)&&supported?.includes(s.gloss)):videos}/></SignPreview>{fieldError('sign_id')}</div>}
   {camera&&<p>{recognitionError||'Camera targets are checked against the running model when saving.'}</p>}
   {!camera&&type!=='boolean'&&q.options.map((o,choice)=><div className="exercise-choice-row" key={choice}>
-   <label className="exercise-choice-format"><span>Format</span><select disabled={disabled} aria-label={`Choice ${choice+1} format`} value={o.sign_id!=null||q.answer_type==='video_choice'?'video':'text'} onChange={e=>option(choice,e.target.value==='video'?{sign_id:videos[0]?.id||'',option_text:`Video ${choice+1}`}:{sign_id:null,option_text:''})}><option value="text">Text</option><option value="video">Video</option></select></label>
+   <label className="exercise-choice-format"><span>Format</span><CustomSelect disabled={disabled} aria-label={`Choice ${choice+1} format`} value={o.sign_id!=null||q.answer_type==='video_choice'?'video':'text'} onChange={e=>option(choice,e.target.value==='video'?{sign_id:videos[0]?.id||'',option_text:`Video ${choice+1}`}:{sign_id:null,option_text:''})}><option value="text">Text</option><option value="video">Video</option></CustomSelect></label>
    {o.sign_id!=null||q.answer_type==='video_choice'?<div className="exercise-media-field"><label htmlFor={`exercise-${index}-options.${choice}.sign_id`}><span>Choice {choice+1} sign {required}</span></label><SignPreview sign={signs.find(s=>s.id===o.sign_id)} enabled={open&&active}><SignPicker {...invalid(`options.${choice}.sign_id`)} required disabled={disabled} value={o.sign_id||''} signs={videos} onChange={id=>option(choice,{sign_id:id,option_text:`Video ${choice+1}`})}/></SignPreview>{fieldError(`options.${choice}.sign_id`)}</div>:<label><span>Choice {choice+1} {required}</span><input {...invalid(`options.${choice}.option_text`)} disabled={disabled} required maxLength={500} value={o.option_text} onChange={e=>option(choice,{option_text:e.target.value})}/>{fieldError(`options.${choice}.option_text`)}</label>}
-   {!disabled&&<button className="danger-icon-button" type="button" disabled={q.options.length<=2} aria-label={`Delete choice ${choice+1}`} title={q.options.length<=2?'Keep at least two choices':'Delete choice'} onClick={()=>onChange({options:q.options.filter((_,i)=>i!==choice)})}><Trash2 size={18} aria-hidden="true"/></button>}
+   {!disabled&&<button className="danger-icon-button" type="button" disabled={q.options.length<=2} aria-label={`Delete choice ${choice+1}`} title={q.options.length<=2?'Keep at least two choices':'Delete choice'} onClick={()=>o.id?setChoiceToDelete(choice):removeChoice(choice)}><Trash2 size={18} aria-hidden="true"/></button>}
   </div>)}
  </fieldset></section>
 }

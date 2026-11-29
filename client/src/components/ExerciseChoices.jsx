@@ -1,18 +1,19 @@
 import SignVideo from './SignVideo'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import './ExerciseChoices.css'
 
 export default function ExerciseChoices({ question, selected, disabled, onChoose }) {
  const [failed,setFailed]=useState({})
+ const playbackGroup=useId()
  const availability=(key,available)=>setFailed(current=>({...current,[key]:!available}))
  const videoChoice=option=>Boolean(option.is_video||option.sign_id)||question.answer_type==='video_choice'
  const questionVideo=Boolean(question.has_video||question.sign_id||question.video_path)||question.answer_type==='watch_choice'
  const unavailable=Object.values(failed).some(Boolean)||(questionVideo&&!question.video_path)||question.options.some(option=>videoChoice(option)&&!option.video_path)
  return <div className="exercise-choices">
-  {questionVideo&&(question.video_path?<SignVideo path={question.video_path} label="Question video" onAvailabilityChange={available=>availability('question',available)}/>:<p role="alert">The question video is unavailable. Please retry the lesson later.</p>)}
+  {questionVideo&&(question.video_path?<SignVideo autoPlay loop playbackGroup={playbackGroup} path={question.video_path} label="Question video" onAvailabilityChange={available=>availability('question',available)}/>:<p role="alert">The question video is unavailable. Please retry the lesson later.</p>)}
   <div className={question.options.some(videoChoice)?'exercise-video-grid':'exercise-text-choices'}>
    {question.options.map((option,index)=><div className="exercise-choice" key={option.id}>
-    {videoChoice(option)&&(option.video_path?<SignVideo path={option.video_path} label={`Choice ${index+1}`} onAvailabilityChange={available=>availability(option.id,available)}/>:<p role="alert">This choice video is unavailable.</p>)}
+    {videoChoice(option)&&(option.video_path?<SignVideo autoPlay loop playbackGroup={playbackGroup} path={option.video_path} label={`Choice ${index+1}`} onAvailabilityChange={available=>availability(option.id,available)}/>:<p role="alert">This choice video is unavailable.</p>)}
     <label><input type="radio" name={`answer-${question.id}`} checked={selected===option.id} disabled={disabled||unavailable} onChange={()=>onChoose(option.id)}/><span>{videoChoice(option)?`Choose video ${index+1}`:option.option_text}</span></label>
    </div>)}
   </div>

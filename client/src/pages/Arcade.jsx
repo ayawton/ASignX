@@ -1,3 +1,4 @@
+import CustomSelect from '../components/CustomSelect'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import Link from '../components/WorkspaceLink'
@@ -211,9 +212,9 @@ export default function Arcade() {
           <h2>Word by word</h2>
           <p>Start with a ship’s first letter to lock on. Finish its word before it reaches the defense line.</p>
           <div className="strike-settings">
-            <label>Mode<select value={game.mode} onChange={event => dispatch({ type: 'CONFIGURE', mode: event.target.value })}>{Object.entries(GAME_MODES).map(([key, mode]) => <option key={key} value={key}>{mode.title}</option>)}</select></label>
-            <label>Pace<select value={game.pace} onChange={event => dispatch({ type: 'CONFIGURE', pace: event.target.value })}>{Object.entries(PACES).map(([key, pace]) => <option key={key} value={key}>{pace.label}</option>)}</select></label>
-            <label>Controls<select value={input} onChange={event => { stopCamera(); setInput(event.target.value) }}><option value="camera">Camera</option><option value="keyboard">Keyboard practice</option></select></label>
+            <label>Mode<CustomSelect value={game.mode} onChange={event => dispatch({ type: 'CONFIGURE', mode: event.target.value })}>{Object.entries(GAME_MODES).map(([key, mode]) => <option key={key} value={key}>{mode.title}</option>)}</CustomSelect></label>
+            <label>Pace<CustomSelect value={game.pace} onChange={event => dispatch({ type: 'CONFIGURE', pace: event.target.value })}>{Object.entries(PACES).map(([key, pace]) => <option key={key} value={key}>{pace.label}</option>)}</CustomSelect></label>
+            <label>Controls<CustomSelect value={input} onChange={event => { stopCamera(); setInput(event.target.value) }}><option value="camera">Camera</option><option value="keyboard">Keyboard practice</option></CustomSelect></label>
           </div>
           {input === 'camera' && <p className="strike-camera-hint" role="status">{cameraReady ? 'Camera ready. Lower your hand briefly before signing the same letter again.' : recognition.status === 'loading' ? 'Loading sign recognition…' : 'Start the camera to enable fingerspelling.'}</p>}
           <button className="strike-primary" type="button" disabled={!canPlay} onClick={() => { if (!fullscreen) enterFullscreen(); play('START') }}>Start round</button>

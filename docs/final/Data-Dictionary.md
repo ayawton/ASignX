@@ -535,6 +535,16 @@ The service currently allocates lesson XP by answer type with weights of choice 
 Related artifacts: [ERD PNG](ER-Schema.png), [ERD SVG](ER-Schema.svg), [editable ERD](Normalized-ERD.uml.txt).
 ## Visual exercise schema extension — 27 November 2026
 
+### Exercise order extension - 29 November 2026
+
+`lessons.exercise_order` is varchar(6), NOT NULL, default `random`, restricted to
+`random` or `fixed`. Migration `20261129090737_lesson_exercise_order` applies the
+random default to existing lessons without rewriting active run questions.
+Existing `lesson_run_questions.sort_order` stores the actual order for each
+attempt, so no new attempt-order table is required. XP values are assigned before
+shuffling and remain associated with exercise IDs. Fixed order follows exercise
+authoring positions; random order is shuffled once per new attempt.
+
 | Table / column | Type | Purpose |
 | --- | --- | --- |
 | exercises.target_word | varchar(20), nullable | Required uppercase target for fingerspelling only; excludes J/Z and spaces |

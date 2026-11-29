@@ -11,7 +11,7 @@ test('admin checks current database roles and permits only validated draft write
  try {
   await db.exec(`create table profiles(id text, role text); insert into profiles values ('admin','admin'),('learner','learner');
    create table courses(id uuid primary key default gen_random_uuid(),title text,description text,cover_size int default 100,cover_angle int default -18,cover_density int default 5,cover_weight text default '600',cover_font text default 'outfit',cover_text varchar(32) default '',cover_style text default 'plain',cover_tone text default 'sky',is_published boolean,created_at timestamptz default now());
-   create table lessons(id uuid primary key default gen_random_uuid(),course_id uuid,title text,content text,sort_order int,xp_reward int,is_published boolean default false,unique(course_id,sort_order));
+   create table lessons(id uuid primary key default gen_random_uuid(),course_id uuid,title text,content text,sort_order int,xp_reward int,exercise_order varchar(6) default 'random',is_published boolean default false,unique(course_id,sort_order));
    create table exercises(id uuid primary key default gen_random_uuid(),lesson_id uuid,prompt text,sort_order int,sign_id uuid,target_word varchar(20),answer_type text default 'choice');
    create table exercise_options(id uuid default gen_random_uuid(),exercise_id uuid,option_text text,is_correct boolean,sort_order int,sign_id uuid);
    create table lesson_progress(lesson_id uuid,completed_at timestamptz);
@@ -118,10 +118,11 @@ test('admin checks current database roles and permits only validated draft write
   try{
    process.env.RECOGNITION_INTERNAL_TOKEN='test';globalThis.fetch=async()=>Response.json({labels:['A'],model:'test-model',threshold:.8});
    const temp=await call('post','/courses',{title:'Mixed authoring'});
-   const mixed={...lesson,exercises:[{prompt:'True?',answer_type:'boolean',options:[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]},{prompt:'Sign A',answer_type:'recognition',sign_id:newSign.body.id,options:[]}]};
+   const mixed={...lesson,exercise_order:'fixed',exercises:[{prompt:'True?',answer_type:'boolean',options:[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]},{prompt:'Sign A',answer_type:'recognition',sign_id:newSign.body.id,options:[]}]};
    assert.equal((await call('post','/courses/:id/lessons',mixed,temp.body.id)).code,200);
    const authored=(await call('get','/courses/:id',{},temp.body.id)).body;
    assert.deepEqual(authored.lessons[0].exercises.map(q=>q.answer_type),['boolean','recognition']);
+   assert.equal(authored.lessons[0].exercise_order,'fixed','Fixed-order preference survives authoring saves');
    assert.equal((await call('post','/courses/:id/lessons',{...mixed,sort_order:2,sign_ids:[]},temp.body.id)).code,400);
    const mediaQuestion={prompt:'Choose A',answer_type:'choice',sign_id:newSign.body.id,options:[{option_text:'Text answer',is_correct:false},{option_text:'Video 2',sign_id:newSign.body.id,is_correct:true}]};
    assert.equal((await call('post','/courses/:id/lessons',{...lesson,sort_order:2,exercises:[mediaQuestion]},temp.body.id)).code,200,'Mixed text/video multiple choice saves');

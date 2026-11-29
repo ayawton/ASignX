@@ -60,7 +60,7 @@ try{
  h.refs[0].current=trigger
  const removeLabelHandler=h.effects[0]()
  let labelPrevented=false
- listeners.get('click')({target:{closest:()=>({control:trigger})},preventDefault(){labelPrevented=true}})
+ listeners.get('click')({target:{closest:selector=>selector==='label'?{control:trigger}:null},preventDefault(){labelPrevented=true}})
  assert.equal(labelPrevented,true,'Label activation is intercepted before it synthesizes a trigger click')
  assert.equal(focused,1,'Labels focus the picker trigger')
  assert.equal(find(tree,n=>n.type==='button').props['aria-expanded'],false,'Label clicks do not open the picker')

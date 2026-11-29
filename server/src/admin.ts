@@ -4,6 +4,7 @@ import { connection as sql } from './db/index.js';
 import { authenticate } from './personal.js';
 
 import { lessonValues, writeLessonContent } from './courseAuthoring.js';
+import { validateExerciseMedia } from './exerciseMedia.js';
 import { achievementAdmin } from './achievementAdmin.js';
 import { courseImportRoutes } from './courseImportRoutes.js';
 import { recognitionCapabilities } from './recognitionTransport.js';
@@ -85,7 +86,12 @@ admin.post('/courses/:id/lessons', async (req, res) => {
  const values = lessonValues(req.body ?? {});
  const signIds = req.body?.sign_ids;
  if (signIds!==undefined && (!Array.isArray(signIds) || signIds.length>50 || !signIds.every(validId) || new Set(signIds).size!==signIds.length)) {res.status(400).json({error:'Choose up to 50 distinct published signs.'}); return;}
- if(values?.exercises.some(q=>q.answer_type==='recognition')){try{const capabilities=await recognitionCapabilities();const ids=values.exercises.filter(q=>q.answer_type==='recognition').map(q=>q.sign_id!);const targets=await sql`select id,gloss from signs where id=any(${ids}::uuid[]) and is_published`;if(ids.some(id=>!targets.some(s=>s.id===id && capabilities.labels.includes(s.gloss) && signIds?.includes(id)))){res.status(400).json({error:'Choose a supported published sign linked to this lesson.'});return;}}catch{res.status(503).json({error:'Start the recognition service before saving sign questions.'});return;}}
+ if(values){
+  let labels:string[]=[];
+  if(values.exercises.some(q=>['recognition','fingerspelling'].includes(q.answer_type??''))){try{labels=(await recognitionCapabilities()).labels}catch{res.status(503).json({error:'Start recognition before saving camera questions.'});return;}}
+  const error=await sql.begin(tx=>validateExerciseMedia(tx,values.exercises,signIds??[],labels));
+  if(error){res.status(400).json({error});return;}
+ }
  if (!values || (req.body.lesson_id && !validId(req.body.lesson_id))) { res.status(400).json({ error: 'Check the lesson fields. Each question needs 2–6 choices and exactly one correct answer.' }); return; }
  try {
   const saved = await sql.begin(async tx => {
@@ -128,8 +134,17 @@ admin.post('/courses/:id/publish', async (req,res) => {
   if (course.is_published) return null;
   const lessons = await tx`select id,content from lessons where course_id=${course.id} order by sort_order for update`;
   if (!lessons.length || lessons.some(l => !l.content?.trim())) return 'Add at least one lesson and written material for every lesson before publishing.';
-  const invalid = await tx`select x.id from exercises x join lessons l on l.id=x.lesson_id left join exercise_options o on o.exercise_id=x.id where l.course_id=${course.id} group by x.id having (x.answer_type<>'recognition' and (count(o.id)<2 or count(o.id) filter(where o.is_correct)<>1)) or (x.answer_type='recognition' and count(o.id)<>0)`;
+  const invalid = await tx`select x.id from exercises x join lessons l on l.id=x.lesson_id left join exercise_options o on o.exercise_id=x.id where l.course_id=${course.id} group by x.id having (x.answer_type not in ('recognition','fingerspelling') and (count(o.id)<2 or count(o.id) filter(where o.is_correct)<>1)) or (x.answer_type in ('recognition','fingerspelling') and count(o.id)<>0)`;
   if (invalid.length) return 'Every question needs at least two choices and exactly one correct answer.';
+    for(const lesson of lessons){
+     const questions=await tx`select * from exercises where lesson_id=${lesson.id}`;
+     const linked=await tx`select sign_id from lesson_signs where lesson_id=${lesson.id}`;
+     const options=await tx`select o.* from exercise_options o join exercises x on x.id=o.exercise_id where x.lesson_id=${lesson.id}`;
+     let labels:string[]=[];
+     if(questions.some(q=>['recognition','fingerspelling'].includes(q.answer_type))){try{labels=(await recognitionCapabilities()).labels}catch{return 'Start recognition before publishing camera exercises.';}}
+     const error=await validateExerciseMedia(tx,questions.map(q=>({...q,prompt:q.prompt,answer_type:q.answer_type,target_word:q.target_word,sign_id:q.sign_id,options:options.filter(o=>o.exercise_id===q.id).map(o=>({option_text:o.option_text,is_correct:o.is_correct,sign_id:o.sign_id}))})),linked.map(row=>row.sign_id),labels);
+     if(error)return error;
+    }
   await tx`update lessons set is_published=true where course_id=${course.id}`;
   await tx`update courses set is_published=true where id=${course.id}`;
   return null;
@@ -155,9 +170,9 @@ admin.post('/courses/:id/copy',async(req,res)=>{
    await tx`insert into lesson_signs(lesson_id,sign_id,sort_order) select ${created.id},sign_id,sort_order from lesson_signs where lesson_id=${lesson.id}`;
    const questions=await tx`select * from exercises where lesson_id=${lesson.id} order by sort_order`;
    for(const question of questions){
-    const [q]=await tx`insert into exercises(lesson_id,prompt,sign_id,sort_order,answer_type) values(${created.id},${question.prompt},${question.sign_id},${question.sort_order},${question.answer_type}) returning id`;
+    const [q]=await tx`insert into exercises(lesson_id,prompt,sign_id,sort_order,answer_type,target_word) values(${created.id},${question.prompt},${question.sign_id},${question.sort_order},${question.answer_type},${question.target_word}) returning id`;
     if(!q)throw new Error('Question copy failed');
-    await tx`insert into exercise_options(exercise_id,option_text,is_correct,sort_order) select ${q.id},option_text,is_correct,sort_order from exercise_options where exercise_id=${question.id}`;
+    await tx`insert into exercise_options(exercise_id,option_text,is_correct,sort_order,sign_id) select ${q.id},option_text,is_correct,sort_order,sign_id from exercise_options where exercise_id=${question.id}`;
    }
   }
   return copy;

@@ -537,3 +537,26 @@ XP is derived from xp_awards, not stored as a profile balance or duplicated in l
 The service currently allocates lesson XP by answer type with weights of choice 30%, boolean 20% and recognition 50%, renormalized when a type is absent. Unclaimed first-time question XP can be recovered on a retry. Replays after perfection award reduced XP based on correct answers. Hearts are shared across lessons and regenerate one every 30 minutes, up to three. These are service policies, not column defaults.
 
 Related artifacts: [ERD PNG](ER-Schema.png), [ERD SVG](ER-Schema.svg), [editable ERD](Normalized-ERD.uml.txt).
+## Visual exercise schema extension — 27 November 2026
+
+### Choice order correction - 29 November 2026
+
+Migration `20261129123920_choice_order_correction` removes `lessons.exercise_order`
+and its check constraint, superseding the earlier exercise-order extension.
+Exercises follow authoring positions for new attempts. Existing active attempts
+retain `lesson_run_questions.sort_order` and their XP assignments. Choice order
+is derived from the attempt ID and choice IDs and returned as `option_ids` in
+run responses. It requires no extra table or column. True/false stays ordered;
+multiple-choice text/video answers use the stable permutation. Correctness is
+always checked against the stored choice ID, never its displayed position.
+
+| Table / column | Type | Purpose |
+| --- | --- | --- |
+| exercises.target_word | varchar(20), nullable | Required uppercase target for fingerspelling only; excludes J/Z and spaces |
+| exercises.answer_type | varchar(16) | choice, boolean, recognition, fingerspelling, watch_choice, video_choice |
+| exercises.sign_id | uuid, nullable FK signs.id | Single-sign recognition target or optional question video for choice/boolean questions; legacy watch-choice prompt video |
+| exercise_options.sign_id | uuid, nullable FK signs.id | Sign-library video for an individual multiple-choice answer; null for a text answer; also used by legacy video-choice answers |
+
+Existing attempts, runs, XP and guest storage are reused. See
+[Visual-And-Fingerspelling-Exercises.md](Visual-And-Fingerspelling-Exercises.md) for
+grading, publication and deployment details.

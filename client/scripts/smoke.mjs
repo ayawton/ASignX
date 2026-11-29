@@ -35,7 +35,17 @@ try {
  const importer = renderToString(h(MemoryRouter, null, h(CourseTextImport)))
  assert.ok(importer.includes('Create a course from text') && importer.includes('Preview structure'))
  assert.ok(importer.includes('asignx-course-template.txt') && importer.includes('text/plain') && importer.includes('accept=".txt,text/plain"'))
- assert.ok(!importer.includes('Create draft course</button>'), 'Saving is unavailable before a successful preview')
+ assert.match(importer, /<button[^>]*disabled=""[^>]*>Create draft course<\/button>/, 'Save stays visible but disabled before a successful preview')
+ assert.equal((importer.match(/>Preview structure<\/button>/g)||[]).length,1,'Import actions are not duplicated at the panel bottoms')
+ const sourceCard=importer.match(/<form id="course-import-source"[\s\S]*?<\/form>/)?.[0]||''
+ const previewCard=importer.slice(importer.indexOf('aria-label="Import preview"'))
+ assert.ok(sourceCard.includes('Preview structure')&&!sourceCard.includes('Create draft course'),'Preview structure belongs to the source card')
+ assert.ok(previewCard.includes('Create draft course')&&previewCard.includes('>Cancel<')&&!previewCard.includes('>Preview structure<'),'Save and Cancel belong to the preview card')
+ assert.equal((importer.match(/class="import-card-footer"/g)||[]).length,2,'Each card owns a sticky action footer')
+ assert.ok(sourceCard.indexOf('import-card-footer')>sourceCard.indexOf('</textarea>'),'Preview action follows the source content')
+ assert.ok(previewCard.indexOf('import-card-footer')>previewCard.indexOf('import-preview-content'),'Save actions follow preview content')
+ assert.ok(!importer.includes('course-import-actions'),'No shared action bar outside the cards')
+ assert.ok(shell.includes('workspace-navigation-panel')&&shell.includes('aria-controls="workspace-navigation-panel"'),'Collapsed navigation has an accessible toggle')
  const { default: WorkspaceLink } = await vite.ssrLoadModule('/src/components/WorkspaceLink.jsx')
  for (const path of ['/learn', '/live', '/learn/courses', '/learn/courses/00000000-0000-4000-8000-000000000010', '/learn/lesson/1', '/learn/arcade', '/profile', '/progress', '/learn/practice']) {
   const link = location => renderToString(h(MemoryRouter, { initialEntries: [location] }, h(WorkspaceLink, { to: path }, 'Open')))

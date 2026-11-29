@@ -4,6 +4,7 @@ import { observeSession } from './login'
 import { endGuest, expireGuest, guestToken, restoreGuest, startGuest } from './guest'
 import { createClient } from '@supabase/supabase-js'
 import { Navigate, useLocation } from 'react-router-dom'
+import { showErrorDialog } from './data/errorDialog'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const supabase = url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: typeof window === 'undefined' || window.location.pathname !== '/auth/callback' } }) : null
@@ -45,11 +46,13 @@ export function AuthProvider({ children }) {
     setGuest(await startGuest())
   }, [session, guest])
   async function logout() {
+   try {
     if (!session && guest) { await endGuest(); setGuest(null); return }
     if (!supabase) return
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) throw error
     setSession(null); setError('')
+   } catch (failure) { showErrorDialog({title:'Unable to sign out',message:failure.message}); throw failure }
   }
   return <Context.Provider value={{ session, user: session?.user ?? guest, loading: loading || restoringGuest, error, enterGuest, logout }}>{children}</Context.Provider>
 }
@@ -68,6 +71,8 @@ export async function accountHeaders(initial) {
   return headers
 }
 export async function api(path, options = {}) {
+ const origin = typeof window === 'undefined' ? null : window.location?.pathname
+ try {
   const headers = await accountHeaders(options.headers)
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const response = await fetch(`/api${path}`, { ...options, headers })
@@ -80,5 +85,13 @@ export async function api(path, options = {}) {
     window.dispatchEvent(new Event('asignx-learning-activity'))
   }
   return body
+ } catch (error) {
+  if (error.name !== 'AbortError' && !options.silentErrorDialog && (typeof window === 'undefined' || origin === window.location?.pathname)) showErrorDialog({
+    title: options.method && options.method !== 'GET' ? 'Unable to complete the action' : 'Unable to load content',
+    message: error.message === 'Failed to fetch' ? 'We could not reach the data service. Please check your connection and try again.' : error.message,
+    fields: error.fields,
+  })
+  throw error
+ }
 }
 

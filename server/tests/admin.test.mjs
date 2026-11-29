@@ -12,8 +12,8 @@ test('admin checks current database roles and permits only validated draft write
   await db.exec(`create table profiles(id text, role text); insert into profiles values ('admin','admin'),('learner','learner');
    create table courses(id uuid primary key default gen_random_uuid(),title text,description text,cover_size int default 100,cover_angle int default -18,cover_density int default 5,cover_weight text default '600',cover_font text default 'outfit',cover_text varchar(32) default '',cover_style text default 'plain',cover_tone text default 'sky',is_published boolean,created_at timestamptz default now());
    create table lessons(id uuid primary key default gen_random_uuid(),course_id uuid,title text,content text,sort_order int,xp_reward int,is_published boolean default false,unique(course_id,sort_order));
-   create table exercises(id uuid primary key default gen_random_uuid(),lesson_id uuid,prompt text,sort_order int,sign_id uuid,answer_type text default 'choice');
-   create table exercise_options(id uuid default gen_random_uuid(),exercise_id uuid,option_text text,is_correct boolean,sort_order int);
+   create table exercises(id uuid primary key default gen_random_uuid(),lesson_id uuid,prompt text,sort_order int,sign_id uuid,target_word varchar(20),answer_type text default 'choice');
+   create table exercise_options(id uuid default gen_random_uuid(),exercise_id uuid,option_text text,is_correct boolean,sort_order int,sign_id uuid);
    create table lesson_progress(lesson_id uuid,completed_at timestamptz);
    create table exercise_attempts(exercise_id uuid);`);
   await db.exec('create table enrollments(id uuid);');
@@ -123,6 +123,15 @@ test('admin checks current database roles and permits only validated draft write
    const authored=(await call('get','/courses/:id',{},temp.body.id)).body;
    assert.deepEqual(authored.lessons[0].exercises.map(q=>q.answer_type),['boolean','recognition']);
    assert.equal((await call('post','/courses/:id/lessons',{...mixed,sort_order:2,sign_ids:[]},temp.body.id)).code,400);
+   const mediaQuestion={prompt:'Choose A',answer_type:'choice',sign_id:newSign.body.id,options:[{option_text:'Text answer',is_correct:false},{option_text:'Video 2',sign_id:newSign.body.id,is_correct:true}]};
+   assert.equal((await call('post','/courses/:id/lessons',{...lesson,sort_order:2,exercises:[mediaQuestion]},temp.body.id)).code,200,'Mixed text/video multiple choice saves');
+   const reloaded=(await call('get','/courses/:id',{},temp.body.id)).body.lessons.find(l=>l.sort_order===2).exercises[0];
+   assert.equal(reloaded.sign_id,newSign.body.id,'Optional question video survives saving');
+   assert.equal(reloaded.options[0].sign_id,null);
+   assert.equal(reloaded.options[1].sign_id,newSign.body.id,'Per-choice video survives saving');
+   assert.equal((await call('post','/courses/:id/lessons',{...lesson,sort_order:3,sign_ids:[],exercises:[mediaQuestion]},temp.body.id)).code,200,'Published library videos need not belong to the lesson');
+   const unlinked=(await call('get','/courses/:id',{},temp.body.id)).body.lessons.find(l=>l.sort_order===3);
+   assert.deepEqual(unlinked.sign_ids,[],'Video choices do not add Lesson signs');
    await db.query('delete from exercise_options where exercise_id in (select x.id from exercises x join lessons l on l.id=x.lesson_id where l.course_id=$1)',[temp.body.id]);
    await db.query('delete from exercises where lesson_id in (select id from lessons where course_id=$1)',[temp.body.id]);
    await db.query('delete from lesson_signs where lesson_id in (select id from lessons where course_id=$1)',[temp.body.id]);

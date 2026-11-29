@@ -49,9 +49,9 @@ personal.get('/lessons/:id', async (req, res) => {
         sql`select s.id, s.gloss, s.meaning, s.instructions, s.demo_path
         from lesson_signs ls join signs s on s.id = ls.sign_id
         where ls.lesson_id = ${lessonId} and s.is_published order by ls.sort_order`,
-        sql`select x.id, x.prompt, x.sort_order, x.answer_type, s.gloss as target_sign from exercises x left join signs s on s.id=x.sign_id where x.lesson_id = ${lessonId} order by x.sort_order`,
-        sql`select o.id, o.exercise_id, o.option_text, o.sort_order
-        from exercise_options o join exercises e on e.id = o.exercise_id
+        sql`select x.id, x.prompt, x.sort_order, x.answer_type, (x.sign_id is not null and x.answer_type not in ('recognition','fingerspelling')) as has_video, x.target_word, case when x.answer_type='recognition' then s.gloss end as target_sign, case when x.answer_type not in ('recognition','fingerspelling') and s.is_published then s.demo_path end as video_path from exercises x left join signs s on s.id=x.sign_id where x.lesson_id = ${lessonId} order by x.sort_order`,
+        sql`select o.id, o.exercise_id, (o.sign_id is not null) as is_video, case when o.sign_id is not null then 'Video ' || o.sort_order else o.option_text end as option_text, o.sort_order, case when s.is_published then s.demo_path end as video_path
+        from exercise_options o join exercises e on e.id = o.exercise_id left join signs s on s.id=o.sign_id
         where e.lesson_id = ${lessonId} order by o.sort_order`,
         sql`select lp.* from lesson_progress lp join enrollments e on e.id=lp.enrollment_id where lp.lesson_id=${lessonId} and e.user_id=${res.locals.user.id}`,
         sql`select distinct on (a.exercise_id) a.exercise_id,a.selected_option_id,a.response_text,a.recognition_confidence,a.is_correct
@@ -62,7 +62,7 @@ personal.get('/lessons/:id', async (req, res) => {
     const run=await sql.begin(tx=>activeRun(tx,lessonId,res.locals.user.id));
     res.json({ ...lesson, run, signs, progress: progress ?? null, exercises: exercises.map(exercise => {
         const saved = savedAnswers.find(row => row.exercise_id===exercise.id);
-        return { ...exercise, solved: saved?.is_correct ?? false, response_text: saved?.response_text ?? null, recognition_confidence: saved?.recognition_confidence ?? null, selected_option_id: exercise.answer_type==='recognition' ? null : saved?.selected_option_id ?? null, options: exercise.answer_type==='recognition' ? [] : options.filter(option => option.exercise_id === exercise.id) };
+        return { ...exercise, solved: saved?.is_correct ?? false, response_text: saved?.response_text ?? null, recognition_confidence: saved?.recognition_confidence ?? null, selected_option_id: ['recognition','fingerspelling'].includes(exercise.answer_type) ? null : saved?.selected_option_id ?? null, options: ['recognition','fingerspelling'].includes(exercise.answer_type) ? [] : options.filter(option => option.exercise_id === exercise.id) };
     }) });
 });
 personal.get('/courses/:id', async (req, res) => {

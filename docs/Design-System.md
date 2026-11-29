@@ -7,7 +7,73 @@ direction on 27 November 2026.
 
 ## Foundations
 
-Tokens live in `client/src/studio.css`. Use their variables instead of introducing
+### Universal error dialog
+
+Use `ErrorDialog` through the single root `ErrorDialogHost` for form validation,
+API failures and authentication action failures. `showErrorDialog` supplies the
+message, optional field errors and an explicit safe retry callback. Keep existing
+inline errors and unsaved inputs; the dialog supplements them. Validation appears
+only after a submit attempt, never during typing, and Review errors closes the
+dialog then focuses the first invalid field. Open affected question/design
+sections before review. Error dialogs use an alert icon, 480px maximum width,
+white squircle surface, shared modal backdrop and right-aligned Close/recovery
+buttons. Use a 44px outlined error icon for clear visual emphasis. Red identifies
+the error; recovery actions remain blue.
+
+Use native modal focus containment and Escape dismissal. Restore prior focus on
+Close; Review errors moves focus after modal cleanup. Coalesce parallel failures
+into one dialog and clear it on navigation. Never automatically replay a failed
+write: an interrupted response may already have saved data. Only show Try again
+when an explicit callback safely recovers the action. Local ongoing camera/media
+feedback retains its inline retry controls to avoid repeated interrupting dialogs.
+This component is separate from confirmation dialogs and content previews, while
+reusing their modal foundation, typography, spacing and button styles.
+
+### Lesson signs
+
+Reuse `SignPicker` in multi-select mode for Add signs. Keep its search, anchored
+popover, keyboard hints, selected checks, per-sign preview toggles and focus
+behavior. Selection updates the lesson draft and keeps the picker open; Done
+closes it. Show the selected count and enforce the existing 50-sign limit.
+Missing video disables preview only, not selection of a published sign.
+
+Show linked signs once, in compact rows with gloss, meaning, question usage count,
+No video/Unavailable metadata and shared preview, Up/Down and remove icon
+actions. Reorder arrows use neutral row-action styling, disabled at the first
+and last positions respectively. Reordering changes the draft learner order only.
+Lesson-sign action order is Up, Down, Preview video, Remove, in both visual and
+keyboard order. On small screens, place sign details above the action row.
+Count each question once even if it references the sign more than once.
+Retain learner order, read-only previews, saved-lesson collapsed defaults and
+new-lesson expanded defaults. Saved links require confirmation before removal;
+camera-target removal identifies affected questions and requires choosing a valid
+replacement before Save. Changes apply only on Save lesson, without deleting the
+library sign or altering unrelated question media. No database migration needed.
+
+### CSS ownership and loading
+
+`client/src/design-system.css` is the single owner of reusable visual rules:
+theme/shape/spacing tokens, base typography, buttons and text links, back links,
+panel surfaces, form controls and labels, validation, sliders, pagination, shared
+editor width and sticky form footer actions, fades and scroll cues. Import it once
+in `main.jsx`, after App's page styles. The former `shape-tokens.css` and
+`form-states.css` have been merged into this file and removed.
+
+Base rules use the `design-system` CSS cascade layer. Unlayered page styles may
+compose layouts and deliberate local variants without escalating specificity.
+The shared input/select/slider state rules remain unlayered at the end of the
+file to keep focus, hover, invalid and disabled feedback consistent. Keep new
+reusable component styles in this file; remove replaced rules from their former
+owners instead of adding another competing override.
+
+Page CSS still owns page composition, responsive column proportions, sticky
+placement, content-specific states and banner/badge artwork. Existing classes
+such as `btn`, `admin-form`, `import-card-footer` and `badge-pagination` remain
+supported and now get their shared styling here. `editor-workspace` applies the
+shared width; tune `--editor-max-width` (currently 1300px) and `--editor-gap` here.
+Preserve intentional circular artwork and native slider/keyboard behavior.
+
+Tokens and reusable visual rules live in `client/src/design-system.css`. Use their variables instead of introducing
 slightly different colors for each screen.
 
 | Role | Token | Value |
@@ -22,13 +88,149 @@ slightly different colors for each screen.
 | Primary hover | `--accent-dark` | `#1647cb` |
 | Reward highlight | `--amber` | `#ffe66d` |
 
-Use Outfit for headings and DM Sans for body text, labels, and controls. Keep the
-existing logo assets. App titles are about 28–32px; body copy is 14–16px; metadata
-is 12–13px. Check actual contrast on the surface used.
+Use the canonical typography tokens in `client/src/design-system.css`. Outfit is
+the heading family; DM Sans is the body/control family. Keep existing logo assets.
+
+| Role | Token | Size | Weight / line height |
+| --- | --- | --- | --- |
+| Public hero headline | `--type-display` | Responsive 36-64px | 600 / 1.1 |
+| Page title (h1) | `--type-page` | Responsive 26-32px | 600 / 1.25 |
+| Section heading (h2) | `--type-section` | 24px | 600 / 1.25 |
+| Card heading (h3) | `--type-card` | 20px | 600 / 1.25 |
+| Subsection heading (h4) | `--type-subsection` | 18px | 600 / 1.25 |
+| Body copy | `--type-body` | 15px | 400 / 1.6 |
+| Labels, controls, question headers | `--type-control` | 14px | Labels/buttons 600, values 400 / 1.5 |
+| Help and validation text | `--type-help` | 13px | 400 / 1.5 |
+| Metadata, status labels, compact tags | `--type-meta` | 12px | 400-500 / 1.5 |
+
+Question numbers use 700 at the control size. Knowledge check/Lesson signs use
+the subsection role; counts use help text. Small question-preview titles use
+the card role. Tags and keyboard hints must not shrink below 12px. Primary text
+uses `--ink`, secondary text `--text`, tertiary information `--muted`; preserve
+semantic error/status colors. Check contrast on the actual surface.
+
+Canonical unlayered role rules override legacy page typography. New components
+must use these tokens instead of new arbitrary sizes/weights. Preserve intentional
+display typography on public heroes and custom course-cover, SVG badge artwork,
+game scores and other visualizations; they are not ordinary interface headings.
+Do not change spacing/layout or use heading elements solely to enlarge text.
+
+### Question headers and dropdown indicators
+
+Add question opens and focuses the new question card, bringing it into view with
+normal browser focus scrolling. Only the newly added card receives this focus;
+editing or moving existing questions must not retrigger it. Preserve existing
+question validation errors when adding another question.
+
+Questions show the status indicator, then neutral Up/Down icon actions, followed by Preview and Delete. Match the
+44px squircle geometry and subtle 1px borders of row actions; disable Up at the
+first position and Down at the last. Hide mutation actions in read-only lessons.
+Reorder in the draft only, retaining stable question identity (including new
+questions), type-specific input caches, validation errors and collapsed states.
+Restore focus to the moved card without scrolling and announce its new position
+to screen readers. Unsaved editor identities must not appear in JSON payloads.
+Save lesson persists the array order through existing exercise sort positions;
+answer-choice randomization is independent. No database migration is required.
+On narrow phones, let the heading occupy its own line with actions aligned right.
+
+After question validation has shown errors, revalidate that question on edits.
+Any remaining error within a question gives its whole card a red border; focused
+invalid cards use the existing 2px outline in `--danger` instead of blue. Keep
+the red border when collapsed or hovered and preserve field-specific messages.
+Return to normal card styling only after all that question's errors are resolved.
+Correcting one choice must not clear errors on other choices or question fields.
+Keep still-invalid fields marked until corrected; recheck choice dependencies and
+indices after adding/removing choices. Preserve errors on other questions.
+
+Question headers use 4px padding on all sides so 44px action buttons have equal
+top, bottom and right insets. The disclosure trigger has a 44px minimum height
+and 8px vertical / 12px horizontal padding, retaining the 52px compact row and
+16px total left inset on desktop. Do not add separate trailing action padding.
+
+Question cards stay flat with no shadow in collapsed or expanded states. Use
+their border, neutral expanded header and focus outline for separation.
+
+Regular buttons and icon actions scale to 97% while pressed and return on release
+with a 100ms transition. Use CSS `scale` so layout and existing transforms remain
+unchanged. Exclude dropdown triggers/options and disclosure/navigation toggles
+with `aria-expanded`, disabled controls and `aria-disabled` actions. Enable this
+motion only when `prefers-reduced-motion: no-preference` matches. Shared CSS owns
+this feedback; do not add separate page-specific press animations.
+
+Focusing Delete question must not highlight the owning card. Suppress the card
+cue while its delete confirmation is open as well; preserve the delete button's
+own keyboard focus indicator. Other question controls retain the normal card cue.
+
+Highlight the entire question card with the accent border and a 2px outline
+(2px offset) while any descendant has focus, using `:focus-within`. Collapsed
+question headers stay white when idle. Expanded headers default to light gray
+(`--surface-neutral`). Focusing within a question makes its header pale blue
+(`--cream`), whether expanded or collapsed. Errors override those states with a
+pale red header (`--action-danger-bg`), retaining the red card border and outline.
+The answer-type tag follows the card state with a darker tint: neutral #e5e7eb,
+focused `--action-preview-hover-bg` with blue text, invalid
+`--action-danger-hover-bg` with red text. Errors take priority over focus.
+While question errors remain, replace its save indicator with a red Has errors
+status and alert icon. Once valid, restore the actual Saved/Unsaved changes/Not
+saved yet status and its existing semantic colors; do not imply an automatic save.
+Invalid question headers also use red text for Question #, its disclosure chevron
+and summary. Hide the header's Preview question action while any question error
+remains; restore it once valid. Keep Delete available and field messages visible.
+Preserve Delete question's focus-cue suppression. Use no
+bottom divider and keep 12px spacing before form fields. Keep header text at full
+opacity with bold question numbers. Keep the body white and
+preserve the shared pale blue Preview and pale red Delete button fills.
+On hover-capable devices, strengthen the unfocused card border with
+`--field-border-hover`; focus retains the stronger accent outline. Keep header
+height compact and make the question number bold. Include fields, actions and open descendant dropdown menus;
+clear the highlight when focus leaves. Preserve individual field focus/error
+feedback and card dimensions; this is a focus cue, not an unsaved-state marker.
+Question cards have `tabIndex=-1` so clicking their empty space can focus the
+card without adding a redundant Tab stop. Do not intercept clicks on labels,
+fields, media, dropdown menus or action controls. Focus the card with
+`preventScroll` to keep the editor's scroll position stable.
+Keyboard Tab reaches the question disclosure first. Show its focus on the whole
+card instead of drawing a second outline around the left toggle. Keep the native
+button's Enter/Space expansion behavior and `aria-expanded`/`aria-controls`;
+subsequent Tab presses reach Preview/Delete and expanded form controls normally.
+Only suppress the toggle's inner outline; preserve other controls' focus cues.
+After removing a choice, or adding the sixth choice which disables Add choice,
+restore focus to the owning question card after the update. Confirmed saved-choice
+deletions restore focus after the confirmation closes; cancellation keeps its
+normal dialog focus restoration. Layout shifts must not clear the question cue.
+
+Knowledge check is always open. Use a static heading with the question count,
+without a section chevron or toggle. Individual saved questions start collapsed;
+new questions start expanded. Keep Add question available in the open section.
+Preserve the former section heading's 52px minimum height and 8px vertical
+padding; removing the toggle must not remove its spacing within the card.
+
+Question headers use a neutral squircle tag beside the question number, with an
+outline icon and answer-type label: ListChecks for Multiple choice, CircleCheck
+for True / false, Camera for Sign with camera, SpellCheck for Fingerspell a word.
+Keep the question number, small type tag and truncated summary on one compact
+line. Use 14px type icons and 20px-high tags. Below 900px, show the type icon only,
+retaining its accessible name and tooltip. Tags remain visible when collapsed or
+expanded and follow the current draft. Keep Saved,
+Preview and Delete aligned on the right and preserve full-row hover/focus.
+
+Custom dropdown arrows point right when closed and down when open. Use the actual
+open state, preserving the shared 17px size and 14px right inset in both states.
+
+### Information separators
+
+Never use a center dot to separate interface information. Use a vertical bar
+(`|`) with a space on either side instead, for example `A | Letter A` or
+`6 lessons | 20 exercises`. Apply this consistently to metadata, summaries,
+dropdown labels and other inline information across the system. This is a text
+content rule; CSS alone does not replace separators in rendered strings.
 
 Use white panels, restrained pale blue fills, and quiet 1px borders.
+Use squircles instead of sharp squares for interface surfaces and controls.
 Squircle corners are the system-wide default for new and existing buttons, inputs,
-dropdowns, cards, panels, and dialogs. Reuse `client/src/shape-tokens.css`:
+dropdowns, cards, panels, and dialogs, including icon-only actions and pagination.
+Do not introduce square-cornered versions of these elements in new designs.
+Reuse `client/src/design-system.css`:
 `--radius-control` (12px) for controls, `--radius-panel` (20px) for larger containers,
 and `--radius-detail` (8px) for small nested details. Use `corner-shape: squircle`
 with these radii; browsers without support retain the rounded-square fallback.
@@ -60,16 +262,281 @@ documented category palette.
   `Pagination` across Gallery, List, and each By type group; mark the current button
   with `aria-current="page"`. Preserve accessible arrow names and result counts.
 - Dropdowns and input fields share hover, focus, disabled, and invalid states in
-  `client/src/form-states.css`, including borders, backgrounds and focus outlines.
+  `client/src/design-system.css`, including borders, backgrounds and focus outlines.
+  Default text inputs, textareas, native selects and custom picker triggers have
+  white backgrounds and neutral gray borders (`--field-border: #dce1e8`). Hover
+  darkens only the border (`--field-border-hover: #9aa4b2`). Reserve blue borders
+  and rings for focus, red for validation errors, and muted styling for disabled
+  fields. Do not use pale blue borders to indicate ordinary unfocused fields.
   Error outlines stay red on focus and disabled fields do not gain hover styling.
   Shared field rings use `:focus`, not only `:focus-visible`: native selects must
   show the same ring when clicked as text inputs do. Load shared field states after
   page styles so page-specific input rules cannot split their appearance.
 - Board view was intentionally removed. Do not reintroduce it without a new need.
+- Sliders (`input[type=range]`) use the borderless treatment originally defined
+  for the course banner designer in `components/CourseCover.css`. Shared rules
+  live in `design-system.css`: a 4px borderless track and 16px blue circular thumb
+  with native range interaction, blue accent, transparent
+  background, zero border, zero padding, no box shadow, and a 44px interaction
+  height. Keep this treatment on hover, focus and disabled states; do not give
+  sliders the surrounding box used by text fields. Keyboard focus retains an
+  accessible outline; disabled sliders have a muted appearance. Keep visible
+  labels and current values, and preserve native keyboard controls. Apply this
+  to graphic font size, pattern angle and pattern density in the course designer.
+  All sliders share the same dimensions: **4px track thickness**, **16px circular
+  thumb diameter**, and **at least 44px interaction height**. These are the shared
+  system dimensions, not measurements copied from another page. Reuse them for
+  future sliders so the course designer and newer screens remain consistent.
 - Keep keyboard focus visible, touch controls at least 44px tall, and disabled text
   readable. Tabs support arrow keys. Provide loading, empty, retry, and error states.
 - Motion is brief feedback. Respect reduced-motion preferences. Never hide content
   behind an entrance animation.
+
+### Scrolling workspaces and course import
+
+#### Course graphic disclosure and history
+
+Course title and Description stay visible. Course graphic is expanded initially
+and uses a heading button with a chevron, `aria-expanded` and `aria-controls`.
+Collapse only the manual banner settings, preserving their values and history.
+Undo, Redo and Randomize remain visible beside the heading in both states; the
+chevron indicates additional manual editing options below. Keep learner preview
+and the Save/Cancel footer outside this disclosure.
+Expand the designer before focusing a graphic field with a validation error.
+
+Place 44px squircle Undo and Redo icon buttons before Randomize graphic, to the
+right of the Course graphic heading. Wrap the group below the heading when space
+is limited. Use accessible names and tooltips, with disabled states at history
+boundaries. Keep up to 20 graphic changes in editor memory only. Include manual
+graphic changes and randomization, excluding title and description. Group each
+slider drag or keyboard adjustment into one change and graphic-text typing into
+one focus/blur edit. Undo/Redo preserves course details; a new graphic change after
+Undo clears Redo. Loading a course starts fresh history; nothing is stored in the
+database beyond the current saved graphic settings.
+
+#### Page back links
+
+Use `text-link editor-back-link` for the draft course and text import page-level
+back links. Place them at the top left above the page heading, aligned to the
+editor content edge. Use a decorative 16px left-arrow SVG, an 8px icon/text gap,
+13px semibold blue text, transparent background, no border, no extra horizontal
+padding, a minimum 44px click height, and 8px spacing before the heading. Hover
+uses darker blue and an underline; keyboard focus uses a visible squircle outline.
+Keep the destination in the label: Back to courses, Back to course, or Back to
+course lessons. Use an
+explicit route to that destination rather than browser history. Retain text on
+small screens for these forms. Cancel stays in the form footer and remains
+distinct from the page-level back link.
+
+#### Course content editor
+
+Manage content uses the approved outline-and-lesson sample: the shared editor
+width, an outline sized with `clamp(280px,30%,380px)` and an editor that takes the
+remaining space after the shared gap. This replaces the rigid 30/70 split so
+medium screens retain a useful editing area. Empty and open editor cards fill the identical right column;
+do not let generic form width caps shrink the open editor.
+The outline follows the document below the measured header without an internal
+scrollbar; stack it above the form at 1100px and below. Align lesson numbers,
+titles and XP in each row, with a pale blue selected state and a quiet blue border.
+Do not add per-lesson menus without defined actions.
+
+Place Edit course details and the available lifecycle buttons directly on the left
+of the bottom header action row. Do not hide them in a More actions dropdown.
+Keep Publish/Restore at the far right of that row, retaining
+publication confirmation. Opening a lesson must not change its primary appearance
+or insert conditional helper text that shifts the header. If clicked with a lesson
+editor open, explain in the shared application dialog that it must be saved or closed first; do not
+publish unsaved content. Disable publication while busy or when there are no lessons.
+Leave a clear 16px
+additional gap before Add lesson, beyond the lesson list's own spacing.
+Place Import lessons as a 44px squircle icon link at the far right of the Course
+outline heading row, with an accessible label and tooltip. Preserve its existing
+availability rules. Wrap header actions on smaller screens without overflow. Keep
+published, archived and used lessons read only.
+
+Course status uses `CourseStatus` and shared `course-status-tag` styles with
+decorative SVG icons and visible labels (or accessible labels in compact cards).
+In the course content header, place the status above the title, aligned left.
+Use a responsive 26–34px title with natural wrapping; never leave the status
+floating to the right of a multiline title. Edit and lifecycle actions have
+decorative SVG icons beside their labels; Import remains an icon-only link.
+Group lesson title, order and XP on one compact desktop row, with the title taking
+most space. Stack these fields on phones. Keep written material and sign settings
+available below this row and preserve the existing card footer behavior.
+Draft uses pale amber #fff3d8 with dark amber #7a5b22; Published uses pale green
+#e7f3ec with dark green #35694e; Archived uses gray #eef1f5 with gray ink #586579.
+Reuse `--status-*-bg` and `--status-*-ink` tokens; do not copy page-local palettes.
+Keep these shared semantic color rules unlayered so page defaults cannot override
+them. Scope achievement status colors to `.badge-status` to avoid course collisions.
+All tags use the same compact squircle shape. Archived takes precedence if a
+course has conflicting stored status flags.
+
+Edit course details links from the lesson workspace include `?from=lessons`.
+The details form's Back and Cancel then return to that course's lessons, even
+after a refresh. Edits opened from Manage courses keep the course-list destination.
+Accept only this known context, not arbitrary return URLs.
+
+Lesson title, order, XP and written material precede Lesson signs and Knowledge
+check disclosures. Include selected sign and question counts. Preserve edits
+while collapsed; reopen a section before focusing invalid fields.
+When opening a saved lesson, collapse its saved questions by default. Newly added
+questions start expanded. Validation reopens invalid questions without losing edits.
+Lesson signs starts collapsed for saved lessons and expanded for new lessons;
+sign validation errors reopen it. Question headers place a separate soft red
+44px squircle trash button at the right; hide mutation controls in read-only mode.
+Use `danger-icon-button`: pale red #fff0f1, dark red #a52b38, darker hover and
+visible keyboard focus. Confirm question deletion with `AppDialog`.
+Expanded questions put the single-line prompt first, then an answer toolbar.
+The editor exposes four answer types: Multiple choice, True/false, Sign with camera,
+and Fingerspell a word. Legacy watch-and-choose and video-choice questions display
+as Multiple choice and retain their sign links. Each Multiple choice answer has
+its own Text/Video format selector, with text input or a published library sign selector and
+available video preview. Non-camera questions may attach an optional question video.
+Question videos and video answers may use any published library sign, regardless
+of Lesson signs. Distractors never automatically add teaching material. Only camera
+targets must be lesson-linked and supported by the running recognition model.
+Image support is deferred to the sign library update; do not add upload controls yet.
+Multiple choice questions show a correct-answer dropdown
+and Add choice on that row; retain 2–6 choices, single-line text or sign selectors,
+inline errors and a trash action at the right of each row. Deleting the correct
+choice clears the answer selection; never silently pick another answer.
+True/false shows only its True/False correct-answer selector and optional question video, without choice
+mutation controls. Recognition and fingerspelling show target sign/word fields,
+without choice or correct-answer controls. Stack toolbar controls on narrow screens.
+Only title, order and XP are required for draft saving. Written material is required before
+publication, not before saving a draft. Show library videos only where available;
+do not invent thumbnails or require clips for text-only sign references.
+Each question is also independently collapsible, with a 44px-or-larger heading
+button, question number and short prompt summary. Use the shared
+`exercise-editor-disclosure` styles, consistent 16px separation, and visible
+keyboard focus. Keep fields mounted while hidden to preserve edits and reopen
+the specific invalid question as well as its parent section before field focus.
+Read-only lessons still allow disclosure toggles, while their editable fields
+and mutation actions remain disabled.
+
+Use reusable `AppDialog` for application alerts and confirmations, including
+unsaved-lesson discard and publish reminders. Native modal dialog behavior keeps
+focus within the dialog, supports Escape and restores focus when closed. Focus
+Cancel first for destructive confirmations. Use right-aligned actions and shared
+squircle tokens. Browser-controlled refresh/tab-close warnings remain native.
+
+Reuse the shared form footer with Close editor before Save lesson. Keep the
+conditional down-arrow and functional fade synchronized with remaining content
+above the footer. No extra card scrolling or viewport-fixed action bar.
+
+Show Unsaved changes only when an editable lesson differs from its loaded/new
+baseline. Confirm discarding before switching lessons, closing, or following a
+page link; register the browser unload warning for refresh/tab close. Save success
+is a status message; field errors are inline, with service failures as alerts.
+These guards do not replace server publication and learner-record locks.
+
+#### Shared form action footers
+
+Use the text import footer as the reference for form actions throughout the system.
+Place action buttons at the far right of the card's content area, with no extra
+horizontal padding on the action group. Preserve the card's normal content inset
+and the buttons' own internal padding. Place the conditional downward scroll arrow
+at the far left on the same row. Cancel precedes the primary save/create action;
+keep visual and keyboard order consistent. Controls wrap on narrow screens without
+overflowing or introducing a separate alignment inset.
+
+Keep the footer sticky at the viewport bottom within its own form card. Its base
+is white. Above it, use one full-width vertical gradient: transparent at the top,
+white at the bottom. Extend the fade to both interior card edges, including the
+card's horizontal padding, while leaving borders and bottom corners visible.
+Show the fade and down-arrow only while that card has content below the visible
+area; hide both at the end. The fade ignores pointer events and must not block
+controls. Keep enough separation so the final content remains readable. Do not
+add a divider border, boxed action panel, or extra left/right action-group padding.
+This functional scroll fade is an approved exception to the decorative-gradient
+restriction. Individual cards keep their own actions; do not merge them into a
+page-wide toolbar.
+
+Form-and-preview editors use a centered working area up to 1300px wide, including
+their page heading, with 24px column gaps. Extra wide-screen space belongs outside
+the editor, not between its form and preview. Draft courses use a flexible form
+and a 280–360px preview; text import uses equal flexible columns. Set grid children
+to min-width:0 and let forms fill their tracks without separate width caps.
+Draft course layouts stack at 1100px; text import stacks at 1000px. Do not add
+height caps or overflow containers that change document scrolling or sticky behavior.
+Course layout samples use a responsive grid with a 220px preferred minimum,
+shrinking to one column on narrow phones. Keep the desktop learner preview below
+the measured workspace header; disable its sticky position when stacked.
+Course details uses an Outfit section heading within its legend, matching the
+Course graphic heading in size and hierarchy.
+Course designer field labels and option-group legends share 14px semibold (600)
+body typography and the ink color. This includes Graphic text, Graphic layout,
+Color palette, Font, Text weight and slider labels. Keep section headings distinct;
+do not make fieldset legends thinner than ordinary field labels. Preserve explicit
+font and weight samples inside the designer's selectable options.
+Course title is required, marked by a red asterisk beside its label. Description
+and graphic text are optional. Validate fields inline, focus the first invalid
+field, and keep service failures in general alerts. Save stays enabled when the
+form is editable so users can trigger validation; prevent submission while busy
+or unavailable. Apply the shared form action footer rules above: Cancel before
+Save at the far right, conditional SVG down-arrow at the far left, no extra
+action-group padding, and a transparent-to-white fade above the white footer.
+
+Keep the dashboard header above a fixed desktop sidebar. Measure the actual header
+height into `--workspace-header-height`; anchor the sidebar immediately below it
+with `bottom: 0` so it fills the remaining viewport and never shifts with document
+scrolling. Reserve its width in the content grid. Reuse sidebar-width and gutter
+variables across breakpoints; long navigation scrolls internally. On small screens,
+use the compact, collapsible in-flow navigation instead of a fixed side column.
+Avoid ancestor overflow that moves sticky card headers into an unintended container.
+
+The text importer keeps actions inside their owning cards: Preview structure is in
+the Course structure card; Create draft course (or Add lessons to draft) and Cancel
+are in the Preview card. Titles remain at the top; actions belong at the bottom
+of each card in a `position: sticky; bottom: 0` footer. Do not combine them into a
+shared page toolbar or a fixed bottom bar.
+Preview structure is blue before validation and after source edits. After a
+successful preview it becomes white with a blue border; clicking it opens and
+focuses the existing preview without another request. Keep its label unchanged.
+Failed previews stay blue and retryable. Save remains visible but disabled until
+a successful preview; editing source invalidates that preview. Import cards grow naturally with their content and use
+document scrolling only: do not apply height caps or overflow scrolling to either
+card or its preview content. Only the Paste your structure textarea retains its own
+scrollbar. Each action footer stays at the viewport bottom while its card is in
+view and stops at that card's boundaries. Align footer actions to the right and
+reserve the left for a downward arrow that appears only while more content remains
+below the visible area. Card cues track document content only: unread text inside
+the independently scrollable textarea must not keep the card arrow visible.
+Show the fade above the footer only while that cue is active, in one vertical
+direction: transparent at the top and white at the bottom. Extend it across the
+full card interior width, including the left and right padding;
+keep it pointer-transparent and leave space before the footer so final content is
+readable. Extend footers horizontally through card padding while preserving the
+action inset. Keep the bottom inset so neither the footer nor fade covers the
+bottom border or corners. Set both cards' margins, padding and heading
+metrics explicitly so inherited panel spacing cannot lower one card. This is
+an approved exception to the decorative-gradient restriction. The course editor outline also
+sticks below the workspace header.
+
+At 1000px and below, the cards stack in source-then-preview order; the preview content
+can collapse while its title and footer actions stay visible. A successful preview
+opens it before focusing its heading. Footers remain inside their respective cards
+at every breakpoint.
+The text import dashboard grid has no extra bottom padding; the import page has
+a modest 24px bottom inset. Place a 44px squircle up-arrow in the Preview card's
+ sticky footer, absolutely positioned at its horizontal center 40px above the
+ footer. It takes no layout space and never changes card height or action positions.
+ Show it only when the preview exceeds the available viewport height and after scrolling 100px
+ past the Preview heading's position below the topbar, rather than using the page's
+ scroll offset. It scrolls to the Preview heading, smoothly unless reduced motion is
+ requested. Use a blue fill, white arrow, soft downward shadow and slightly stronger
+ hover shadow. This shadow is an exception for the return control, not regular
+ cards. Do not use a separate viewport overlay or alter source card actions.
+Validation alerts below the cards remain
+in normal document flow and must still be reachable.
+On desktop the source card follows the preview within the shared grid boundaries.
+Short cards stick below the header; taller cards scroll naturally until their bottom
+fits the viewport, then follow it. Recalculate that offset on size changes without
+adding internal card scrolling. At 1000px and below, disable source following and
+stack the cards; keep right-aligned footer controls wrapping within the card width.
+At 800px and below, workspace navigation collapses and the layout becomes one column.
+Keep focus and validation messages clear of sticky headers, and preserve source text
+on preview errors.
 
 ## Achievement visual language
 
@@ -185,6 +652,166 @@ editor tab, and focuses the first invalid field after Save. Correcting a field
 clears its error. API validation returns a field-error map for the same treatment.
 Connection failures remain general alerts. Earned requirement locks, secret
 masking, tier semantics, and isolated guest-session behavior remain in force.
+
+## Visual exercise controls
+
+Use the shared `ExerciseChoices` component for lesson and Practice video questions.
+Playback controls remain separate from answer selection. Use neutral numbered
+video labels in learner views. Desktop video choices
+use two columns; phones stack them. Preserve the shared squircle tokens and field
+interaction styles. Camera spelling shows a wrapping row of letter cells, marks the
+current letter and captured letters, and offers explicit submission after capture.
+Authoring previews do not create graded attempts or request camera permission.
+
+Question videos and answer-choice videos now autoplay muted and loop in learner
+exercises and question previews. Keep controls and manual Play available when
+autoplay is blocked. Videos in the same exercise share a playback group and may
+play simultaneously; playback outside that group is paused. Closing/leaving the
+exercise stops its players. Individual authoring sign-preview toggles remain
+exclusive, with only one expanded at a time.
+
+### Shared dropdowns, save indicators and persisted deletions
+
+Use `CustomSelect` for short option lists, including exercise settings, achievement
+filters/forms and arcade configuration. It reuses the nonmodal SignPicker behavior
+without search or video actions. Keep `SignPicker` for searchable library lists.
+Both use the same neutral borders, chevron inset, focus/error styles, label-only
+focus behavior, keyboard selection and outside-click focus transfer. Preserve
+disabled fields and options, accessible labels and existing form-state callbacks.
+
+Keep lesson exercises in authoring order. Always randomize the order of text/video
+multiple-choice answers using a server-provided permutation tied to the attempt ID.
+Do not show a Choice order selector or persist a random/fixed preference.
+Keep True/False in its familiar order. Do not reshuffle on re-render, refresh,
+submission retry or resume. Preserve choice IDs for selection and grading.
+Do not add an exercise-order selector to the editor.
+The whole dropdown trigger, including its caret, toggles the menu. Decorative
+caret SVGs pass pointer events to the trigger; prevent implicit label activation
+from synthesizing a second toggle when nested trigger content is clicked.
+In the answer-type menu, show a compact neutral Current tag on the last
+database-saved type, independently of the checked draft selection. New unsaved
+questions have no Current tag. Move it only after a successful lesson save.
+
+Switching answer types preserves each type's choices, correct answer, selected
+sign and target word in memory for the editing session. Restore when switching
+back; only the active type is included in Save lesson. Keep the shared question
+text when switching. No destructive confirmation is needed for this reversible
+switch; saved-item deletion still confirms. Clear alternatives when the question
+editor unmounts (closing/discarding or leaving the lesson), not when collapsed.
+The answer settings row fills the container with two equal columns when no Add
+choice action is present, and stacks on small screens.
+
+Show compact `SaveState` icons/text in lesson and question headers: Saved (green),
+Unsaved changes (amber) and Not saved yet (neutral). Derive states from the last
+server-confirmed baseline and stored IDs; failed saves retain unsaved states.
+These indicators do not imply autosave. On narrow question headers, retain the
+accessible label/tooltip while showing just the icon. Guest learner messages say
+Saved for this session rather than suggesting permanent database progress.
+
+Saved question, saved choice and saved lesson-sign-link removal requires AppDialog
+confirmation. Cancellation preserves the draft. Explain that removal is pending
+until Save lesson succeeds, and that unlinking does not delete a library sign.
+Replacing a saved demonstration also confirms before removing the old file.
+Maintain Cancel-first focus and red destructive actions. Removing new unsaved
+items may happen directly. Existing publication and learner-record locks remain.
+
+### Searchable sign picker
+
+Use `SignPicker` for question videos, video answer choices and camera target signs.
+It handles long sign lists, while `CustomSelect` handles short fixed-option lists.
+Search matches sign names, meanings and categories. Results scroll within
+the picker and show selection checks, metadata, and a separate preview button;
+previewing never changes the selected sign. Only the requested preview loads a
+video. Missing clips disable Preview with a No video available tooltip, without hiding an otherwise eligible sign.
+Use an anchored nonmodal top-layer popover clamped to the viewport on desktop and
+phones. Measure its actual content height and keep a 6px gap to the trigger above
+or below; reposition when search/preview content changes. Do not reserve a fixed
+height that leaves short option menus detached from the field.
+While the page scrolls, move the menu by the trigger's exact position delta,
+preserving its opening side and height instead of pinning it to a viewport edge.
+Dismiss without stealing focus once the trigger leaves the viewport; scrolling
+inside results must not reposition the menu. Highlight the entire sign row on
+option hover or keyboard focus, including behind the separate Preview action.
+A restrained shadow is allowed here. Remove visible titles and close buttons: short menus show
+options and keyboard hints; sign menus add search and sign results. Preserve an
+accessible dialog name and the useful keyboard-hint footer.
+Short option menus use compact 8px padding/gaps and 44px option rows. Start at
+260px wide and expand for the measured labels/checkmarks and keyboard hints,
+clamped to viewport gutters. Keep choices and keyboard hints on single lines;
+on exceptionally narrow screens the hints may scroll horizontally. The exercise
+Format control reserves 112px so Text/Video and the chevron remain fully visible.
+Label clicks focus the picker trigger without opening it. Direct trigger clicks,
+Enter/Space and ArrowDown open it. Outside pointer clicks and keyboard focus
+changes close it without consuming the interaction or restoring focus to the old
+trigger; the newly clicked control receives focus normally. Escape, selection and
+trigger toggle return focus to the trigger. Do not trap focus in this picker.
+Retain the focused border/ring while the menu is open even when focus moves to
+its search/results. Clicking the trigger again closes the menu but leaves its
+focus highlight. Label clicks highlight/focus only; outside clicks transfer
+focus and remove the old highlight. Invalid open fields retain red feedback.
+Native and custom dropdown arrows in the course editor use the same 17px chevron
+and 14px right inset via `--dropdown-arrow-size` and `--dropdown-arrow-inset`.
+Arrow keys navigate results, Enter selects, and Tab reaches preview controls.
+Keep a labeled search, empty states, optional Text only action, disabled/read-only
+behavior and field-specific error descriptions. Picker triggers use the canonical
+input hover/focus/invalid/disabled rules and shared squircle tokens. Video fields
+offer published library signs; camera fields retain lesson/model restrictions.
+
+### Authoring previews and popup roles
+
+Selecting a sign never expands or loads its video automatically. Use the shared
+`SignPreview` toggle beside the picker, immediately before the choice trash action.
+It expands below the field, starts muted autoplay and looping with controls, and
+stops/unmounts on close, sign change or section collapse. `SignPreviewProvider`
+coordinates the editor and picker so only one sign preview is open at a time.
+Opening a picker or a question preview closes the previous sign preview. Keep
+manual playback available when the browser blocks autoplay.
+
+Keep `AppDialog` for compact confirmations and messages. Use the separate reusable
+`ContentPreviewModal` for roomier content previews, with a title, X close action,
+optional footer and responsive scrollable content. Both reuse `useModalDialog`
+for native focus containment, Escape, video teardown and restoring trigger focus.
+Content modals additionally dismiss when the backdrop is clicked.
+
+An Eye icon button for Preview question sits immediately before the question
+trash action in the header, available even when the question is collapsed. Do not
+add a second preview action at the bottom. Use the whole-card hover border and
+focus outline alongside the header's idle/focus/error surface. Keep disclosure and action buttons separate.
+Preview actions share the trash button's 44px squircle geometry with a subtle 1px
+muted semantic border, darker than the fill but softer than the icon:
+Preview `--action-preview-border` (#c4d3f2), Delete `--action-danger-border`
+(#edc8cf). Keep the original backgrounds: Preview #edf3ff (hover #dfe9ff),
+Delete #fff0f1 (hover #ffe0e4). Adjust border tokens independently of fills.
+Use border-box sizing so the border does not enlarge or shift the buttons. Preserve the existing
+keyboard focus outlines and disabled states. Preview and Delete retain their
+soft-fill treatment: blue for Eye/question and Play/video, red for delete, with
+darker semantic hover states and visible keyboard focus. Eye and Play must remain
+visually distinct icons.
+In the course content editor, use an 8px gap between paired action buttons and
+between a sign picker and its Preview action. Keep action buttons and picker
+triggers 44px tall. Media-field labels sit 8px above their control; remove the
+ordinary label margins inside these wrappers so spacing does not accumulate.
+Keep 16px vertical separation around standalone media fields.
+Use `--action-preview-bg` (#edf3ff), `--action-preview-hover-bg` (#dfe9ff),
+`--action-danger-bg` (#fff0f1), `--action-danger-hover-bg` (#ffe0e4),
+`--danger` (#a52b38), and `--danger-dark` (#87212d) for those actions. Reuse
+`--accent`/`--accent-dark` for preview icons instead of copying color literals.
+
+Question preview uses a compact 680px-wide modal, 16px body padding, 8px choice
+gaps and a two-column video choice grid (one column below 380px). Fit videos
+without cropping: question clips cap at 110px and choice clips at 130px, scaling
+with viewport height. Keep playback controls and autoplay/loop behavior. Ordinary
+questions should fit without scrolling; retain body overflow as an accessibility
+fallback for long content, small screens and browser zoom rather than clipping it.
+
+The question preview shows
+the current unsaved prompt, media and choices in a content modal. Answers and
+correct/incorrect feedback exist only in local preview state: no attempts, XP,
+hearts or progress writes. Camera questions show instructions and targets without
+requesting camera access. Read-only review can open previews while fields and
+mutation controls remain disabled. Closing or reopening resets preview feedback.
+Remove replaced automatic previews, duplicate preview state and obsolete styles;
+retain existing exercise/import compatibility code.
 
 ## Profile and Achievement Hall — 27 November 2026
 

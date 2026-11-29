@@ -69,3 +69,34 @@ Parse/reference errors return 400, unavailable recognition returns 503, and lock
 Parser and disposable-database tests cover all answer types, template compatibility, line errors, size/count limits, admin isolation, preview without writes, draft creation, ordered appends, locked/archived courses, missing signs, changed recognition capabilities, duplicate requests and rollback after an insert failure.
 
 From `server/`, run `npm run build` and `node scripts/check-course-import.mjs` with DATABASE_URL configured to exercise the actual PostgreSQL driver using transaction fixtures that always roll back. This verifies handler persistence and publication constraints, not browser interaction or live-camera accuracy.
+# Visual and word exercise additions
+
+The lesson editor groups `watch_choice` and `video_choice` under Multiple choice.
+Their text-import syntax below remains supported. After import, admins can choose
+Text or Video independently for each answer and optionally attach a question video.
+Mixed formats can be configured in the editor; no new text-import syntax is added.
+
+The importer also accepts the following question structures. Video targets and
+video-choice labels resolve to existing published sign-library records. Media
+references do not automatically add Lesson signs; only explicit lesson signs and
+camera targets do. The correct choice is marked with `*`.
+
+```text
+Question: fingerspelling | Fingerspell CAT
+Target: CAT
+
+Question: watch_choice | Which letter is shown?
+Target: A
+* Letter A
+- Letter B
+
+Question: video_choice | Choose the video for letter A
+* A
+- B
+```
+
+Word targets contain 1–20 letters without spaces, J or Z. All letters must be
+supported by the running model. Camera questions have no answer choices. Video
+questions have 2–6 choices and exactly one correct answer. Use exact library glosses
+for video choices, not arbitrary video URLs. Video exercises do not require the
+recognition service; camera exercises do.

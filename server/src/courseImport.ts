@@ -1,4 +1,4 @@
-export type ImportQuestion = {answer_type:'choice'|'boolean'|'recognition';prompt:string;options:{option_text:string;is_correct:boolean}[];target?:string;line:number};
+export type ImportQuestion = {answer_type:'choice'|'boolean'|'recognition'|'fingerspelling'|'watch_choice'|'video_choice';prompt:string;options:{option_text:string;is_correct:boolean;video_label?:string}[];target?:string;line:number};
 export type ImportLesson = {title:string;content:string;xp_reward:number;signs:string[];exercises:ImportQuestion[];line:number};
 export type ImportPlan = {title:string;description:string;lessons:ImportLesson[]};
 export class ImportError extends Error {constructor(message:string,readonly line:number){super(`Line ${line}: ${message}`)}}
@@ -15,8 +15,8 @@ export function parseCourseText(input:unknown,mode:'course'|'lessons'='course'):
  for(let i=0;i<lines.length;i++){
   const raw=lines[i]!,text=raw.trim(),line=i+1;if(!text || text.startsWith('#'))continue;
   if(text.startsWith('- ')||text.startsWith('* ')){
-   if(!question || question.answer_type!=='choice')fail('Choices belong under a choice question. Use * for its correct choice.',line);
-   question!.options.push({option_text:bounded(text.slice(2),500,'Choice',line),is_correct:text[0]==='*'});continue;
+   if(!question || !['choice','watch_choice','video_choice'].includes(question.answer_type))fail('Choices belong under a choice question. Use * for its correct choice.',line);
+   question!.options.push({option_text:bounded(text.slice(2),500,'Choice',line),is_correct:text[0]==='*',...(question!.answer_type==='video_choice'?{video_label:bounded(text.slice(2),100,'Video sign label',line)}:{})});continue;
   }
   const match=/^([A-Za-z]+):\s*(.*)$/.exec(text);if(!match)fail('Use a template field such as Lesson:, Content: or Question:.',line);
   const key=match![1]!.toLowerCase();let value=match![2]!.trim();
@@ -42,7 +42,7 @@ export function parseCourseText(input:unknown,mode:'course'|'lessons'='course'):
   if(key==='question'){
    if(lesson!.exercises.length>=10)fail('Each lesson supports up to 10 questions.',line);
    const delimiter=value.indexOf('|'),type=value.slice(0,delimiter).trim().toLowerCase();
-   if(delimiter<0||!['choice','boolean','recognition'].includes(type))fail('Use Question: choice | prompt, boolean | prompt, or recognition | prompt.',line);
+   if(delimiter<0||!['choice','boolean','recognition','fingerspelling','watch_choice','video_choice'].includes(type))fail('Use Question: choice, boolean, recognition, fingerspelling, watch_choice, or video_choice | prompt.',line);
    question={answer_type:type as ImportQuestion['answer_type'],prompt:bounded(value.slice(delimiter+1).trim(),1000,'Question',line),options:[],line};lesson!.exercises.push(question);qFields=new Set();continue;
   }
   if(key==='answer'||key==='target'){
@@ -51,7 +51,7 @@ export function parseCourseText(input:unknown,mode:'course'|'lessons'='course'):
     if(question!.answer_type!=='boolean'||!['true','false'].includes(value.toLowerCase()))fail('Boolean questions need Answer: true or Answer: false.',line);
     question!.options=[{option_text:'True',is_correct:value.toLowerCase()==='true'},{option_text:'False',is_correct:value.toLowerCase()==='false'}];
    }else{
-    if(question!.answer_type!=='recognition')fail('Target: belongs under a recognition question.',line);
+    if(!['recognition','fingerspelling','watch_choice'].includes(question!.answer_type))fail('Target: belongs under a recognition, fingerspelling, or watch_choice question.',line);
     question!.target=bounded(value,100,'Target sign label',line);
    }continue;
   }
@@ -66,8 +66,9 @@ export function parseCourseText(input:unknown,mode:'course'|'lessons'='course'):
  for(const l of plan.lessons){
   if(!l.content)fail(`Add Content: for “${l.title}”.`,l.line);
   for(const q of l.exercises){
-   if(q.answer_type==='recognition'&&!q.target)fail('Recognition questions need Target: with an existing sign label.',q.line);
-   if(q.answer_type!=='recognition'&&(q.options.length<2||q.options.length>6||q.options.filter(o=>o.is_correct).length!==1))fail('Questions need 2–6 choices and exactly one correct answer (*); boolean questions need Answer:.',q.line);
+   if(q.answer_type==='fingerspelling'){q.target=(q.target??'').toUpperCase();if(!q.target||!/^[A-IK-Y]{1,20}$/.test(q.target))fail('Fingerspelling targets use 1-20 letters excluding J and Z.',q.line);}
+   if(['recognition','fingerspelling','watch_choice'].includes(q.answer_type)&&!q.target)fail('Recognition questions need Target: with an existing sign label.',q.line);
+   if(!['recognition','fingerspelling'].includes(q.answer_type)&&(q.options.length<2||q.options.length>6||q.options.filter(o=>o.is_correct).length!==1))fail('Questions need 2–6 choices and exactly one correct answer (*); boolean questions need Answer:.',q.line);
   }
  }
  return plan;

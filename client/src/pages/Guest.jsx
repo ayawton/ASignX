@@ -1,3 +1,4 @@
+import { showErrorDialog } from '../data/errorDialog'
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth'
@@ -11,7 +12,7 @@ export default function Guest() {
   if (loading || user) return
   let active = true
   enterGuest().catch(failure => {
-   if (active) setError(failure.message)
+   if (active) { setError(failure.message); showErrorDialog({title:'Unable to start guest session',message:failure.message,onRetry:()=>{setError('');setAttempt(value=>value+1)}}) }
   })
   return () => { active = false }
  }, [loading, user, enterGuest, attempt])

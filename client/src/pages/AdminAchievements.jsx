@@ -1,3 +1,4 @@
+import { showErrorDialog } from '../data/errorDialog'
 import CustomSelect from '../components/CustomSelect'
 import { useEffect, useRef, useState } from 'react'
 import { Search, LayoutGrid, List, ArrowLeft, EyeOff, Plus, Layers } from 'lucide-react'
@@ -58,6 +59,7 @@ export default function AdminAchievements() {
   setFieldErrors(current => Object.fromEntries(Object.keys(current).filter(name => validation[name]).map(name => [name, validation[name]])))
  }
  function showErrors(errors) {
+  showErrorDialog({fields:errors})
   setFieldErrors(errors); const first = Object.keys(errors)[0]
   setEditorTab(['tier', 'badge_design'].includes(first) ? 'designer' : 'details')
   pendingFocus.current = first; setFocusVersion(value => value + 1)

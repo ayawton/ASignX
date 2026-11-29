@@ -28,6 +28,7 @@ export default function ExerciseEditor({ question:q, savedQuestion, index, signs
  const open=expanded??localOpen
  const summary=(q.prompt||'').trim().replace(/\s+/g,' ')
  const errorKey=name=>`exercises.${index}.${name}`
+ const hasErrors=Object.keys(errors).some(key=>key===`exercises.${index}`||key.startsWith(`exercises.${index}.`))
  const invalid=name=>({id:`exercise-${index}-${name}`,'aria-invalid':Boolean(errors[errorKey(name)]),'aria-describedby':errors[errorKey(name)]?`exercise-error-${index}-${name}`:undefined})
  const fieldError=name=>errors[errorKey(name)]&&<span className="field-error" id={`exercise-error-${index}-${name}`}>{errors[errorKey(name)]}</span>
  const type=['watch_choice','video_choice'].includes(q.answer_type)?'choice':q.answer_type||'choice',camera=['recognition','fingerspelling'].includes(type)
@@ -40,7 +41,7 @@ export default function ExerciseEditor({ question:q, savedQuestion, index, signs
   const defaults={sign_id:null,target_word:null,options:['recognition','fingerspelling'].includes(next)?[]:next==='boolean'?[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]:[{option_text:'',is_correct:true},{option_text:'',is_correct:false}]}
   onChange({answer_type:next,...structuredClone(typeDrafts.current[next]??defaults)})
  }
- return <section ref={card} className="exercise-editor-disclosure" tabIndex={-1} aria-labelledby={`${panelId}-toggle`} onClick={event=>{
+ return <section ref={card} data-deleting={confirmDelete||undefined} data-invalid={hasErrors||undefined} className="exercise-editor-disclosure" tabIndex={-1} aria-labelledby={`${panelId}-toggle`} onClick={event=>{
   if(event.defaultPrevented)return
   const control=event.target.closest('button,input,select,textarea,label,a,video,audio,summary,[contenteditable],[tabindex],[role="button"],[role="combobox"],[popover],dialog')
   if(control&&control!==event.currentTarget)return
@@ -51,7 +52,7 @@ export default function ExerciseEditor({ question:q, savedQuestion, index, signs
   <div className="exercise-question-header"><h4 className="exercise-question-heading"><button id={`${panelId}-toggle`} className="exercise-question-toggle" type="button" aria-expanded={open} aria-controls={panelId} title={summary||'New question'} onClick={()=>onExpandedChange?onExpandedChange(!open):setLocalOpen(!open)}>
    {open?<ChevronDown size={18} aria-hidden="true"/>:<ChevronRight size={18} aria-hidden="true"/>}
    <span className="exercise-question-copy"><span className="exercise-question-title"><span>Question {index+1}</span><span className="exercise-type-tag" title={types[type]||types.choice} aria-label={types[type]||types.choice}><TypeIcon size={14} aria-hidden="true"/><span aria-hidden="true">{types[type]||types.choice}</span></span></span><span className="exercise-question-summary">{summary?summary.slice(0,90)+(summary.length>90?'…':''):'New question'}</span></span>
-  </button></h4><SaveState status={status}/>{active&&<QuestionPreviewButton question={q} signs={signs}/>}{!disabled&&<button className="danger-icon-button" type="button" aria-label={`Delete question ${index+1}`} title="Delete question" onClick={()=>q.id?setConfirmDelete(true):onRemove()}><Trash2 size={18} aria-hidden="true"/></button>}</div>
+  </button></h4><SaveState status={hasErrors?'error':status}/>{active&&!hasErrors&&<QuestionPreviewButton question={q} signs={signs}/>}{!disabled&&<button className="danger-icon-button question-delete-button" type="button" aria-label={`Delete question ${index+1}`} title="Delete question" onClick={()=>q.id?setConfirmDelete(true):onRemove()}><Trash2 size={18} aria-hidden="true"/></button>}</div>
   <fieldset id={panelId} className="exercise-question-body" hidden={!open} aria-labelledby={`${panelId}-toggle`}>
   <label><span>Question text {required}</span><input {...invalid('prompt')} disabled={disabled} required maxLength={1000} value={q.prompt} onChange={e=>onChange({prompt:e.target.value})}/>{fieldError('prompt')}</label>
   <div className="exercise-answer-toolbar">

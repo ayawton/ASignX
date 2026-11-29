@@ -14,6 +14,14 @@ try{
  const props={question:saved,savedQuestion:structuredClone(saved),index:0,signs:[],onChange:value=>{change=value},onRemove:()=>removed++}
  function render(extra={}){h.i=0;h.r=0;return Editor({...props,...extra})}
  let tree=render();assert.equal(find(tree,n=>n.props?.status).props.status,'saved')
+ assert.equal(tree.props['data-invalid'],undefined)
+ tree=render({errors:{'exercises.0.options.1.option_text':'Enter this answer choice.'}})
+ assert.equal(tree.props['data-invalid'],true,'Any nested field error marks the entire question')
+ assert.equal(find(tree,n=>n.props?.status).props.status,'error','Errors override the normal save indicator')
+ assert.equal(find(tree,n=>n.props?.question&&n.props?.signs),undefined,'Invalid questions hide the preview action')
+ tree=render({errors:{'exercises.1.prompt':'Enter the question text.'}})
+ assert.equal(tree.props['data-invalid'],undefined,'Other questions do not mark this card invalid')
+ assert.equal(find(tree,n=>n.props?.status).props.status,'saved','Normal save status returns when this question is valid')
  let cardFocus=0
  const card={focus(options){assert.equal(options.preventScroll,true);cardFocus++}}
  assert.equal(tree.props.tabIndex,-1,'Card clicks do not add extra keyboard stops')

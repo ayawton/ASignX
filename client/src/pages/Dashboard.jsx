@@ -4,6 +4,7 @@ import Link from '../components/WorkspaceLink'
 import { ArrowUpRight, BookOpen, Camera, Gamepad2, Trophy, UserRound } from 'lucide-react'
 import { api, useAuth } from '../auth'
 import './Dashboard.css'
+import { showErrorDialog } from '../data/errorDialog'
 
 export default function Dashboard() {
  const { user } = useAuth()
@@ -14,7 +15,7 @@ export default function Dashboard() {
  const [message, setMessage] = useState('')
  useEffect(() => {
   let active = true
-  api('/me/dashboard').then(({resources,errors})=>{if(active){setResources(resources);setErrors(errors)}})
+  api('/me/dashboard').then(({resources,errors})=>{if(active){setResources(resources);setErrors(errors);if(Object.keys(errors).length)showErrorDialog({title:'Some dashboard information could not load',message:'Your saved records are safe. Try loading the dashboard information again.',onRetry:()=>setAttempt(value=>value+1)})}})
    .catch(error=>{if(active)setErrors(Object.fromEntries(['profile','progress','enrollments','courses'].map(key=>[key,error.message])))})
   return () => { active = false }
  }, [attempt, user?.id])

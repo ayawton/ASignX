@@ -7,6 +7,27 @@ direction on 27 November 2026.
 
 ## Foundations
 
+### Universal error dialog
+
+Use `ErrorDialog` through the single root `ErrorDialogHost` for form validation,
+API failures and authentication action failures. `showErrorDialog` supplies the
+message, optional field errors and an explicit safe retry callback. Keep existing
+inline errors and unsaved inputs; the dialog supplements them. Validation appears
+only after a submit attempt, never during typing, and Review errors closes the
+dialog then focuses the first invalid field. Open affected question/design
+sections before review. Error dialogs use an alert icon, 480px maximum width,
+white squircle surface, shared modal backdrop and right-aligned Close/recovery
+buttons. Red identifies the error; recovery actions remain blue.
+
+Use native modal focus containment and Escape dismissal. Restore prior focus on
+Close; Review errors moves focus after modal cleanup. Coalesce parallel failures
+into one dialog and clear it on navigation. Never automatically replay a failed
+write: an interrupted response may already have saved data. Only show Try again
+when an explicit callback safely recovers the action. Local ongoing camera/media
+feedback retains its inline retry controls to avoid repeated interrupting dialogs.
+This component is separate from confirmation dialogs and content previews, while
+reusing their modal foundation, typography, spacing and button styles.
+
 ### CSS ownership and loading
 
 `client/src/design-system.css` is the single owner of reusable visual rules:
@@ -45,21 +66,96 @@ slightly different colors for each screen.
 | Primary hover | `--accent-dark` | `#1647cb` |
 | Reward highlight | `--amber` | `#ffe66d` |
 
-Use Outfit for headings and DM Sans for body text, labels, and controls. Keep the
-existing logo assets. App titles are about 28–32px; body copy is 14–16px; metadata
-is 12–13px. Check actual contrast on the surface used.
+Use the canonical typography tokens in `client/src/design-system.css`. Outfit is
+the heading family; DM Sans is the body/control family. Keep existing logo assets.
+
+| Role | Token | Size | Weight / line height |
+| --- | --- | --- | --- |
+| Public hero headline | `--type-display` | Responsive 36-64px | 600 / 1.1 |
+| Page title (h1) | `--type-page` | Responsive 26-32px | 600 / 1.25 |
+| Section heading (h2) | `--type-section` | 24px | 600 / 1.25 |
+| Card heading (h3) | `--type-card` | 20px | 600 / 1.25 |
+| Subsection heading (h4) | `--type-subsection` | 18px | 600 / 1.25 |
+| Body copy | `--type-body` | 15px | 400 / 1.6 |
+| Labels, controls, question headers | `--type-control` | 14px | Labels/buttons 600, values 400 / 1.5 |
+| Help and validation text | `--type-help` | 13px | 400 / 1.5 |
+| Metadata, status labels, compact tags | `--type-meta` | 12px | 400-500 / 1.5 |
+
+Question numbers use 700 at the control size. Knowledge check/Lesson signs use
+the subsection role; counts use help text. Small question-preview titles use
+the card role. Tags and keyboard hints must not shrink below 12px. Primary text
+uses `--ink`, secondary text `--text`, tertiary information `--muted`; preserve
+semantic error/status colors. Check contrast on the actual surface.
+
+Canonical unlayered role rules override legacy page typography. New components
+must use these tokens instead of new arbitrary sizes/weights. Preserve intentional
+display typography on public heroes and custom course-cover, SVG badge artwork,
+game scores and other visualizations; they are not ordinary interface headings.
+Do not change spacing/layout or use heading elements solely to enlarge text.
 
 ### Question headers and dropdown indicators
 
+After question validation has shown errors, revalidate that question on edits.
+Any remaining error within a question gives its whole card a red border; focused
+invalid cards use the existing 2px outline in `--danger` instead of blue. Keep
+the red border when collapsed or hovered and preserve field-specific messages.
+Return to normal card styling only after all that question's errors are resolved.
+Correcting one choice must not clear errors on other choices or question fields.
+Keep still-invalid fields marked until corrected; recheck choice dependencies and
+indices after adding/removing choices. Preserve errors on other questions.
+
+Question headers use 4px padding on all sides so 44px action buttons have equal
+top, bottom and right insets. The disclosure trigger has a 44px minimum height
+and 8px vertical / 12px horizontal padding, retaining the 52px compact row and
+16px total left inset on desktop. Do not add separate trailing action padding.
+
+Question cards stay flat with no shadow in collapsed or expanded states. Use
+their border, neutral expanded header and focus outline for separation.
+
+Regular buttons and icon actions scale to 97% while pressed and return on release
+with a 100ms transition. Use CSS `scale` so layout and existing transforms remain
+unchanged. Exclude dropdown triggers/options and disclosure/navigation toggles
+with `aria-expanded`, disabled controls and `aria-disabled` actions. Enable this
+motion only when `prefers-reduced-motion: no-preference` matches. Shared CSS owns
+this feedback; do not add separate page-specific press animations.
+
+Focusing Delete question must not highlight the owning card. Suppress the card
+cue while its delete confirmation is open as well; preserve the delete button's
+own keyboard focus indicator. Other question controls retain the normal card cue.
+
 Highlight the entire question card with the accent border and a 2px outline
-(2px offset) while any descendant has focus, using `:focus-within`. Tint its
-header pale blue. Include fields, actions and open descendant dropdown menus;
+(2px offset) while any descendant has focus, using `:focus-within`. Collapsed
+question headers stay white when idle. Expanded headers default to light gray
+(`--surface-neutral`). Focusing within a question makes its header pale blue
+(`--cream`), whether expanded or collapsed. Errors override those states with a
+pale red header (`--action-danger-bg`), retaining the red card border and outline.
+The answer-type tag follows the card state with a darker tint: neutral #e5e7eb,
+focused `--action-preview-hover-bg` with blue text, invalid
+`--action-danger-hover-bg` with red text. Errors take priority over focus.
+While question errors remain, replace its save indicator with a red Has errors
+status and alert icon. Once valid, restore the actual Saved/Unsaved changes/Not
+saved yet status and its existing semantic colors; do not imply an automatic save.
+Invalid question headers also use red text for Question #, its disclosure chevron
+and summary. Hide the header's Preview question action while any question error
+remains; restore it once valid. Keep Delete available and field messages visible.
+Preserve Delete question's focus-cue suppression. Use no
+bottom divider and keep 12px spacing before form fields. Keep header text at full
+opacity with bold question numbers. Keep the body white and
+preserve the shared pale blue Preview and pale red Delete button fills.
+On hover-capable devices, strengthen the unfocused card border with
+`--field-border-hover`; focus retains the stronger accent outline. Keep header
+height compact and make the question number bold. Include fields, actions and open descendant dropdown menus;
 clear the highlight when focus leaves. Preserve individual field focus/error
 feedback and card dimensions; this is a focus cue, not an unsaved-state marker.
 Question cards have `tabIndex=-1` so clicking their empty space can focus the
 card without adding a redundant Tab stop. Do not intercept clicks on labels,
 fields, media, dropdown menus or action controls. Focus the card with
 `preventScroll` to keep the editor's scroll position stable.
+Keyboard Tab reaches the question disclosure first. Show its focus on the whole
+card instead of drawing a second outline around the left toggle. Keep the native
+button's Enter/Space expansion behavior and `aria-expanded`/`aria-controls`;
+subsequent Tab presses reach Preview/Delete and expanded form controls normally.
+Only suppress the toggle's inner outline; preserve other controls' focus cues.
 After removing a choice, or adding the sixth choice which disables Add choice,
 restore focus to the owning question card after the update. Confirmed saved-choice
 deletions restore focus after the confirmation closes; cancellation keeps its
@@ -640,10 +736,15 @@ Content modals additionally dismiss when the backdrop is clicked.
 
 An Eye icon button for Preview question sits immediately before the question
 trash action in the header, available even when the question is collapsed. Do not
-add a second preview action at the bottom. Hovering the disclosure toggle highlights
-the entire header row, including the area behind its actions; keyboard focus gets
-the same full-row treatment. Keep disclosure and action buttons separate.
-Preview actions share the trash button's 44px borderless squircle geometry and
+add a second preview action at the bottom. Use the whole-card hover border and
+focus outline alongside the header's idle/focus/error surface. Keep disclosure and action buttons separate.
+Preview actions share the trash button's 44px squircle geometry with a subtle 1px
+muted semantic border, darker than the fill but softer than the icon:
+Preview `--action-preview-border` (#c4d3f2), Delete `--action-danger-border`
+(#edc8cf). Keep the original backgrounds: Preview #edf3ff (hover #dfe9ff),
+Delete #fff0f1 (hover #ffe0e4). Adjust border tokens independently of fills.
+Use border-box sizing so the border does not enlarge or shift the buttons. Preserve the existing
+keyboard focus outlines and disabled states. Preview and Delete retain their
 soft-fill treatment: blue for Eye/question and Play/video, red for delete, with
 darker semantic hover states and visible keyboard focus. Eye and Play must remain
 visually distinct icons.

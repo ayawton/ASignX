@@ -1,3 +1,4 @@
+import { showErrorDialog } from '../data/errorDialog'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
@@ -29,7 +30,7 @@ export default function Login() {
    await loginAccount(supabase, { email, password })
    setPassword('')
    navigate(next, { replace: true })
-  } catch (error) {
+  } catch (error) { showErrorDialog({message:error.message})
    setError(error.message)
    setNeedsConfirmation(error.code === 'email_not_confirmed')
   } finally { submitted.current = false; setBusy(false) }

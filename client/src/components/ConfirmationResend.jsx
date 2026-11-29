@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { resendConfirmation } from '../confirmation'
 import { supabase } from '../auth'
+import { showErrorDialog } from '../data/errorDialog'
 
 export default function ConfirmationResend({ email, next }) {
  const [address, setAddress] = useState(email || '')
@@ -22,6 +23,7 @@ export default function ConfirmationResend({ email, next }) {
    setMessage('If this address is awaiting confirmation, a new link will arrive shortly. Check your spam folder too.')
    setRemaining(60)
   } catch (error) {
+   showErrorDialog({title:'Unable to send confirmation email',message:error.message})
    setError(error.message)
    if (error.status === 429 || error.code === 'over_email_send_rate_limit') setRemaining(60)
   } finally { setBusy(false) }

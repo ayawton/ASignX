@@ -1,3 +1,4 @@
+import { showErrorDialog } from '../data/errorDialog'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowDown, ArrowLeft, BookOpen, Plus, CheckCircle2, ChevronDown, ChevronRight, Import, Pencil } from 'lucide-react'
@@ -15,10 +16,22 @@ import { lessonDraft, lessonChanged, lessonErrors } from '../data/lessonEditor'
 import './Admin.css'
 
 const required = <span className="field-required" role="img" aria-label="Required">*</span>
-const blankQuestion = () => ({ answer_type: 'choice', prompt: '', options: [{ option_text: '', is_correct: true }, { option_text: '', is_correct: false }] })
+const blankQuestion = () => (
+    {
+        answer_type: 'choice',
+        prompt: '', options: [
+            { option_text: '', is_correct: true },
+            { option_text: '', is_correct: false }
+        ]
+    }
+)
 
 function LessonSignPreview({ sign, active }) {
-    return <SignPreview sign={sign} enabled={active}><span>{sign.gloss}</span></SignPreview>
+    return <SignPreview sign={sign} enabled={active}>
+        <span>
+            {sign.gloss}
+        </span>
+    </SignPreview>
 }
 
 export default function AdminCourse() {
@@ -53,6 +66,7 @@ function CourseEditor({ id }) {
         api('/admin/recognition-signs').then(value => { if (active) setRecognition(value) }).catch(() => { if (active) setRecognitionError('Recognition service unavailable. Start it before saving camera questions.') })
         return () => { active = false }
     }, [])
+
     useEffect(() => {
         let active = true
         Promise.all([api(`/admin/courses/${id}`), api('/admin/signs')]).then(([value, library]) => {
@@ -60,9 +74,11 @@ function CourseEditor({ id }) {
         }).catch(failure => { if (active) setError(failure.message) })
         return () => { active = false }
     }, [id, revision])
+
     useEffect(() => {
         if (saveError) errorPanel.current?.focus()
     }, [saveError])
+
     useEffect(() => {
         if (!dirty) return
         const unload = event => { event.preventDefault(); event.returnValue = '' }
@@ -97,20 +113,29 @@ function CourseEditor({ id }) {
         setFieldErrors(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== prefix && !key.startsWith(prefix + '.'))))
     }
     function field(name, value) {
-        const apply=()=>{setDraft(previous => ({ ...previous, [name]: value })); clearErrors(name)}
-        if(name==='sign_ids'&&baseline&&JSON.parse(baseline).sign_ids.some(id=>draft.sign_ids.includes(id)&&!value.includes(id))){pendingDialog.current=apply;setDialog('delete');return}
+        const apply = () => { setDraft(previous => ({ ...previous, [name]: value })); clearErrors(name) }
+        if (name === 'sign_ids' && baseline && JSON.parse(baseline).sign_ids.some(id => draft.sign_ids.includes(id) && !value.includes(id))) { pendingDialog.current = apply; setDialog('delete'); return }
         apply()
     }
     function question(index, change) {
-        setDraft(previous => ({ ...previous, exercises: previous.exercises.map((item, i) => i === index ? { ...item, ...change } : item) }))
-        if ('answer_type' in change) clearErrors(`exercises.${index}`)
-        else Object.keys(change).forEach(name => clearErrors(`exercises.${index}.${name}`))
+        const next = { ...draft, exercises: draft.exercises.map((item, i) => i === index ? { ...item, ...change } : item) }
+        setDraft(next)
+        setFieldErrors(previous => {
+            const prefix = `exercises.${index}.`
+            if (!Object.keys(previous).some(key => key.startsWith(prefix))) return previous
+            const validated = lessonErrors(next, recognition?.labels)
+            return {
+                ...Object.fromEntries(Object.entries(previous).filter(([key]) => !key.startsWith(prefix))),
+                ...Object.fromEntries(Object.entries(validated).filter(([key]) => key.startsWith(prefix))),
+            }
+        })
     }
     function removeQuestion(index) {
         field('exercises', draft.exercises.filter((_, i) => i !== index))
         setCollapsedQuestions(previous => previous.filter(value => value !== index).map(value => value > index ? value - 1 : value))
     }
     function showErrors(errors) {
+        showErrorDialog({fields:errors})
         setFieldErrors(errors)
         if (errors.sign_ids) setSignsOpen(true)
         setCollapsedQuestions(previous => previous.filter(index => !Object.keys(errors).some(key => key.startsWith(`exercises.${index}.`))))
@@ -145,16 +170,27 @@ function CourseEditor({ id }) {
     }
     const sortedLessons = [...(course?.lessons || [])].sort((a, b) => a.sort_order - b.sort_order)
     return <section className="admin-authoring studio-section studio-page editor-workspace course-content-editor">
-        {dialog && <AppDialog title={dialog === 'delete'?'Remove saved sign link?':dialog === 'discard' ? 'Discard unsaved changes?' : 'Finish editing this lesson'}
-            confirmLabel={dialog === 'delete'?'Remove link':dialog === 'discard' ? 'Discard changes' : 'Got it'} danger={dialog === 'discard'||dialog==='delete'}
-            onCancel={dialog === 'discard'||dialog==='delete' ? () => { pendingDialog.current = null; setDialog(null) } : undefined}
-            onConfirm={() => { const action = pendingDialog.current; pendingDialog.current = null; setDialog(null); action?.() }}>
-            <p>{dialog==='delete'?'This sign link is saved in the database. Removing it takes effect when you save the lesson; the library sign itself is preserved.':dialog === 'discard' ? 'Your unsaved lesson changes will be lost.' : 'Save or close the lesson editor before publishing this course.'}</p>
-        </AppDialog>}
+        {dialog &&
+            <AppDialog title={dialog === 'delete' ? 'Remove saved sign link?' : dialog === 'discard' ? 'Discard unsaved changes?' : 'Finish editing this lesson'}
+                confirmLabel={dialog === 'delete' ? 'Remove link' : dialog === 'discard' ? 'Discard changes' : 'Got it'} danger={dialog === 'discard' || dialog === 'delete'}
+                onCancel={dialog === 'discard' || dialog === 'delete' ? () => { pendingDialog.current = null; setDialog(null) } : undefined}
+                onConfirm={() => { const action = pendingDialog.current; pendingDialog.current = null; setDialog(null); action?.() }}>
+                <p>
+                    {dialog === 'delete'
+                        ? 'This sign link is saved in the database. Removing it takes effect when you save the lesson; the library sign itself is preserved.'
+                        : dialog === 'discard'
+                            ? 'Your unsaved lesson changes will be lost.'
+                            : 'Save or close the lesson editor before publishing this course.'
+                    }
+                </p>
+            </AppDialog>
+        }
+
         <Link className="text-link editor-back-link" to="/dashboard/admin/courses">
             <ArrowLeft size={16} aria-hidden="true" />
             Back to courses
         </Link>
+
         {error ?
             <div role="alert">
                 <h1>
@@ -317,9 +353,9 @@ function CourseEditor({ id }) {
                                     </h2>
                                     {dirty ?
                                         <span className="course-unsaved">
-                                            <SaveState status={draft.lesson_id ? 'dirty' : 'new'}/>
+                                            <SaveState status={draft.lesson_id ? 'dirty' : 'new'} />
                                         </span>
-                                    : <SaveState status={draft.lesson_id ? 'saved' : 'new'}/>}
+                                        : <SaveState status={draft.lesson_id ? 'saved' : 'new'} />}
                                 </div>
 
                                 {readOnly &&
@@ -496,7 +532,7 @@ function CourseEditor({ id }) {
                                                 draft.exercises.map(
                                                     (item, index) =>
                                                         <ExerciseEditor key={item.id || index} question={item} index={index}
-                                                            savedQuestion={item.id ? JSON.parse(baseline).exercises.find(question=>question.id===item.id) : undefined}
+                                                            savedQuestion={item.id ? JSON.parse(baseline).exercises.find(question => question.id === item.id) : undefined}
                                                             signs={signs}
                                                             lessonSignIds={draft.sign_ids}
                                                             supported={recognition?.labels}

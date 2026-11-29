@@ -1,3 +1,4 @@
+import { showErrorDialog } from '../data/errorDialog'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../auth'
@@ -64,6 +65,7 @@ function CourseForm({ id }) {
         setFieldErrors(previous => ({ ...previous, [name]: undefined }))
     }
     function showFieldErrors(errors) {
+        showErrorDialog({fields:errors})
         setFieldErrors(errors)
         if (Object.keys(errors).some(name => name.startsWith('cover_'))) setGraphicOpen(true)
         requestAnimationFrame(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus())

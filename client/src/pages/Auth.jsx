@@ -1,3 +1,4 @@
+import { showErrorDialog } from '../data/errorDialog'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
@@ -38,7 +39,7 @@ function Auth({ register = false }) {
     if (error) throw error
     navigate('/profile', { replace: true })
    }
-  } catch (error) { setMessage(error.message) } finally { setBusy(false) }
+  } catch (error) { showErrorDialog({message:error.message}); setMessage(error.message) } finally { setBusy(false) }
  }
  return <section className="container studio-auth">
   <div className="studio-auth-form"><span className="text-label">Your ASignX journey</span><h1>{register ? 'Start something good.' : 'A fresh start.'}</h1><p>{register ? 'Create your account to keep your learning journey in one place. All four fields are required.' : 'Choose a new password to get back to your learning journey.'}</p>

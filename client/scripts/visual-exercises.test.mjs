@@ -63,7 +63,9 @@ try {
  const {default:Select}=await vite.ssrLoadModule('/src/components/CustomSelect.jsx')
  const select=renderToStaticMarkup(h(Select,{value:'b',disabled:true,'aria-label':'Test choices'},h('option',{value:'a'},'First'),h('option',{value:'b'},'Second')))
  assert.ok(select.includes('Second')&&select.includes('disabled=""')&&select.includes('aria-label="Test choices"')&&!select.includes('<select'),'Short dropdowns use the same accessible custom trigger')
- const shortPanel=renderToStaticMarkup(h(SignPickerPanel,{id:'short',signs:[{id:'a',gloss:'First'},{id:'b',gloss:'Second'}],value:'b',searchable:false,previews:false,anchor:{current:null},onClose(){},onSelect(){}}))
+ const shortPanel=renderToStaticMarkup(h(SignPickerPanel,{id:'short',signs:[{id:'a',gloss:'First',isCurrent:true},{id:'b',gloss:'Second'}],value:'b',searchable:false,previews:false,anchor:{current:null},onClose(){},onSelect(){}}))
+ assert.ok(shortPanel.includes('First</span><span class="dropdown-current-tag">Current</span>'),'Saved type is marked independently of the selected draft type')
  assert.ok(shortPanel.includes('First')&&shortPanel.includes('Second')&&!shortPanel.includes('Search signs')&&!shortPanel.includes('Preview sign'),'Short option menus omit search and video actions')
+ assert.ok(!shortPanel.includes('<h3')&&!shortPanel.includes('Close sign picker')&&shortPanel.includes('Enter Select'),'Dropdowns omit title/close chrome but retain keyboard hints')
  console.log('PASS visual answer labels, video error state, word camera initial state and new exercise editor choices')
 } finally {await vite.close()}

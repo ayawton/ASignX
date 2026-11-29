@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, Search, X } from 'lucide-react'
+import { Check, ChevronDown, Search } from 'lucide-react'
 import SignPreview from './SignPreview'
 import { filterSigns } from '../data/signPicker'
 import { useSignPreview } from './signPreviewContext'
+import { dropdownPosition } from '../data/dropdownPosition'
 
 export default function SignPicker({ signs, value, onChange, placeholder = 'Choose a sign', allowClear = false, disabled = false, required = false, searchable = true, previews = true, ...attributes }) {
     const [open, setOpen] = useState(false)
@@ -45,20 +46,45 @@ export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose,
     useEffect(() => {
         const element = dialog.current
         const trigger = anchor.current
+        let lastAnchor, placed
         function position() {
             const rect = trigger.getBoundingClientRect()
-            const width = Math.min(Math.max(rect.width, searchable ? 360 : 180), window.innerWidth - 32)
-            const height = Math.min(520, window.innerHeight - 32)
-            const below = window.innerHeight - rect.bottom - 16
-            const top = below >= Math.min(360, height) ? rect.bottom + 6 : Math.max(16, rect.top - height - 6)
-            element.style.setProperty('--picker-left', `${Math.max(16, Math.min(rect.left, window.innerWidth - width - 16))}px`)
-            element.style.setProperty('--picker-top', `${top}px`)
+            let width = Math.min(Math.max(rect.width, searchable ? 360 : 260), window.innerWidth - 32)
             element.style.setProperty('--picker-width', `${width}px`)
-            element.style.setProperty('--picker-height', `${Math.min(height, window.innerHeight - top - 16)}px`)
+            if (!searchable) {
+                const contentWidth = Math.max(0, ...[...results.current.querySelectorAll('[data-sign-choice]')].map(option => option.scrollWidth), element.querySelector('.sign-picker-keyboard')?.scrollWidth || 0)
+                width = Math.min(Math.max(width, contentWidth + 18), window.innerWidth - 32)
+                element.style.setProperty('--picker-width', `${width}px`)
+            }
+            const measured = element.getBoundingClientRect()
+            const height = Math.min(520, measured.height + Math.max(0, results.current.scrollHeight - results.current.clientHeight))
+            const placement = dropdownPosition(rect, { width, height }, { width: window.innerWidth, height: window.innerHeight })
+            lastAnchor = rect
+            placed = placement
+            element.style.setProperty('--picker-left', `${placement.left}px`)
+            element.style.setProperty('--picker-top', `${placement.top}px`)
+            element.style.setProperty('--picker-height', `${placement.maxHeight}px`)
         }
-        position()
+        function followScroll(event) {
+            if (element.contains(event.target?.nodeType ? event.target : null)) return
+            const rect = trigger.getBoundingClientRect()
+            if (rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) {
+                restoreFocus.current = false
+                closeCallback.current()
+                return
+            }
+            // Preserve the opening side/height while scrolling; viewport clamping
+            // here would pin the popup to an edge rather than to its field.
+            placed = { ...placed, left: placed.left + rect.left - lastAnchor.left, top: placed.top + rect.top - lastAnchor.top }
+            lastAnchor = rect
+            element.style.setProperty('--picker-left', `${placed.left}px`)
+            element.style.setProperty('--picker-top', `${placed.top}px`)
+        }
         if (element.showPopover) element.showPopover()
         else element.style.display = 'flex'
+        position()
+        const observer = new ResizeObserver(position)
+        observer.observe(element)
         if (searchable) searchInput.current.focus()
         else (results.current.querySelector('[aria-pressed=true]:not(:disabled)')||results.current.querySelector('[data-sign-choice]:not(:disabled)'))?.focus()
         function outside(event) {
@@ -67,11 +93,12 @@ export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose,
             closeCallback.current()
         }
         window.addEventListener('resize', position)
-        window.addEventListener('scroll', position, true)
+        window.addEventListener('scroll', followScroll, true)
         document.addEventListener('pointerdown', outside, true)
         document.addEventListener('focusin', outside)
         return () => {
-            window.removeEventListener('resize', position); window.removeEventListener('scroll', position, true)
+            observer.disconnect()
+            window.removeEventListener('resize', position); window.removeEventListener('scroll', followScroll, true)
             document.removeEventListener('pointerdown', outside, true); document.removeEventListener('focusin', outside)
             if (element.hidePopover && element.matches(':popover-open')) element.hidePopover()
             if (restoreFocus.current && trigger.isConnected) trigger.focus()
@@ -93,8 +120,7 @@ export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose,
         else if (current >= 0 && event.key === 'End') next = buttons.length - 1
         if (next !== undefined && buttons[next]) { event.preventDefault(); buttons[next].focus() }
     }
-    return <div ref={dialog} id={id} popover="manual" role="dialog" className="sign-picker-panel" aria-labelledby={`${id}-title`} onKeyDown={navigate}>
-        <div className="sign-picker-heading"><h3 id={`${id}-title`}>{searchable ? 'Choose a sign' : 'Choose an option'}</h3><button type="button" className="sign-picker-close" aria-label="Close sign picker" onClick={() => dismiss()}><X size={18} aria-hidden="true" /></button></div>
+    return <div ref={dialog} id={id} popover="manual" role="dialog" className={`sign-picker-panel${searchable ? '' : ' is-compact'}`} aria-label={searchable ? 'Choose a sign' : 'Choose an option'} onKeyDown={navigate}>
         {searchable && <div className="sign-picker-search"><Search size={18} aria-hidden="true" /><input ref={searchInput} aria-label="Search signs by name or meaning" placeholder="Search signs by name or meaning…" value={search} onChange={event => setSearch(event.target.value)} /></div>}
         {searchable && <p className="sign-picker-count" role="status">{filtered.length} {filtered.length === 1 ? 'sign' : 'signs'} available</p>}
         <div ref={results} className="sign-picker-results">
@@ -105,7 +131,7 @@ export function SignPickerPanel({ id, signs, value, allowClear, anchor, onClose,
                     <span className="sign-picker-check">{value === sign.id && <Check size={17} aria-hidden="true" />}</span>
                     <span><strong>{sign.gloss}</strong><small>{[sign.meaning, sign.category].filter(Boolean).join(' · ')}</small></span>
                 </button>
-            </SignPreview>}{!previews && <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={value===sign.id} disabled={sign.disabled} onClick={()=>onSelect(sign.id)}><span>{sign.gloss}</span>{value===sign.id&&<Check size={17} aria-hidden="true"/>}</button>}</div>)}
+            </SignPreview>}{!previews && <button className="sign-picker-option" type="button" data-sign-choice aria-pressed={value===sign.id} disabled={sign.disabled} onClick={()=>onSelect(sign.id)}><span>{sign.gloss}</span>{sign.isCurrent&&<span className="dropdown-current-tag">Current</span>}{value===sign.id&&<Check size={17} aria-hidden="true"/>}</button>}</div>)}
         </div>
         <div className="sign-picker-keyboard">↑ ↓ Navigate <span>Enter Select</span><span>Esc Close</span></div>
     </div>

@@ -63,12 +63,16 @@ migrations normally. It refuses incompatible schemas or ambiguous history.
 
 ### Attempt order and save feedback
 
-Lessons default to randomized exercises for each new attempt, with a Fixed order
-override for instructional sequences. The server persists the selected permutation
-in existing run-question positions. Refresh, resume and submission retries retain
-that order; existing active attempts are not rewritten by the migration. Grading,
-recognition targets and XP remain tied to exercise IDs. Course copies preserve
-the order setting; text imports start with the random default.
+Lesson exercises follow their authoring order. Multiple-choice answers (text,
+video and mixed choices) are randomized by default. The server derives stable
+option IDs from the attempt ID and each choice ID, so refresh, resume and
+submission retries preserve their displayed order. True/false keeps True then
+False. Grading uses choice IDs and stored correctness; XP remains tied to exercise
+IDs. Existing active attempts keep their stored exercise positions.
+
+The editor retains alternate answer-type inputs in memory while editing a
+question. Switching back restores them; only the active type is saved. Closing
+or discarding the editor removes these temporary alternatives.
 
 Question and answer videos autoplay muted and loop, with playback controls. A
 shared playback group permits side-by-side answer videos; other groups pause.
@@ -80,8 +84,10 @@ their confirmed baseline and IDs. Saved-item removals confirm before changing th
 draft and are applied only on Save lesson. Guest learner feedback explicitly says
 Saved for this session. These UI indicators introduce no persistence columns.
 
-Apply `20261129090737_lesson_exercise_order` with `npm run db:migrate` before running
-the updated authoring backend. Rebuild the guest template/backend as part of deployment.
+Apply pending migrations, including `20261129123920_choice_order_correction`,
+with `npm run db:migrate`. The correction removes the unused exercise-order
+setting; the earlier migration remains in history. Choice permutations need no
+new database columns. Rebuild the guest template/backend as part of deployment.
 
 Lesson camera frames use the existing private recognition service. The browser
 cannot provide its own recognized text, confidence, correctness or XP. Only service

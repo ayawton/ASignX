@@ -1,6 +1,6 @@
 export function lessonDraft(course, lesson) {
-    if (!lesson) return { title: '', content: '', sort_order: Math.max(0, ...course.lessons.map(item => item.sort_order)) + 1, xp_reward: 10, exercise_order: 'random', exercises: [], sign_ids: [] }
-    return { ...lesson, exercise_order: lesson.exercise_order || 'random', content: lesson.content || '', lesson_id: lesson.id, sign_ids: [...(lesson.sign_ids || [])], exercises: lesson.exercises.map(question => ({ ...question, answer_type: ['watch_choice', 'video_choice'].includes(question.answer_type) ? 'choice' : question.answer_type, options: question.options.map(option => ({ ...option })) })) }
+    if (!lesson) return { title: '', content: '', sort_order: Math.max(0, ...course.lessons.map(item => item.sort_order)) + 1, xp_reward: 10, exercises: [], sign_ids: [] }
+    return { ...lesson, content: lesson.content || '', lesson_id: lesson.id, sign_ids: [...(lesson.sign_ids || [])], exercises: lesson.exercises.map(question => ({ ...question, answer_type: ['watch_choice', 'video_choice'].includes(question.answer_type) ? 'choice' : question.answer_type, options: question.options.map(option => ({ ...option })) })) }
 }
 
 export const lessonChanged = (draft, baseline) => Boolean(draft && JSON.stringify(draft) !== baseline)

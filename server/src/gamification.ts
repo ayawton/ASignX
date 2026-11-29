@@ -2,7 +2,6 @@ import { Router } from 'express';
 import type { TransactionSql } from 'postgres';
 import { connection } from './db/index.js';
 import { learnerConnection } from './db/learnerConnection.js';
-import { shuffled } from './exerciseOrder.js';
 const sql = learnerConnection(connection);
 type Tx=TransactionSql<{}>;
 const HEART_REGEN_SECONDS=30*60;
@@ -35,7 +34,8 @@ export async function runView(tx:Tx,id:string,user:string):Promise<(Record<strin
  const [run]=await tx`select r.*,(select coalesce(sum(a.amount),0)::int from xp_awards a where a.run_id=r.id) as xp_earned,
  (select coalesce(jsonb_agg(jsonb_build_object('exercise_id',q.exercise_id,'xp_value',q.xp_value,'sort_order',q.sort_order,'answered',q.attempt_id is not null,
  'correct',a.is_correct,'selected_option_id',case when x.answer_type in ('recognition','fingerspelling') then null else a.selected_option_id end,
- 'response_text',a.response_text,'recognition_confidence',a.recognition_confidence::text) order by q.sort_order),'[]'::jsonb)
+ 'response_text',a.response_text,'recognition_confidence',a.recognition_confidence::text,
+ 'option_ids',(select coalesce(jsonb_agg(o.id order by case when x.answer_type in ('choice','watch_choice','video_choice') then md5(q.run_id::text || o.id::text) end,o.sort_order,o.id),'[]'::jsonb) from exercise_options o where o.exercise_id=x.id)) order by q.sort_order),'[]'::jsonb)
  from lesson_run_questions q join exercises x on x.id=q.exercise_id left join exercise_attempts a on a.id=q.attempt_id where q.run_id=r.id) as questions
  from lesson_runs r join enrollments e on e.id=r.enrollment_id where r.id=${id} and e.user_id=${user}`;
  return run?run as Record<string,any>&{questions:Record<string,any>[]}:null;
@@ -112,8 +112,7 @@ export async function lessonAction(user:string,lesson:string,action:string,body:
   if(progress?.perfected_at)for(const q of allocated)await tx`insert into xp_awards(enrollment_id,lesson_id,exercise_id,source,amount) values(${access.enrollment_id},${lesson},${q.id},'claim',0) on conflict do nothing`;
   const [run]=await tx`insert into lesson_runs(id,enrollment_id,lesson_id,replay) values(${body.start_id},${access.enrollment_id},${lesson},${Boolean(progress?.perfected_at)}) returning *`;
   if(!run)throw new Error('Lesson attempt could not start');
-  const ordered=access.exercise_order==='fixed'?allocated:shuffled(allocated);
-  for(const [index,q] of ordered.entries())await tx`insert into lesson_run_questions(run_id,exercise_id,xp_value,sort_order) values(${run.id},${q.id},${q.value},${index+1})`;
+  for(const [index,q] of allocated.entries())await tx`insert into lesson_run_questions(run_id,exercise_id,xp_value,sort_order) values(${run.id},${q.id},${q.value},${index+1})`;
   if(!questions.length)await finishRun(tx,run,user);
   return {status:200,body:{run:await runView(tx,run.id,user),hearts}};
  });
@@ -133,7 +132,7 @@ async function practiceView(tx:Tx,round:Record<string,any>){
    select 1 from practice_submissions s where s.round_id=q.round_id and s.question_index=q.question_index and s.is_correct
  ) order by q.question_index limit 1`;
  if(question&&!question.eligible)return {id:round.id,correct_count:score?.correct_count??0,completed_at:round.completed_at,heart_restored:round.heart_restored,question:null};
- const options=question?await tx`select o.id,(o.sign_id is not null) as is_video,case when o.sign_id is not null or ${question.answer_type}='video_choice' then 'Video ' || o.sort_order else o.option_text end as option_text,s.demo_path as video_path from exercise_options o left join signs s on s.id=o.sign_id and s.is_published where exercise_id=${question.id} order by o.sort_order`:[];
+ const options=question?await tx`select o.id,(o.sign_id is not null) as is_video,case when o.sign_id is not null or ${question.answer_type}='video_choice' then 'Video ' || o.sort_order else o.option_text end as option_text,s.demo_path as video_path from exercise_options o left join signs s on s.id=o.sign_id and s.is_published where exercise_id=${question.id} order by case when ${question.answer_type} in ('choice','watch_choice','video_choice') then md5(${round.id}::text || ${question.question_index}::text || o.id::text) end,o.sort_order,o.id`:[];
  return {id:round.id,correct_count:score?.correct_count??0,completed_at:round.completed_at,heart_restored:round.heart_restored,question:question?{id:question.id,prompt:question.prompt,answer_type:question.answer_type,has_video:question.has_video,video_path:question.video_path,question_index:question.question_index,options}:null};
 }
 gamification.post('/practice/start',async(_req,res)=>{

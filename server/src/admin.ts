@@ -107,11 +107,11 @@ admin.post('/courses/:id/lessons', async (req, res) => {
     if (!lesson || lesson.is_published) return null;
     const [used] = await tx`select exists(select 1 from lesson_progress where lesson_id=${lesson.id} and completed_at is not null) or exists(select 1 from exercise_attempts a join exercises x on x.id=a.exercise_id where x.lesson_id=${lesson.id}) as used`;
     if (!used || used.used) return null;
-    await tx`update lessons set title=${values.title},content=${values.content},sort_order=${values.sort_order},xp_reward=${values.xp_reward},exercise_order=${values.exercise_order} where id=${lesson.id}`;
+    await tx`update lessons set title=${values.title},content=${values.content},sort_order=${values.sort_order},xp_reward=${values.xp_reward} where id=${lesson.id}`;
     await tx`delete from exercise_options where exercise_id in (select id from exercises where lesson_id=${lesson.id})`;
     await tx`delete from exercises where lesson_id=${lesson.id}`;
    } else {
-    [lesson] = await tx`insert into lessons(course_id,title,content,sort_order,xp_reward,exercise_order) values(${course.id},${values.title},${values.content},${values.sort_order},${values.xp_reward},${values.exercise_order}) returning id`;
+    [lesson] = await tx`insert into lessons(course_id,title,content,sort_order,xp_reward) values(${course.id},${values.title},${values.content},${values.sort_order},${values.xp_reward}) returning id`;
    }
    if (!lesson) throw new Error('Lesson could not be created');
    if (signIds!==undefined) {
@@ -165,7 +165,7 @@ admin.post('/courses/:id/copy',async(req,res)=>{
   if(!copy)throw new Error('Draft copy failed');
   const lessons=await tx`select * from lessons where course_id=${original.id} order by sort_order for update`;
   for(const lesson of lessons){
-   const [created]=await tx`insert into lessons(course_id,title,content,sort_order,xp_reward,exercise_order,is_published) values(${copy.id},${lesson.title},${lesson.content},${lesson.sort_order},${lesson.xp_reward},${lesson.exercise_order},false) returning id`;
+   const [created]=await tx`insert into lessons(course_id,title,content,sort_order,xp_reward,is_published) values(${copy.id},${lesson.title},${lesson.content},${lesson.sort_order},${lesson.xp_reward},false) returning id`;
    if(!created)throw new Error('Lesson copy failed');
    await tx`insert into lesson_signs(lesson_id,sign_id,sort_order) select ${created.id},sign_id,sort_order from lesson_signs where lesson_id=${lesson.id}`;
    const questions=await tx`select * from exercises where lesson_id=${lesson.id} order by sort_order`;

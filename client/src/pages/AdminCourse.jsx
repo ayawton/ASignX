@@ -390,7 +390,6 @@ function CourseEditor({ id }) {
                                     <small>
                                         Plain text, up to 6,000 characters. Material can be added later, but is required before publishing.
                                     </small>
-                                    <label><span>Exercise order</span><CustomSelect disabled={readOnly} value={draft.exercise_order} onChange={event=>field('exercise_order',event.target.value)}><option value="random">Randomized per attempt</option><option value="fixed">Fixed lesson order</option></CustomSelect></label>
 
                                     <section className="course-editor-disclosure">
                                         <h3>

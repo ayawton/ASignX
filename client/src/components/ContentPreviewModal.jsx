@@ -2,10 +2,10 @@ import { useId } from 'react'
 import { X } from 'lucide-react'
 import useModalDialog from './useModalDialog'
 
-export default function ContentPreviewModal({ title, children, footer, onClose }) {
+export default function ContentPreviewModal({ title, children, footer, onClose, className = '' }) {
     const ref = useModalDialog()
     const titleId = useId()
-    return <dialog ref={ref} className="content-preview-modal" aria-labelledby={titleId}
+    return <dialog ref={ref} className={`content-preview-modal ${className}`.trim()} aria-labelledby={titleId}
         onKeyDown={event => { if (event.key === 'Enter' && event.target.matches('input')) event.preventDefault() }}
         onCancel={event => { event.preventDefault(); onClose() }}
         onClick={event => {

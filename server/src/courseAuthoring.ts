@@ -5,8 +5,6 @@ export const cameraTypes=['recognition','fingerspelling'];
 export type Question = { answer_type?: string; sign_id?: string|null; target_word?:string|null; prompt: string; options: { option_text: string; is_correct: boolean; sign_id?:string|null }[] };
 export function lessonValues(body: Record<string, unknown>) {
  const { title, content, sort_order, xp_reward, exercises } = body;
- const exercise_order=body.exercise_order??'random';
- if(typeof exercise_order!=='string'||!['random','fixed'].includes(exercise_order))return null;
  if (typeof title!=='string' || !title.trim() || title.trim().length>150 || typeof content!=='string' || content.length>6000 || !Number.isInteger(sort_order) || Number(sort_order)<1 || Number(sort_order)>2147483647 || !Number.isInteger(xp_reward) || Number(xp_reward)<0 || Number(xp_reward)>2147483647 || !Array.isArray(exercises) || exercises.length>10) return null;
  for (const q of exercises) {
   if(!q || !['choice','boolean','recognition','fingerspelling','watch_choice','video_choice'].includes(q.answer_type ?? 'choice')) return null;
@@ -23,7 +21,7 @@ export function lessonValues(body: Record<string, unknown>) {
   if(q.answer_type==='boolean' && (!Array.isArray(q.options) || q.options.length!==2 || q.options[0]?.option_text!=='True' || q.options[1]?.option_text!=='False')) return null;
   if (!q || typeof q.prompt!=='string' || !q.prompt.trim() || q.prompt.length>1000 || !Array.isArray(q.options) || (cameraTypes.includes(q.answer_type) ? q.options.length!==0 : q.options.length<2 || q.options.length>6) || q.options.some((o: Question['options'][number]) => !o || typeof o.option_text!=='string' || !o.option_text.trim() || o.option_text.length>500 || typeof o.is_correct!=='boolean') || (!cameraTypes.includes(q.answer_type) && q.options.filter((o: Question['options'][number]) => o.is_correct).length!==1)) return null;
  }
- return { title: title.trim(), content, sort_order: Number(sort_order), xp_reward: Number(xp_reward), exercise_order:String(exercise_order), exercises: exercises as Question[] };
+ return { title: title.trim(), content, sort_order: Number(sort_order), xp_reward: Number(xp_reward), exercises: exercises as Question[] };
 }
 
 export async function writeLessonContent(tx:TransactionSql<{}>,lesson:string,questions:Question[],signIds:string[]){

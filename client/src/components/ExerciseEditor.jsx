@@ -1,5 +1,5 @@
 import CustomSelect from './CustomSelect'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Trash2, Plus } from 'lucide-react'
 import AppDialog from './AppDialog'
 import SignPreview from './SignPreview'
@@ -13,7 +13,7 @@ export default function ExerciseEditor({ question:q, savedQuestion, index, signs
  const [localOpen,setLocalOpen]=useState(true)
  const [confirmDelete,setConfirmDelete]=useState(false)
  const [choiceToDelete,setChoiceToDelete]=useState(null)
- const [pendingType,setPendingType]=useState(null)
+ const typeDrafts=useRef({})
  const status=!q.id?'new':savedQuestion&&JSON.stringify(q)!==JSON.stringify(savedQuestion)?'dirty':'saved'
  const removeChoice=choice=>onChange({options:q.options.filter((_,i)=>i!==choice)})
  const panelId=useId()
@@ -26,10 +26,13 @@ export default function ExerciseEditor({ question:q, savedQuestion, index, signs
  const videos=signs.filter(sign=>sign.is_published)
  const option=(choice,change)=>onChange({options:q.options.map((o,i)=>i===choice?{...o,...change}:o)})
  const media=signs.find(s=>s.id===q.sign_id)
- function applyType(next){onChange({answer_type:next,sign_id:null,target_word:null,options:['recognition','fingerspelling'].includes(next)?[]:next==='boolean'?[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]:[{option_text:'',is_correct:true},{option_text:'',is_correct:false}]})}
+ function applyType(next){
+  typeDrafts.current[type]=structuredClone({sign_id:q.sign_id??null,target_word:q.target_word??null,options:q.options})
+  const defaults={sign_id:null,target_word:null,options:['recognition','fingerspelling'].includes(next)?[]:next==='boolean'?[{option_text:'True',is_correct:true},{option_text:'False',is_correct:false}]:[{option_text:'',is_correct:true},{option_text:'',is_correct:false}]}
+  onChange({answer_type:next,...structuredClone(typeDrafts.current[next]??defaults)})
+ }
  return <section className="exercise-editor-disclosure">
   {choiceToDelete!==null&&<AppDialog title="Delete saved choice?" confirmLabel="Remove choice" danger onCancel={()=>setChoiceToDelete(null)} onConfirm={()=>{removeChoice(choiceToDelete);setChoiceToDelete(null)}}><p>This choice is saved in the database. Its removal is applied only when you save the lesson.</p></AppDialog>}
-  {pendingType&&<AppDialog title="Change saved answer type?" confirmLabel="Change type" danger onCancel={()=>setPendingType(null)} onConfirm={()=>{applyType(pendingType);setPendingType(null)}}><p>The saved answer settings and choices will be replaced when you save the lesson.</p></AppDialog>}
   {confirmDelete&&<AppDialog title="Delete question?" confirmLabel="Delete question" danger onCancel={()=>setConfirmDelete(false)} onConfirm={()=>{setConfirmDelete(false);onRemove()}}><p>This question is saved in the database. Its removal is applied only when you save the lesson.</p></AppDialog>}
   <div className="exercise-question-header"><h4 className="exercise-question-heading"><button id={`${panelId}-toggle`} className="exercise-question-toggle" type="button" aria-expanded={open} aria-controls={panelId} title={summary||'New question'} onClick={()=>onExpandedChange?onExpandedChange(!open):setLocalOpen(!open)}>
    {open?<ChevronDown size={18} aria-hidden="true"/>:<ChevronRight size={18} aria-hidden="true"/>}
@@ -38,7 +41,7 @@ export default function ExerciseEditor({ question:q, savedQuestion, index, signs
   <fieldset id={panelId} className="exercise-question-body" hidden={!open} aria-labelledby={`${panelId}-toggle`}>
   <label><span>Question text {required}</span><input {...invalid('prompt')} disabled={disabled} required maxLength={1000} value={q.prompt} onChange={e=>onChange({prompt:e.target.value})}/>{fieldError('prompt')}</label>
   <div className="exercise-answer-toolbar">
-  <label><span>Answer type {required}</span><CustomSelect disabled={disabled} value={type} onChange={event=>{const next=event.target.value;if(next!==type){if(q.id)setPendingType(next);else applyType(next)}}}>{Object.entries(types).map(([key,label])=><option key={key} value={key}>{label}</option>)}</CustomSelect></label>
+  <label><span>Answer type {required}</span><CustomSelect disabled={disabled} currentValue={savedQuestion ? (['watch_choice','video_choice'].includes(savedQuestion.answer_type) ? 'choice' : savedQuestion.answer_type || 'choice') : undefined} value={type} onChange={event=>{const next=event.target.value;if(next!==type)applyType(next)}}>{Object.entries(types).map(([key,label])=><option key={key} value={key}>{label}</option>)}</CustomSelect></label>
   {!camera&&<label><span>Correct answer {required}</span><CustomSelect {...invalid('options')} disabled={disabled} required value={q.options.some(o=>o.is_correct)?String(q.options.findIndex(o=>o.is_correct)):''} onChange={e=>onChange({options:q.options.map((o,i)=>({...o,is_correct:String(i)===e.target.value}))})}><option value="">Choose an answer</option>{q.options.map((o,i)=><option key={i} value={String(i)}>{type==='boolean'?o.option_text:`Choice ${String.fromCharCode(65+i)}`}</option>)}</CustomSelect>{fieldError('options')}</label>}
   {!camera&&type!=='boolean'&&<button type="button" className="btn btn-secondary" disabled={disabled||q.options.length>=6} onClick={()=>onChange({options:[...q.options,{option_text:'',is_correct:false}]})}><Plus size={17} aria-hidden="true"/>Add choice</button>}
   </div>

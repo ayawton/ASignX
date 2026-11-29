@@ -24,7 +24,7 @@ export default function QuestionPreview({ question, signs, onClose }) {
     }
     const answer = selected === null ? null : question.options[Number(selected)]
     const validKey = question.options.filter(option => option.is_correct).length === 1
-    return <ContentPreviewModal title="Question preview" onClose={onClose}>
+    return <ContentPreviewModal title="Question preview" className="question-preview-modal" onClose={onClose}>
         <p className="question-preview-prompt">{question.prompt || 'Add question text to preview the instructions.'}</p>
         {camera ? <>
             <p>{type === 'fingerspelling' ? `Fingerspell ${question.target_word || 'your target word'}.` : `Sign ${target?.gloss || 'the target sign'}.`}</p>

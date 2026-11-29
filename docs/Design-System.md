@@ -502,11 +502,23 @@ Both use the same neutral borders, chevron inset, focus/error styles, label-only
 focus behavior, keyboard selection and outside-click focus transfer. Preserve
 disabled fields and options, accessible labels and existing form-state callbacks.
 
-Lesson exercise order defaults to Randomized per attempt. Fixed lesson order is
-available when exercises rely on a teaching sequence. Display order in the learner
-attempt follows its stored run-question positions, not the editor's list order.
-Do not reshuffle on re-render, refresh, retrying a submission or resuming an active
-attempt. Keep editor ordering stable for authoring and preserve grading/XP by ID.
+Keep lesson exercises in authoring order. Randomize text/video multiple-choice
+answers by default using a server-provided permutation tied to the attempt ID.
+Keep True/False in its familiar order. Do not reshuffle on re-render, refresh,
+submission retry or resume. Preserve choice IDs for selection and grading.
+Do not add an exercise-order selector to the editor.
+In the answer-type menu, show a compact neutral Current tag on the last
+database-saved type, independently of the checked draft selection. New unsaved
+questions have no Current tag. Move it only after a successful lesson save.
+
+Switching answer types preserves each type's choices, correct answer, selected
+sign and target word in memory for the editing session. Restore when switching
+back; only the active type is included in Save lesson. Keep the shared question
+text when switching. No destructive confirmation is needed for this reversible
+switch; saved-item deletion still confirms. Clear alternatives when the question
+editor unmounts (closing/discarding or leaving the lesson), not when collapsed.
+The answer settings row fills the container with two equal columns when no Add
+choice action is present, and stacks on small screens.
 
 Show compact `SaveState` icons/text in lesson and question headers: Saved (green),
 Unsaved changes (amber) and Not saved yet (neutral). Derive states from the last
@@ -530,16 +542,35 @@ Search matches sign names, meanings and categories. Results scroll within
 the picker and show selection checks, metadata, and a separate preview button;
 previewing never changes the selected sign. Only the requested preview loads a
 video. Missing clips disable Preview with a No video available tooltip, without hiding an otherwise eligible sign.
-Desktop uses an anchored nonmodal top-layer popover clamped to the viewport;
-phones center the same nonmodal picker. A restrained shadow is allowed here.
+Use an anchored nonmodal top-layer popover clamped to the viewport on desktop and
+phones. Measure its actual content height and keep a 6px gap to the trigger above
+or below; reposition when search/preview content changes. Do not reserve a fixed
+height that leaves short option menus detached from the field.
+While the page scrolls, move the menu by the trigger's exact position delta,
+preserving its opening side and height instead of pinning it to a viewport edge.
+Dismiss without stealing focus once the trigger leaves the viewport; scrolling
+inside results must not reposition the menu. Highlight the entire sign row on
+option hover or keyboard focus, including behind the separate Preview action.
+A restrained shadow is allowed here. Remove visible titles and close buttons: short menus show
+options and keyboard hints; sign menus add search and sign results. Preserve an
+accessible dialog name and the useful keyboard-hint footer.
+Short option menus use compact 8px padding/gaps and 44px option rows. Start at
+260px wide and expand for the measured labels/checkmarks and keyboard hints,
+clamped to viewport gutters. Keep choices and keyboard hints on single lines;
+on exceptionally narrow screens the hints may scroll horizontally. The exercise
+Format control reserves 112px so Text/Video and the chevron remain fully visible.
 Label clicks focus the picker trigger without opening it. Direct trigger clicks,
 Enter/Space and ArrowDown open it. Outside pointer clicks and keyboard focus
 changes close it without consuming the interaction or restoring focus to the old
 trigger; the newly clicked control receives focus normally. Escape, selection and
-the close button return focus to the trigger. Do not trap focus in this picker.
+trigger toggle return focus to the trigger. Do not trap focus in this picker.
+Retain the focused border/ring while the menu is open even when focus moves to
+its search/results. Clicking the trigger again closes the menu but leaves its
+focus highlight. Label clicks highlight/focus only; outside clicks transfer
+focus and remove the old highlight. Invalid open fields retain red feedback.
 Native and custom dropdown arrows in the course editor use the same 17px chevron
 and 14px right inset via `--dropdown-arrow-size` and `--dropdown-arrow-inset`.
-Arrow keys navigate results, Enter selects, and Tab reaches preview/close controls.
+Arrow keys navigate results, Enter selects, and Tab reaches preview controls.
 Keep a labeled search, empty states, optional Text only action, disabled/read-only
 behavior and field-specific error descriptions. Picker triggers use the canonical
 input hover/focus/invalid/disabled rules and shared squircle tokens. Video fields
@@ -579,6 +610,13 @@ Use `--action-preview-bg` (#edf3ff), `--action-preview-hover-bg` (#dfe9ff),
 `--action-danger-bg` (#fff0f1), `--action-danger-hover-bg` (#ffe0e4),
 `--danger` (#a52b38), and `--danger-dark` (#87212d) for those actions. Reuse
 `--accent`/`--accent-dark` for preview icons instead of copying color literals.
+
+Question preview uses a compact 680px-wide modal, 16px body padding, 8px choice
+gaps and a two-column video choice grid (one column below 380px). Fit videos
+without cropping: question clips cap at 110px and choice clips at 130px, scaling
+with viewport height. Keep playback controls and autoplay/loop behavior. Ordinary
+questions should fit without scrolling; retain body overflow as an accessibility
+fallback for long content, small screens and browser zoom rather than clipping it.
 
 The question preview shows
 the current unsaved prompt, media and choices in a content modal. Answers and

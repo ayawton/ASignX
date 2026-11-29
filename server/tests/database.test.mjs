@@ -258,7 +258,7 @@ test('hearts, remaining question XP, perfect-run replays and heart practice are 
   await db.exec(`update learner_hearts set regenerated_at=now()-interval '3625 seconds' where user_id='${u1}'`);
   const regenerated=(await practice('/hearts')).body;assert.equal(regenerated.regen_interval_seconds,1800);assert.equal(regenerated.hearts,2);assert.equal(new Date(regenerated.next_heart_at)-new Date(regenerated.server_time),1775000);assert.equal((await practice('/hearts')).body.hearts,2,'Reading twice must retain fractional regeneration time');
   const multi=uid(600),q1=uid(601),q2=uid(602),q3=uid(603);
-  await db.exec(`insert into lessons(id,course_id,title,content,sort_order,xp_reward,exercise_order) values ('${multi}','${c1}','Weighted','Study',9,100,'fixed');
+  await db.exec(`insert into lessons(id,course_id,title,content,sort_order,xp_reward) values ('${multi}','${c1}','Weighted','Study',9,100);
    insert into exercises(id,lesson_id,prompt,sort_order,answer_type) values ('${q1}','${multi}','One',1,'choice'),('${q2}','${multi}','Two',2,'choice'),('${q3}','${multi}','Three',3,'boolean');
    insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order) values ('${uid(611)}','${q1}','Yes',true,1),('${uid(612)}','${q1}','No',false,2),('${uid(613)}','${q2}','Yes',true,1),('${uid(614)}','${q2}','No',false,2),('${uid(615)}','${q3}','True',true,1),('${uid(616)}','${q3}','False',false,2);
    update lessons set is_published=true where id='${multi}';update learner_hearts set hearts=3,regenerated_at=now();`);
@@ -283,16 +283,16 @@ test('hearts, remaining question XP, perfect-run replays and heart practice are 
 
  } finally {delete globalThis.__lessonSql}
 });
-test('randomized attempts persist their order while fixed lessons keep authoring order',async()=>{
+test('attempts keep lesson order and stable randomized choice identities',async()=>{
  globalThis.__orderSql=async(parts,...values)=>(await db.query(parts.reduce((s,p,i)=>s+(i?`$${i}`:'')+p,''),values)).rows;
  globalThis.__orderSql.begin=callback=>callback(globalThis.__orderSql);
  try{
   const bundle=await build({entryPoints:['src/gamification.ts'],bundle:true,write:false,platform:'node',format:'esm',packages:'external',plugins:[{name:'order-db',setup(b){b.onResolve({filter:/^\.\/db\/index\.js$/},()=>({path:'db',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const connection=Object.assign((...args)=>globalThis.__orderSql(...args),{begin:fn=>globalThis.__orderSql.begin(fn)})'}));}}]});
   const source=bundle.outputFiles[0].text.replaceAll('from "express"',`from ${JSON.stringify(import.meta.resolve('express'))}`);
   const {lessonAction}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-  for(const [offset,mode] of [[800,'random'],[900,'fixed']]){
+  for(const offset of [800,900]){
    const lesson=uid(offset);
-   await db.query('insert into lessons(id,course_id,title,content,sort_order,exercise_order) values($1,$2,$3,$4,$5,$6)',[lesson,c1,'Order','Material',offset,mode]);
+   await db.query('insert into lessons(id,course_id,title,content,sort_order) values($1,$2,$3,$4,$5)',[lesson,c1,'Order','Material',offset]);
    for(let i=1;i<=4;i++)await db.query(`insert into exercises(id,lesson_id,prompt,sort_order) values($1,$2,$3,$4);`,[uid(offset+i),lesson,'Question '+i,i]);
    for(let i=1;i<=4;i++)for(let j=1;j<=2;j++)await db.query('insert into exercise_options(exercise_id,option_text,is_correct,sort_order) values($1,$2,$3,$4)',[uid(offset+i),'Choice '+j,j===1,j]);
    await db.query('update lessons set is_published=true where id=$1',[lesson]);
@@ -300,14 +300,18 @@ test('randomized attempts persist their order while fixed lessons keep authoring
    assert.equal(start.status,200);
    const order=start.body.run.questions.map(q=>q.exercise_id);
    assert.deepEqual([...order].sort(),[1,2,3,4].map(i=>uid(offset+i)));
-   if(mode==='fixed')assert.deepEqual(order,[1,2,3,4].map(i=>uid(offset+i)));
+   assert.deepEqual(order,[1,2,3,4].map(i=>uid(offset+i)));
+   for(const question of start.body.run.questions){
+    const options=(await db.query('select id from exercise_options where exercise_id=$1 order by md5($2::text || id::text),sort_order,id',[question.exercise_id,start.body.run.id])).rows;
+    assert.deepEqual(question.option_ids,options.map(o=>o.id),'Choice order is derived from the attempt and preserves IDs');
+   }
    const retry=await lessonAction(u1,lesson,'start',{start_id:uid(offset+10)});
    const resume=await lessonAction(u1,lesson,'start',{start_id:uid(offset+11)});
    assert.deepEqual(retry.body.run.questions,start.body.run.questions);
    assert.deepEqual(resume.body.run.questions,start.body.run.questions);
    assert.equal(resume.body.run.id,start.body.run.id);
   }
-  assert.equal(await scalar(`select column_default like '%random%' from information_schema.columns where table_schema='public' and table_name='lessons' and column_name='exercise_order'`),true);
+  assert.equal(await scalar(`select count(*) from information_schema.columns where table_schema='public' and table_name='lessons' and column_name='exercise_order'`),0);
  }finally{delete globalThis.__orderSql;}
 });
 
@@ -328,7 +332,7 @@ test('mixed answer types grade on server, keep keys private and save only truste
    insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order,sign_id) values
     ('${uid(415)}','${watch}','A',true,1,null),('${uid(416)}','${watch}','B',false,2,null),
     ('${uid(417)}','${videos}','Do not expose this answer label',true,1,'${sign}'),('${uid(418)}','${videos}','Another hidden label',false,2,'${otherSign}');
-   update lessons set exercise_order='fixed',is_published=true where id='${lesson}';`);
+   update lessons set is_published=true where id='${lesson}';`);
   const bundle=await build({entryPoints:['src/personal.ts'],bundle:true,write:false,platform:'node',format:'esm',packages:'external',plugins:[{name:'mixed-db',setup(b){b.onResolve({filter:/^\.\/db\/index\.js$/},()=>({path:'db',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const connection=Object.assign((...args)=>globalThis.__lessonSql(...args),{begin:fn=>globalThis.__lessonSql.begin(fn)})'}));}}]});
   const source=bundle.outputFiles[0].text.replaceAll('from "express"',`from ${JSON.stringify(import.meta.resolve('express'))}`);
   const {personal}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);

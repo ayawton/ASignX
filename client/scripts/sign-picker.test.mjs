@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
+import { dropdownPosition } from '../src/data/dropdownPosition.js'
 
 const h={states:[],refs:[],effects:[],s:0,r:0}
 globalThis.__pickerTest=h
 const previousDocument=globalThis.document
 const previousWindow=globalThis.window
+const previousObserver=globalThis.ResizeObserver
+globalThis.ResizeObserver=class {observe(){} disconnect(){}}
 const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'picker-interaction-test',enforce:'pre',
  resolveId(source,importer){if(importer?.replaceAll('\\','/').endsWith('/SignPicker.jsx')){if(source==='react')return '\0picker-react';if(source==='./SignPreview')return '\0picker-preview';if(source==='./signPreviewContext')return '\0picker-context'}},
@@ -52,11 +55,18 @@ try{
  find(tree,n=>n.type===Panel).props.onSelect('B');tree=render(Picker,pickerProps)
  assert.equal(selected,'B')
  assert.equal(find(tree,n=>n.type==='button').props['aria-expanded'],false,'Selecting closes the picker')
+ find(tree,n=>n.type==='button').props.onClick();tree=render(Picker,pickerProps)
+ assert.equal(find(tree,n=>n.type==='button').props['aria-expanded'],true)
+ find(tree,n=>n.type==='button').props.onClick();tree=render(Picker,pickerProps)
+ assert.equal(find(tree,n=>n.type==='button').props['aria-expanded'],false,'Clicking the trigger again toggles the menu closed')
  const listeners=new Map()
  globalThis.document={activeElement:null,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name)}
- globalThis.window={innerWidth:1200,innerHeight:800,addEventListener(){},removeEventListener(){}}
+ const windowListeners=new Map()
+ globalThis.window={innerWidth:1200,innerHeight:800,addEventListener:(name,fn)=>windowListeners.set(name,fn),removeEventListener:name=>windowListeners.delete(name)}
  let focused=0,closed=0
- const trigger={isConnected:true,focus(){focused++;document.activeElement=trigger},contains:target=>target===trigger,getBoundingClientRect:()=>({left:40,top:100,bottom:144,width:300})}
+ let anchorTop=100
+ const styles=new Map()
+ const trigger={isConnected:true,focus(){focused++;document.activeElement=trigger},contains:target=>target===trigger,getBoundingClientRect:()=>({left:40,right:340,top:anchorTop,bottom:anchorTop+44,width:300})}
  h.refs[0].current=trigger
  const removeLabelHandler=h.effects[0]()
  let labelPrevented=false
@@ -68,8 +78,9 @@ try{
  function mountPanel(){
   h.refs=[];h.states=[]
   const panel=render(Panel,{...props,anchor:{current:trigger},onClose(){closed++}})
-  h.refs[0].current={style:{setProperty(){}},showPopover(){},hidePopover(){},matches(){return true},contains(){return false}}
+  h.refs[0].current={style:{setProperty:(name,value)=>styles.set(name,value)},getBoundingClientRect(){return {height:220}},showPopover(){},hidePopover(){},matches(){return true},contains(){return false}}
   h.refs[1].current={focus(){}}
+  h.refs[2].current={scrollHeight:200,clientHeight:200}
   h.effects[0]()
   return {panel,cleanup:h.effects[1]()}
  }
@@ -83,5 +94,20 @@ try{
  mounted.panel.props.onKeyDown({key:'Escape',preventDefault(){},stopPropagation(){}})
  mounted.cleanup()
  assert.equal(focused,1,'Escape still returns focus to the picker trigger')
+ mounted=mountPanel()
+ const initialTop=parseFloat(styles.get('--picker-top'))
+ anchorTop=60;windowListeners.get('scroll')({target:null})
+ assert.equal(parseFloat(styles.get('--picker-top')),initialTop-40,'Page scrolling moves the menu exactly with its field')
+ const previousClosed=closed
+ anchorTop=-100;windowListeners.get('scroll')({target:null})
+ assert.equal(closed,previousClosed+1,'An offscreen field dismisses its menu instead of pinning it to the viewport')
+ mounted.cleanup();assert.equal(focused,1,'Offscreen dismissal does not steal focus')
+ const anchor={left:40,top:600,bottom:644}
+ const above=dropdownPosition(anchor,{width:300,height:180},{width:1200,height:800})
+ assert.equal(anchor.top-(above.top+180),6,'Above menus remain six pixels from the field using their actual height')
+ const below=dropdownPosition(anchor,{width:300,height:90},{width:1200,height:800})
+ assert.equal(below.top-anchor.bottom,6)
+ const edge=dropdownPosition({left:370,top:180,bottom:224},{width:350,height:520},{width:390,height:700})
+ assert.ok(edge.left>=16&&edge.left+350<=374)
  console.log('PASS sign search, keyboard navigation, label focus without opening, outside-click focus transfer and Escape focus restoration')
-}finally{globalThis.document=previousDocument;globalThis.window=previousWindow;delete globalThis.__pickerTest;await vite.close()}
+}finally{globalThis.document=previousDocument;globalThis.window=previousWindow;globalThis.ResizeObserver=previousObserver;delete globalThis.__pickerTest;await vite.close()}

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
-const h={states:[],i:0};globalThis.__editorStateTest=h
+const h={states:[],refs:[],r:0,i:0};globalThis.__editorStateTest=h
 const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'editor-state-test',enforce:'pre',
  resolveId(source,importer){if(['ExerciseEditor.jsx','ExerciseChoices.jsx'].includes(importer?.replaceAll('\\','/').split('/').at(-1))&&(source==='react'||source.startsWith('./')))return '\0editor-state:'+source},
- load(id){if(!id.startsWith('\0editor-state:'))return;if(id.endsWith(':react'))return `const h=globalThis.__editorStateTest;export function useState(initial){const i=h.i++;if(!(i in h.states))h.states[i]=initial;return[h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}export const useId=()=> 'question-test'`;if(id.endsWith(':./QuestionPreview'))return 'export function QuestionPreviewButton(){return null}';return 'export default function Child(){return null}'}
+ load(id){if(!id.startsWith('\0editor-state:'))return;if(id.endsWith(':react'))return `const h=globalThis.__editorStateTest;export function useState(initial){const i=h.i++;if(!(i in h.states))h.states[i]=initial;return[h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}export function useRef(value){return h.refs[h.r++]??={current:value}}export const useId=()=> 'question-test'`;if(id.endsWith(':./QuestionPreview'))return 'export function QuestionPreviewButton(){return null}';return 'export default function Child(){return null}'}
 }]})
 try{
  const {default:Editor}=await vite.ssrLoadModule('/src/components/ExerciseEditor.jsx')
@@ -12,7 +12,7 @@ try{
  const saved={id:'q',prompt:'Choose A',answer_type:'choice',options:[{id:'a',option_text:'A',is_correct:true},{id:'b',option_text:'B',is_correct:false},{option_text:'C',is_correct:false}]}
  let change=null,removed=0
  const props={question:saved,savedQuestion:structuredClone(saved),index:0,signs:[],onChange:value=>{change=value},onRemove:()=>removed++}
- function render(extra={}){h.i=0;return Editor({...props,...extra})}
+ function render(extra={}){h.i=0;h.r=0;return Editor({...props,...extra})}
  let tree=render();assert.equal(find(tree,n=>n.props?.status).props.status,'saved')
  tree=render({question:{...saved,prompt:'Edited'}});assert.equal(find(tree,n=>n.props?.status).props.status,'dirty')
  tree=render({question:{...saved,id:undefined}});assert.equal(find(tree,n=>n.props?.status).props.status,'new')
@@ -27,6 +27,18 @@ try{
  assert.equal(removed,0);find(tree,n=>n.props?.title==='Delete question?').props.onConfirm();assert.equal(removed,1)
  tree=render({disabled:true});assert.equal(find(tree,n=>n.props?.['aria-label']==='Delete question 1'),undefined)
  assert.equal(find(tree,n=>n.props?.id==='exercise-0-prompt').props.disabled,true)
+ let draft=structuredClone(saved)
+ const switchType=next=>{
+  tree=render({question:draft,onChange:patch=>{draft={...draft,...patch}}})
+  find(tree,n=>n.props?.value===draft.answer_type&&n.props?.onChange).props.onChange({target:{value:next}})
+ }
+ switchType('boolean');assert.equal(draft.options[0].option_text,'True')
+ draft.options[0].is_correct=false;draft.options[1].is_correct=true;draft.sign_id='question-video'
+ switchType('fingerspelling');draft.target_word='HELLO'
+ switchType('choice');assert.deepEqual(draft.options,saved.options,'Restores saved and unsaved choices without confirmation')
+ switchType('boolean');assert.equal(draft.options[1].is_correct,true);assert.equal(draft.sign_id,'question-video')
+ switchType('fingerspelling');assert.equal(draft.target_word,'HELLO')
+ assert.equal('typeDrafts' in draft,false,'Alternate type drafts stay outside the save payload')
  const {default:Choices}=await vite.ssrLoadModule('/src/components/ExerciseChoices.jsx')
  h.states=[];h.i=0
  tree=Choices({question:{id:'q',answer_type:'choice',has_video:true,video_path:'question.mp4',options:[{id:'v',is_video:true,video_path:'answer.mp4'}]},onChoose(){}})

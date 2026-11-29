@@ -7,6 +7,7 @@ import LessonSignAnswer from '../components/LessonSignAnswer'
 import SignVideo from '../components/SignVideo'
 import ExerciseChoices from '../components/ExerciseChoices'
 import { coursePath } from '../data/learningPath'
+import { withChoiceOrder } from '../data/choiceOrder'
 import LessonJourney from '../components/LessonJourney'
 import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 
@@ -25,7 +26,7 @@ function LessonContent({id}){
  useEffect(()=>{const listener=event=>setHearts(event.detail);window.addEventListener('asignx-hearts',listener);return()=>window.removeEventListener('asignx-hearts',listener)},[])
  useEffect(()=>{if(!lesson?.course_id)return;let active=true;api(`/me/courses/${lesson.course_id}`).then(value=>{if(active)setCourse(value)}).catch(()=>{});return()=>{active=false}},[lesson?.course_id])
  const path=course?coursePath(course.lessons.map(row=>row.id===id&&run?.completed_at?{...row,completed_at:run.completed_at}:row),id):null
- const exercises=run?.questions?.length?run.questions.map(item=>lesson?.exercises.find(q=>q.id===item.exercise_id)).filter(Boolean):(lesson?.exercises||[])
+ const exercises=run?.questions?.length?run.questions.map(item=>withChoiceOrder(lesson?.exercises.find(q=>q.id===item.exercise_id),item.option_ids)).filter(Boolean):(lesson?.exercises||[])
  const question=exercises[index],answer=run?.questions.find(q=>q.exercise_id===question?.id)
  const results=Boolean(run?.completed_at && !showQuestions && !review)
  const noHearts=hearts?.hearts===0

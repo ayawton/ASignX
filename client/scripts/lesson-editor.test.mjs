@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
 import { lessonDraft, lessonChanged, lessonErrors } from '../src/data/lessonEditor.js'
+import { withChoiceOrder } from '../src/data/choiceOrder.js'
+const original={id:'q',options:[{id:'text',option_text:'A'},{id:'video',is_video:true,video_path:'a.mp4'}]}
+const reordered=withChoiceOrder(original,['video','text'])
+assert.deepEqual(reordered.options.map(o=>o.id),['video','text'])
+assert.equal(reordered.options[0],original.options[1],'Media and identities travel with the displayed choice')
+assert.deepEqual(original.options.map(o=>o.id),['text','video'],'Never mutate lesson authoring order')
+assert.deepEqual(withChoiceOrder(original,['video','text']),reordered,'Refresh/resume order stays stable')
+assert.equal(withChoiceOrder(original,undefined),original,'Older run responses remain usable')
 const course={lessons:[{id:'one',sort_order:2,title:'Letters',content:'',xp_reward:10,sign_ids:['A'],exercises:[{prompt:'Choose A',answer_type:'choice',options:[{option_text:'A',is_correct:true},{option_text:'B',is_correct:false}]}]}]}
 const draft=lessonDraft(course,course.lessons[0]), baseline=JSON.stringify(draft)
 assert.equal(lessonChanged(draft,baseline),false)

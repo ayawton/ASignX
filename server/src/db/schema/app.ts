@@ -56,12 +56,10 @@ export const lessons = pgTable('lessons', {
     id: id(), courseId: uuid('course_id').notNull().references(() => courses.id, { onDelete: 'restrict' }),
     title: varchar('title', { length: 150 }).notNull(), content: text('content'),
     sortOrder: integer('sort_order').notNull(), xpReward: integer('xp_reward').notNull().default(10),
-    exerciseOrder: varchar('exercise_order', { length: 6 }).notNull().default('random'),
     isPublished: boolean('is_published').notNull().default(false),
 }, t => [
     unique('lessons_course_order_unique').on(t.courseId, t.sortOrder),
     check('lessons_title_nonblank', sql`length(btrim(${t.title})) > 0`),
-    check('lessons_exercise_order_valid', sql`${t.exerciseOrder} in ('random','fixed')`),
     check('lessons_sort_order_positive', sql`${t.sortOrder} > 0`),
     check('lessons_xp_nonnegative', sql`${t.xpReward} >= 0`),
     pgPolicy('lessons_read_published', { for: 'select', to: [anonRole, authenticatedRole], using: sql`${t.isPublished} and exists (select 1 from public.courses c where c.id = ${t.courseId} and c.is_published)` }),

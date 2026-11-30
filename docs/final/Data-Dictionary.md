@@ -100,6 +100,7 @@ Course metadata, publication state and configurable cover graphics.
 | id | uuid | PK | No | gen_random_uuid() | Unique course identifier. |
 | title | varchar(150) | — | No | — | Course title. |
 | description | text | — | Yes | — | Course overview. |
+| cover_config | jsonb | — | No | See recipe below | Canonical course graphic configuration. |
 | cover_size | integer | — | No | 100 | Main cover text size setting. |
 | cover_angle | integer | — | No | -18 | Pattern angle in degrees. |
 | cover_density | integer | — | No | 5 | Pattern scale and density setting. |
@@ -118,7 +119,27 @@ Course metadata, publication state and configurable cover graphics.
 
 ### Trigger and application rules
 
-Cover options are validated by the admin API. Draft and archived collections are application workflows; there is no separate archived status column.
+The canonical graphic is `cover_config` with exactly these keys:
+
+```json
+{"text":"","font":"outfit","weight":"600","size":100,"angle":-18,"density":5,"style":"plain","tone":"sky"}
+```
+
+The database CHECK rejects missing/unknown keys, JSON nulls, invalid enums and wrong
+types. Text is at most 32 characters; size is an integer from 60–180, angle from
+-45–45 and density from 1–5. Weight is a string (400, 600 or 700). Font, style and
+tone retain the editor's existing allowed values.
+
+The eight individual `cover_*` columns above are deprecated compatibility mirrors,
+not independent settings. A BEFORE trigger synchronizes old-client writes into
+JSONB and JSONB writes into those columns; a changed JSONB document wins if both
+are changed. New runtime writes use JSONB and API responses project the established
+flat fields for existing clients. Remove the mirrors and trigger only in a later
+migration after old deployments retire. Existing graphics are backfilled without
+changing course IDs or publication state.
+
+Cover options are also validated by the admin API. Draft and archived collections
+are application workflows; there is no separate archived status column.
 
 ## lessons
 

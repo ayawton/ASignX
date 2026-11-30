@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
@@ -21,6 +22,7 @@ test('course details enforce enrollment/publication and return only ordered pers
    insert into lessons values ('${id(30)}','${id(10)}','Second',2,20,true),('${id(31)}','${id(10)}','First',1,10,true),('${id(32)}','${id(10)}','Hidden',3,10,false);
    insert into lesson_progress values ('${id(21)}','${id(30)}',now(),now()),('${id(20)}','${id(31)}',now(),null);`);
   await db.exec(`alter table courses add column cover_text text default 'Aa', add column cover_style text default 'pattern', add column cover_tone text default 'mint', add column cover_font text default 'outfit', add column cover_weight text default '700', add column cover_size int default 120, add column cover_density int default 4, add column cover_angle int default -18;`);
+  await db.exec(await readFile(new URL('../drizzle/20261130091606_course_cover_config/migration.sql',import.meta.url),'utf8'));
   await db.exec(`alter table lessons add column content text;
    update lessons set content='<script>plain text only</script>' where id='${id(31)}';
    insert into lessons values ('${id(33)}','${id(11)}','Draft course lesson',1,10,true,null);

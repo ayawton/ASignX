@@ -28,14 +28,15 @@ entity "courses" as courses {
     * id : uuid <<PK>>
     * title : varchar(150)
     description : text
-    * cover_size : integer
-    * cover_angle : integer
-    * cover_density : integer
-    * cover_weight : varchar(3)
-    * cover_font : varchar(12)
-    * cover_text : varchar(32)
-    * cover_style : varchar(12)
-    * cover_tone : varchar(12)
+    * cover_config : jsonb <<canonical>>
+    * cover_size : integer <<deprecated mirror>>
+    * cover_angle : integer <<deprecated mirror>>
+    * cover_density : integer <<deprecated mirror>>
+    * cover_weight : varchar(3) <<deprecated mirror>>
+    * cover_font : varchar(12) <<deprecated mirror>>
+    * cover_text : varchar(32) <<deprecated mirror>>
+    * cover_style : varchar(12) <<deprecated mirror>>
+    * cover_tone : varchar(12) <<deprecated mirror>>
     * is_published : boolean
     * created_at : timestamptz
 }

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
@@ -19,6 +20,7 @@ test('admin checks current database roles and permits only validated draft write
   await db.exec('create table enrollments(id uuid);');
   await db.exec(`create table signs(id uuid primary key default gen_random_uuid(),gloss text unique,meaning text,category text,instructions text,is_published boolean default false,demo_path text);
    create table lesson_signs(lesson_id uuid,sign_id uuid,sort_order int);`);
+  await db.exec(await readFile(new URL('../drizzle/20261130091606_course_cover_config/migration.sql',import.meta.url),'utf8'));
   await db.exec('create schema storage; create table storage.objects(bucket_id text,name text,metadata jsonb);');
   const bundle = await build({ entryPoints: ['src/admin.ts'], bundle: true, write: false, platform: 'node', format: 'esm', packages: 'external', plugins: [{ name: 'test-db', setup(builder) {
    builder.onResolve({ filter: /^\.\/db\/index\.js$/ }, () => ({ path: 'db', namespace: 'test' }));
@@ -110,6 +112,7 @@ test('admin checks current database roles and permits only validated draft write
   assert.ok(!JSON.stringify(overview.body).includes('email'), 'Overview exposes aggregates, not account details');
   const copy=await call('post','/courses/:id/copy',{},id);assert.equal(copy.code,201);assert.notEqual(copy.body.id,id);
   const copied=await call('get','/courses/:id',{},copy.body.id);
+  assert.deepEqual((await db.query('select cover_config from courses where id=$1',[copy.body.id])).rows[0],(await db.query('select cover_config from courses where id=$1',[id])).rows[0],'Draft copy preserves the JSONB graphic');
   assert.equal(copied.body.is_published,false);assert.equal(copied.body.lessons[0].is_published,false);
   assert.notEqual(copied.body.lessons[0].id,saved.body.id);
   assert.equal(copied.body.lessons[0].exercises[0].options[0].is_correct,true);

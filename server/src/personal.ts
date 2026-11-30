@@ -69,7 +69,7 @@ personal.get('/courses/:id', async (req, res) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id as string)) {
         res.status(400).json({ error: 'Choose a valid course.' }); return;
     }
-    const [course] = await sql`select c.id, c.title, c.description, c.cover_text, c.cover_style, c.cover_tone, c.cover_font, c.cover_weight, c.cover_size, c.cover_density, c.cover_angle, e.id as enrollment_id
+    const [course] = await sql`select c.id, c.title, c.description, c.cover_config->>'text' as cover_text, c.cover_config->>'style' as cover_style, c.cover_config->>'tone' as cover_tone, c.cover_config->>'font' as cover_font, c.cover_config->>'weight' as cover_weight, (c.cover_config->>'size')::int as cover_size, (c.cover_config->>'density')::int as cover_density, (c.cover_config->>'angle')::int as cover_angle, e.id as enrollment_id
         from courses c join enrollments e on e.course_id = c.id
         where c.id = ${req.params.id as string} and c.is_published and e.user_id = ${res.locals.user.id}`;
     if (!course) { res.status(404).json({ error: 'Course unavailable. Open a published course you are enrolled in.' }); return; }
@@ -106,14 +106,14 @@ async function readProgress(userId: string) {
     achievements: badges.filter(badge => badge.unlocked_at), streak: metrics.streak_days ?? 0, xp: metrics.total_xp ?? 0 };
 }
 async function readEnrollments(userId: string) {
- const rows = await sql`select e.id, e.course_id, e.enrolled_at, c.title, c.description, c.cover_text, c.cover_style, c.cover_tone, c.cover_font, c.cover_weight, c.cover_density, c.cover_angle, c.cover_size, c.is_published,
+ const rows = await sql`select e.id, e.course_id, e.enrolled_at, c.title, c.description, c.cover_config->>'text' as cover_text, c.cover_config->>'style' as cover_style, c.cover_config->>'tone' as cover_tone, c.cover_config->>'font' as cover_font, c.cover_config->>'weight' as cover_weight, (c.cover_config->>'density')::int as cover_density, (c.cover_config->>'angle')::int as cover_angle, (c.cover_config->>'size')::int as cover_size, c.is_published,
  (select count(*)::int from lessons l where l.course_id=c.id and l.is_published) as total_lessons,
  (select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id=e.id and lp.started_at is not null and l.course_id=c.id and l.is_published) as started_lessons,
  (select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id=e.id and lp.completed_at is not null and l.course_id=c.id and l.is_published) as completed_lessons
  from enrollments e join courses c on c.id = e.course_id where e.user_id = ${userId} order by e.enrolled_at desc`;
  return rows;
 }
-async function readCourses() { return sql`select id,title,description,cover_text,cover_size,cover_angle,cover_density,cover_weight,cover_font,cover_style,cover_tone from courses where is_published order by title`; }
+async function readCourses() { return sql`select id,title,description,cover_config->>'text' as cover_text,(cover_config->>'size')::int as cover_size,(cover_config->>'angle')::int as cover_angle,(cover_config->>'density')::int as cover_density,cover_config->>'weight' as cover_weight,cover_config->>'font' as cover_font,cover_config->>'style' as cover_style,cover_config->>'tone' as cover_tone from courses where is_published order by title`; }
 
 
 personal.get('/dashboard', async (_req,res) => {
@@ -163,7 +163,7 @@ personal.patch('/profile', async (req, res) => {
 });
 personal.get('/progress', async (_req, res) => { res.json(await readProgress(res.locals.user.id)); });
 personal.get('/enrollments', async (_req, res) => {
-    const rows = await sql`select e.id, e.course_id, e.enrolled_at, c.title, c.description, c.cover_text, c.cover_style, c.cover_tone, c.cover_font, c.cover_weight, c.cover_density, c.cover_angle, c.cover_size, c.is_published,
+    const rows = await sql`select e.id, e.course_id, e.enrolled_at, c.title, c.description, c.cover_config->>'text' as cover_text, c.cover_config->>'style' as cover_style, c.cover_config->>'tone' as cover_tone, c.cover_config->>'font' as cover_font, c.cover_config->>'weight' as cover_weight, (c.cover_config->>'density')::int as cover_density, (c.cover_config->>'angle')::int as cover_angle, (c.cover_config->>'size')::int as cover_size, c.is_published,
  (select count(*)::int from lessons l where l.course_id=c.id and l.is_published) as total_lessons,
  (select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id=e.id and lp.started_at is not null and l.course_id=c.id and l.is_published) as started_lessons,
  (select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id=e.id and lp.completed_at is not null and l.course_id=c.id and l.is_published) as completed_lessons

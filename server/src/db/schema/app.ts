@@ -1,3 +1,4 @@
+import { coverDefaults, coverConfigCheck } from '../../courseCover.js';
 import { sql } from 'drizzle-orm';
 import {
     boolean, check, foreignKey, index, integer, jsonb, pgPolicy, pgTable,
@@ -42,6 +43,8 @@ export const signs = pgTable('signs', {
 
 export const courses = pgTable('courses', {
     id: id(), title: varchar('title', { length: 150 }).notNull(), description: text('description'),
+    coverConfig: jsonb('cover_config').notNull().default(coverDefaults),
+    // Deprecated compatibility mirrors; retire after old deployments.
     coverSize: integer('cover_size').notNull().default(100),
     coverAngle: integer('cover_angle').notNull().default(-18),
     coverDensity: integer('cover_density').notNull().default(5),
@@ -52,6 +55,7 @@ export const courses = pgTable('courses', {
     coverTone: varchar('cover_tone', { length: 12 }).notNull().default('sky'),
     isPublished: boolean('is_published').notNull().default(false), createdAt: instant('created_at'),
 }, t => [
+    check('courses_cover_config_valid', sql.raw(coverConfigCheck)),
     check('courses_title_nonblank', sql`length(btrim(${t.title})) > 0`),
     pgPolicy('courses_read_published', { for: 'select', to: [anonRole, authenticatedRole], using: sql`${t.isPublished}` }),
 ]).enableRLS();

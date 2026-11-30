@@ -1,3 +1,4 @@
+import { coverConfig } from './courseCover.js';
 import { Router } from 'express';
 import type { Request,Response } from 'express';
 import { createHash } from 'node:crypto';
@@ -55,7 +56,7 @@ async function handleImport(req:Request,res:Response,save:boolean){
    const targetId=courseId??requestId;
    const [already]=courseId?await tx`select id from lessons where id=${lessonId(requestId,0)}`:await tx`select id from courses where id=${requestId}`;
    if(already)throw new ImportConflict('This import request already created a draft. Open the course to check its content.',targetId);
-   if(!courseId&&cover)await tx`insert into courses(id,title,description,is_published,cover_text,cover_style,cover_tone,cover_font,cover_weight,cover_size,cover_angle,cover_density) values(${targetId},${title},${description},false,${cover.cover_text},${cover.cover_style},${cover.cover_tone},${cover.cover_font},${cover.cover_weight},${cover.cover_size},${cover.cover_angle},${cover.cover_density})`;
+   if(!courseId&&cover)await tx`insert into courses(id,title,description,is_published,cover_config) values(${targetId},${title},${description},false,${JSON.stringify(coverConfig(cover))}::text::jsonb)`;
    const rows=lessons.map((l,i)=>({...l,id:lessonId(requestId,i),course_id:targetId}));
    await tx`insert into lessons(id,course_id,title,content,sort_order,xp_reward,is_published) select id,course_id,title,content,sort_order,xp_reward,false from jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as r(id uuid,course_id uuid,title text,content text,sort_order int,xp_reward int)`;
    await writeLessonContents(tx,rows);

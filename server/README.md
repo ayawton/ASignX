@@ -42,6 +42,27 @@ tables, or legacy practice tables. `/health/ready` returned ready. The replaceme
 migration now tolerates already-absent practice tables while still refusing to
 discard populated ones. Never put database credentials in frontend configuration.
 
+## Course cover JSONB transition
+
+Migration `20261130091606_course_cover_config` adds `courses.cover_config` and
+backfills all eight graphic settings. Deploy it before starting the updated API.
+New API writes and all course-list/detail reads use this JSONB recipe; the API
+continues returning the existing flat `cover_*` fields so current editors and
+learner clients remain compatible. JSON is bound through explicit text-to-JSONB
+casts with the native postgres.js client.
+
+The database validates the exact key set, text length, enums, numeric types and
+integer ranges. The old eight columns remain deprecated compatibility mirrors.
+The migration's trigger bridges old-column and JSONB writers during rolling
+deployment; a changed JSONB recipe takes priority over simultaneous mirror edits.
+Do not independently maintain the two representations. Retire the mirrors and
+trigger in a later migration after old API deployments have stopped. This phase
+does not reduce the physical column count yet. It changes the canonical storage
+and adds database validation without dropping existing data.
+
+The data dictionary documents the recipe. Lesson signs remain normalized in
+`lesson_signs`; lesson IDs, publication, progress and awards are unchanged.
+
 ## Access and integrity
 
 - Every application table enables RLS. Guests see published learning content;

@@ -30,7 +30,7 @@ app.use('/api/admin', admin);
 app.use('/api/guest', guests);
 app.use('/api/me', useGuestSession, personal);
 app.get('/', (_req, res) => { res.send('Welcome to the ASignX API'); });
-app.get('/api/courses', async (_req, res) => { res.json(await connection`select id, title, description, cover_text, cover_size, cover_angle, cover_density, cover_weight, cover_font, cover_style, cover_tone from courses where is_published order by title`); });
+app.get('/api/courses', async (_req, res) => { res.json(await connection`select id, title, description, cover_config->>'text' as cover_text, (cover_config->>'size')::int as cover_size, (cover_config->>'angle')::int as cover_angle, (cover_config->>'density')::int as cover_density, cover_config->>'weight' as cover_weight, cover_config->>'font' as cover_font, cover_config->>'style' as cover_style, cover_config->>'tone' as cover_tone from courses where is_published order by title`); });
 // These three written introductions are guest practice, never account grades or XP.
 app.post('/api/practice/check', (req, res) => {
     const answers: Record<string, number> = { '1': 1, '2': 0, '3': 2 };

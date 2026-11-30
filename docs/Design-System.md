@@ -7,6 +7,83 @@ direction on 27 November 2026.
 
 ## Foundations
 
+### Design rule changes and consistency review
+
+Status: Active process | Added: 30 November 2026 | Source: user instruction
+
+Mark every newly added or revised shared design rule **Pending consistency review**.
+Record its date, author/source when known (do not invent attribution), affected
+sections/components, and which earlier rules it revises or replaces. This applies
+to contributions from other people and agents as well as the current editor.
+Existing unmarked rules predate this process; they are not automatically finalized
+or automatically invalidated.
+
+Pending rules may be appended and used throughout the system immediately. The
+marker tracks a required later review; it is not a gate that blocks implementation.
+After contributions are compiled, review the combined guide and affected screens
+for consistency, duplicated rules, contradictions and overlapping responsibilities.
+Merge duplicate guidance, reconcile conflicts, identify superseded wording, and
+then record **Reviewed** with the reviewer, date and outcome. Do not claim a final
+review happened merely because a rule was implemented or automated tests passed.
+For conflicting pending rules, preserve the user's latest explicit decision and
+record the unresolved conflict until it is reconciled.
+
+### Course authoring simplification — pending consistency review
+
+Status: Pending consistency review | Added: 30 November 2026
+Source: user approval of the five course-editor samples; implemented by Codex
+Scope: MarkdownEditor, AdminCourseForm, AdminCourse, ExerciseEditor and outline ordering
+Revises: Course graphic disclosure and history; Course content editor
+
+Use the shared MarkdownEditor for course Description and Written lesson material.
+Write/Preview keeps unsaved source text and uses the shared safe Markdown renderer.
+Validation exposes the source field before focusing it. Plain text remains valid.
+Question prompts and answer text remain ordinary inputs.
+
+Optional question videos start behind Add question video. Existing media and media
+validation errors reveal the selector automatically. Remove question video clears
+only that question's draft media reference. Camera targets remain directly visible.
+
+Refinement status: Pending consistency review | Revised: 30 November 2026
+Source: user clarification and supplied GitHub control reference; implemented by Codex
+Scope: MarkdownEditor controls and ExerciseEditor optional question video
+Replaces: separate Write/Preview buttons and irreversible local video-selection removal
+
+Write and Preview share one compact segmented control with a single outer border,
+a neutral filled selected segment, and visible keyboard focus. Keep ASignX tokens,
+squircle corners, pressed-state semantics and 44px targets on coarse pointers.
+
+Remember the removed question-video selection in local question-editor memory,
+separately for each applicable answer type. Add question video restores it if that
+sign remains published. A removed video stays absent from the save payload until
+explicitly restored; saving finalizes removal. Discarding/closing the lesson clears
+this temporary memory. Never overwrite another question's or camera target's selection.
+Keep both Add question video and Remove question video actions content-sized,
+including Add in the question body and Remove within the media-field grid.
+Preserve the text-link appearance. Use intrinsic width and start alignment on
+the button itself; it must not stretch into the empty row of the media grid.
+For these inline video actions, remove the generic text-button padding and minimum
+height so blank space around the text does not activate the action.
+Refined: 30 November 2026 | Source: user report of invisible clickable padding
+Status: Pending consistency review | Replaces: the transparent text-link removal action
+
+Add question first offers Multiple choice, True / false, Sign with camera, and
+Fingerspell a word. Selecting one creates the matching fields, expands the new
+question and focuses it. Keep the existing answer-type selector for later changes.
+
+Knowledge check is the main lesson-authoring section and is always open. It has
+no collapse control; only individual questions and Lesson signs may collapse.
+
+Use Up/Down outline actions instead of a manually editable lesson-order number.
+Changes remain local until Save lesson order; offer explicit discard and guard
+navigation against unsaved order. Disable reorder while a lesson is open and on
+published, archived or used lessons. Save the whole order atomically, reject stale
+outlines and preserve lesson IDs, content, awards and learner records.
+
+Course graphic customization starts collapsed. Keep the learner graphic preview
+visible; Customize graphic reveals manual settings and Undo/Redo/Randomize actions.
+Preserve graphic history while collapsed and expand before focusing invalid fields.
+
 ### Universal error dialog
 
 Use `ErrorDialog` through the single root `ErrorDialogHost` for form validation,
@@ -296,10 +373,10 @@ documented category palette.
 
 #### Course graphic disclosure and history
 
-Course title and Description stay visible. Course graphic is expanded initially
+Course title and Description stay visible. Course graphic customization starts collapsed
 and uses a heading button with a chevron, `aria-expanded` and `aria-controls`.
 Collapse only the manual banner settings, preserving their values and history.
-Undo, Redo and Randomize remain visible beside the heading in both states; the
+Undo, Redo and Randomize appear beside the heading while expanded; the
 chevron indicates additional manual editing options below. Keep learner preview
 and the Save/Cancel footer outside this disclosure.
 Expand the designer before focusing a graphic field with a validation error.
@@ -360,7 +437,7 @@ In the course content header, place the status above the title, aligned left.
 Use a responsive 26–34px title with natural wrapping; never leave the status
 floating to the right of a multiline title. Edit and lifecycle actions have
 decorative SVG icons beside their labels; Import remains an icon-only link.
-Group lesson title, order and XP on one compact desktop row, with the title taking
+Group lesson title and XP on one compact desktop row, with the title taking
 most space. Stack these fields on phones. Keep written material and sign settings
 available below this row and preserve the existing card footer behavior.
 Draft uses pale amber #fff3d8 with dark amber #7a5b22; Published uses pale green
@@ -376,8 +453,8 @@ The details form's Back and Cancel then return to that course's lessons, even
 after a refresh. Edits opened from Manage courses keep the course-list destination.
 Accept only this known context, not arbitrary return URLs.
 
-Lesson title, order, XP and written material precede Lesson signs and Knowledge
-check disclosures. Include selected sign and question counts. Preserve edits
+Lesson title, XP and written material precede Lesson signs and the always-open
+Knowledge check section. Include selected sign and question counts. Preserve edits
 while collapsed; reopen a section before focusing invalid fields.
 When opening a saved lesson, collapse its saved questions by default. Newly added
 questions start expanded. Validation reopens invalid questions without losing edits.
@@ -403,7 +480,7 @@ choice clears the answer selection; never silently pick another answer.
 True/false shows only its True/False correct-answer selector and optional question video, without choice
 mutation controls. Recognition and fingerspelling show target sign/word fields,
 without choice or correct-answer controls. Stack toolbar controls on narrow screens.
-Only title, order and XP are required for draft saving. Written material is required before
+Only title and XP require author input for draft saving; lesson order is assigned automatically. Written material is required before
 publication, not before saving a draft. Show library videos only where available;
 do not invent thumbnails or require clips for text-only sign references.
 Each question is also independently collapsible, with a 44px-or-larger heading

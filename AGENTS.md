@@ -5,6 +5,11 @@ It records the approved website and badge design choices. Reuse the existing tok
 dashboard shell, shared components, and SVG badge renderer. Update that guide when
 the user approves a new shared design rule.
 
+Mark new or revised shared design rules Pending consistency review, with date,
+author/source when known and superseded guidance, following the process in
+docs/Design-System.md. Pending rules may be used immediately; the compiled guide
+still needs a recorded review for overlaps and contradictions before finalization.
+
 Keep database migrations additive where possible and maintain the schema sources,
 data dictionary, and relevant tests alongside database changes. Existing learner
 awards and isolated guest-session behavior must be preserved.

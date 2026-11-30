@@ -14,6 +14,30 @@ try{
  const props={question:saved,savedQuestion:structuredClone(saved),index:0,signs:[],onChange:value=>{change=value},onRemove:()=>removed++}
  function render(extra={}){h.i=0;h.r=0;return Editor({...props,...extra})}
  let tree=render();assert.equal(find(tree,n=>n.props?.status).props.status,'saved')
+ assert.equal(find(tree,n=>n.props?.id==='exercise-0-sign_id'),undefined,'Text-only questions hide optional media initially')
+ find(tree,n=>n.type==='button'&&n.props.children==='Add question video').props.onClick();tree=render()
+ assert.ok(find(tree,n=>n.props?.id==='exercise-0-sign_id'),'Add video reveals the existing sign picker')
+ find(tree,n=>n.type==='button'&&n.props.children==='Remove question video').props.onClick();tree=render()
+ assert.deepEqual(change,{sign_id:null});change=null
+ assert.equal(find(tree,n=>n.props?.id==='exercise-0-sign_id'),undefined)
+ tree=render({question:{...saved,sign_id:'A'}})
+ assert.ok(find(tree,n=>n.props?.id==='exercise-0-sign_id'),'Existing question videos reveal the selector')
+ let videoDraft={...saved,sign_id:'A'}
+ const videoProps={signs:[{id:'A',gloss:'A',is_published:true}],onChange:patch=>{videoDraft={...videoDraft,...patch}}}
+ tree=render({...videoProps,question:videoDraft})
+ find(tree,n=>n.type==='button'&&n.props.children==='Remove question video').props.onClick()
+ assert.equal(videoDraft.sign_id,null,'Removal clears the payload reference immediately')
+ tree=render({...videoProps,question:videoDraft})
+ find(tree,n=>n.type==='button'&&n.props.children==='Add question video').props.onClick()
+ assert.equal(videoDraft.sign_id,'A','Re-adding restores the locally remembered published video')
+ tree=render({...videoProps,question:videoDraft})
+ find(tree,n=>n.type==='button'&&n.props.children==='Remove question video').props.onClick()
+ tree=render({...videoProps,signs:[],question:videoDraft})
+ find(tree,n=>n.type==='button'&&n.props.children==='Add question video').props.onClick()
+ assert.equal(videoDraft.sign_id,null,'A no-longer-published video is not silently restored')
+ tree=render({question:{...saved,answer_type:'recognition',options:[]}})
+ assert.ok(find(tree,n=>n.props?.id==='exercise-0-sign_id'),'Camera targets are always directly visible')
+ tree=render()
  assert.equal(tree.props['data-invalid'],undefined)
  tree=render({errors:{'exercises.0.options.1.option_text':'Enter this answer choice.'}})
  assert.equal(tree.props['data-invalid'],true,'Any nested field error marks the entire question')
@@ -57,7 +81,7 @@ try{
  switchType('fingerspelling');assert.equal(draft.target_word,'HELLO')
  assert.equal('typeDrafts' in draft,false,'Alternate type drafts stay outside the save payload')
  let focusAfterMutation=0
- h.refs[1].current={focus(options){assert.equal(options.preventScroll,true);focusAfterMutation++}}
+ tree.props.ref.current={focus(options){assert.equal(options.preventScroll,true);focusAfterMutation++}}
  draft={...saved,options:Array.from({length:5},(_,i)=>({option_text:String(i),is_correct:i===0}))}
  tree=render({question:draft,onChange:patch=>{draft={...draft,...patch}}})
  find(tree,n=>n.type==='button'&&n.props?.children?.at?.(-1)==='Add choice').props.onClick()

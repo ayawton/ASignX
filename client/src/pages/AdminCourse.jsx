@@ -1,7 +1,9 @@
+import MarkdownContent from '../components/MarkdownContent'
+import MarkdownEditor from '../components/MarkdownEditor'
 import { showErrorDialog } from '../data/errorDialog'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, BookOpen, Plus, CheckCircle2, ChevronDown, ChevronRight, Import, Pencil } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowLeft, BookOpen, Plus, CheckCircle2, ChevronDown, ChevronRight, Import, Pencil } from 'lucide-react'
 import { api, useAuth } from '../auth'
 import CourseLifecycle from '../components/CourseLifecycle'
 import CourseStatus from '../components/CourseStatus'
@@ -15,10 +17,11 @@ import { lessonDraft, lessonChanged, lessonErrors, questionEditorKey, withQuesti
 import './Admin.css'
 
 const required = <span className="field-required" role="img" aria-label="Required">*</span>
-const blankQuestion = () => withQuestionEditorKey(
+const questionTypes = { choice: 'Multiple choice', boolean: 'True / false', recognition: 'Sign with camera', fingerspelling: 'Fingerspell a word' }
+const blankQuestion = (type = 'choice') => withQuestionEditorKey(
     {
-        answer_type: 'choice',
-        prompt: '', options: [
+        answer_type: type,
+        prompt: '', options: ['recognition', 'fingerspelling'].includes(type) ? [] : type === 'boolean' ? [{ option_text: 'True', is_correct: true }, { option_text: 'False', is_correct: false }] : [
             { option_text: '', is_correct: true },
             { option_text: '', is_correct: false }
         ]
@@ -40,6 +43,8 @@ function CourseEditor({ id }) {
     const [collapsedQuestions, setCollapsedQuestions] = useState([])
     const [orderAnnouncement, setOrderAnnouncement] = useState('')
     const [focusQuestionKey, setFocusQuestionKey] = useState(null)
+    const [questionPickerOpen, setQuestionPickerOpen] = useState(false)
+    const [lessonOrder, setLessonOrder] = useState(null)
     const [dialog, setDialog] = useState(null)
     const [signRemovalNote, setSignRemovalNote] = useState('')
     const pendingDialog = useRef(null)
@@ -53,7 +58,7 @@ function CourseEditor({ id }) {
     const form = useRef(null), end = useRef(null), footer = useRef(null), heading = useRef(null), errorPanel = useRef(null)
     const frozen = Boolean(course?.is_published || course?.is_archived)
     const readOnly = Boolean(frozen || draft?.locked)
-    const dirty = !readOnly && lessonChanged(draft, baseline)
+    const dirty = Boolean(lessonOrder) || (!readOnly && lessonChanged(draft, baseline))
     const more = useFormScrollCue(form, end, footer, Boolean(draft))
 
     useEffect(() => {
@@ -98,6 +103,7 @@ function CourseEditor({ id }) {
     }
     function openLesson(lesson) {
         const next = lessonDraft(course, lesson)
+        setLessonOrder(null); setQuestionPickerOpen(false)
         setDraft(next); setBaseline(JSON.stringify(next)); setMessage(''); setSaveError(''); setFieldErrors({}); setConfirmPublish(false)
         setSignsOpen(!lesson)
         setCollapsedQuestions(next.exercises.map((_, index) => index))
@@ -111,10 +117,10 @@ function CourseEditor({ id }) {
         const apply = () => { setDraft(previous => ({ ...previous, [name]: value })); clearErrors(name) }
         if (name === 'sign_ids') {
             const removed = draft.sign_ids.filter(id => !value.includes(id))
-            const affected = draft.exercises.flatMap((question,index) => question.answer_type==='recognition'&&removed.includes(question.sign_id) ? [index+1] : [])
+            const affected = draft.exercises.flatMap((question, index) => question.answer_type === 'recognition' && removed.includes(question.sign_id) ? [index + 1] : [])
             if ((baseline && JSON.parse(baseline).sign_ids.some(id => removed.includes(id))) || affected.length) {
                 pendingDialog.current = apply
-                setSignRemovalNote(affected.length ? ` Camera target used in ${affected.map(index=>`Question ${index}`).join(', ')}. Choose a replacement target before saving; questions will not be deleted.` : '')
+                setSignRemovalNote(affected.length ? ` Camera target used in ${affected.map(index => `Question ${index}`).join(', ')}. Choose a replacement target before saving; questions will not be deleted.` : '')
                 setDialog('delete'); return
             }
         }
@@ -137,9 +143,10 @@ function CourseEditor({ id }) {
         field('exercises', draft.exercises.filter((_, i) => i !== index))
         setCollapsedQuestions(previous => previous.filter(value => value !== index).map(value => value > index ? value - 1 : value))
     }
-    function addQuestion() {
+    function addQuestion(type = 'choice') {
         if (busy || readOnly || draft.exercises.length >= 10) return
-        const added = blankQuestion()
+        const added = blankQuestion(type)
+        setQuestionPickerOpen(false)
         setDraft(previous => ({ ...previous, exercises: [...previous.exercises, added] }))
         setFocusQuestionKey(added[questionEditorKey])
     }
@@ -148,11 +155,11 @@ function CourseEditor({ id }) {
         const moved = moveQuestionState(draft, fieldErrors, collapsedQuestions, index, offset)
         if (!moved) return
         setDraft(moved.draft); setFieldErrors(moved.errors); setCollapsedQuestions(moved.collapsed)
-        setOrderAnnouncement(`Question ${index+1} moved to position ${index+offset+1}.`)
+        setOrderAnnouncement(`Question ${index + 1} moved to position ${index + offset + 1}.`)
     }
     function showErrors(errors) {
         setOrderAnnouncement('')
-        showErrorDialog({fields:errors})
+        showErrorDialog({ fields: errors })
         setFieldErrors(errors)
         if (errors.sign_ids) setSignsOpen(true)
         setCollapsedQuestions(previous => previous.filter(index => !Object.keys(errors).some(key => key.startsWith(`exercises.${index}.`))))
@@ -185,7 +192,22 @@ function CourseEditor({ id }) {
             setCourse(null); setConfirmPublish(false); setRevision(value => value + 1); setMessage('Course published. Learners can now enroll.')
         } catch (failure) { setSaveError(failure.message) } finally { setBusy(false) }
     }
-    const sortedLessons = [...(course?.lessons || [])].sort((a, b) => a.sort_order - b.sort_order)
+    const storedLessons = [...(course?.lessons || [])].sort((a, b) => a.sort_order - b.sort_order)
+    const sortedLessons = lessonOrder ? lessonOrder.map(id => course.lessons.find(lesson => lesson.id === id)) : storedLessons
+    function moveLesson(index, offset) {
+        const ids = sortedLessons.map(lesson => lesson.id)
+            ;[ids[index], ids[index + offset]] = [ids[index + offset], ids[index]]
+        setLessonOrder(ids.every((id, i) => id === storedLessons[i].id) ? null : ids)
+        setOrderAnnouncement(`Lesson moved to position ${index + offset + 1}. Save lesson order to apply.`)
+    }
+    async function saveLessonOrder() {
+        if (busy || draft || !lessonOrder) return
+        setBusy(true); setSaveError('')
+        try {
+            await api(`/admin/courses/${id}/lessons/order`, { method: 'PATCH', body: JSON.stringify({ lesson_ids: lessonOrder, expected_ids: storedLessons.map(lesson => lesson.id) }) })
+            setCourse(previous => ({ ...previous, lessons: lessonOrder.map((id, index) => ({ ...previous.lessons.find(lesson => lesson.id === id), sort_order: index + 1 })) })); setLessonOrder(null); setMessage('Lesson order saved.')
+        } catch (failure) { setSaveError(failure.message) } finally { setBusy(false) }
+    }
     return <section className="admin-authoring studio-section studio-page editor-workspace course-content-editor">
         {dialog &&
             <AppDialog title={dialog === 'delete' ? 'Remove sign link?' : dialog === 'discard' ? 'Discard unsaved changes?' : 'Finish editing this lesson'}
@@ -196,7 +218,7 @@ function CourseEditor({ id }) {
                     {dialog === 'delete'
                         ? `Removing the sign link takes effect when you save the lesson; the library sign itself is preserved.${signRemovalNote}`
                         : dialog === 'discard'
-                            ? 'Your unsaved lesson changes will be lost.'
+                            ? 'Your unsaved lesson or outline changes will be lost.'
                             : 'Save or close the lesson editor before publishing this course.'
                     }
                 </p>
@@ -240,9 +262,7 @@ function CourseEditor({ id }) {
                                 </h1>
                             </div>
                             {course.description &&
-                                <p>
-                                    {course.description}
-                                </p>
+                                <MarkdownContent>{course.description}</MarkdownContent>
                             }
                         </div>
                     </header>
@@ -254,12 +274,12 @@ function CourseEditor({ id }) {
                                 Edit course details
                             </Link>
                             <CourseLifecycle course={course}
-                                disabled={busy || Boolean(draft)}
+                                disabled={busy || Boolean(draft) || Boolean(lessonOrder)}
                                 onChanged={() => { setCourse(null); setRevision(value => value + 1) }} />
                         </div>
                         {!course.is_published &&
                             <button className="btn course-publish-button" type="button"
-                                disabled={busy || !course.lessons.length}
+                                disabled={busy || !course.lessons.length || Boolean(lessonOrder)}
                                 onClick={() => {
                                     if (draft) {
                                         setDialog('publish')
@@ -315,7 +335,7 @@ function CourseEditor({ id }) {
                                     <BookOpen size={20} aria-hidden="true" />
                                     Course outline
                                 </h2>
-                                {!frozen && !draft &&
+                                {!frozen && !draft && !lessonOrder &&
                                     <Link className="btn btn-secondary course-import-button"
                                         to={`/dashboard/admin/courses/${id}/import`}
                                         aria-label="Import lessons" title="Import lessons">
@@ -327,13 +347,13 @@ function CourseEditor({ id }) {
                                 {course.lessons.length} {course.lessons.length === 1 ? 'lesson' : 'lessons'} in course order
                             </p>
                             <ol className="course-lesson-list">
-                                {sortedLessons.map(lesson =>
-                                    <li key={lesson.id}>
+                                {sortedLessons.map((lesson, index) =>
+                                    <li key={lesson.id} className="course-outline-row">
                                         <button type="button" disabled={busy}
                                             aria-current={draft?.lesson_id === lesson.id ? 'true' : undefined}
                                             onClick={() => { if (draft?.lesson_id !== lesson.id) open(lesson) }}>
                                             <span className="course-lesson-number">
-                                                {lesson.sort_order}
+                                                {index + 1}
                                             </span>
                                             <span>
                                                 <strong>
@@ -344,9 +364,53 @@ function CourseEditor({ id }) {
                                                 </small>
                                             </span>
                                         </button>
+                                        {!frozen &&
+                                            <div className="course-outline-reorder">
+                                                <button type="button" className="reorder-icon-button"
+                                                    disabled={busy
+                                                        || Boolean(draft)
+                                                        || index === 0
+                                                        || course.lessons.some(item => item.locked)}
+                                                    aria-label={`Move ${lesson.title} up`}
+                                                    onClick={() => moveLesson(index, -1)}>
+                                                    <ArrowUp size={17} aria-hidden="true" />
+                                                </button>
+
+                                                <button type="button" className="reorder-icon-button"
+                                                    disabled={busy
+                                                        || Boolean(draft)
+                                                        || index === sortedLessons.length - 1
+                                                        || course.lessons.some(item => item.locked)}
+                                                    aria-label={`Move ${lesson.title} down`}
+                                                    onClick={() => moveLesson(index, 1)}>
+                                                    <ArrowDown size={17} aria-hidden="true" />
+                                                </button>
+                                            </div>
+                                        }
                                     </li>)
                                 }
                             </ol>
+                            <p className="course-editor-sr-only" role="status">{orderAnnouncement}</p>
+                            {draft &&
+                                !frozen &&
+                                <small>
+                                    Save or close the lesson to reorder lessons.
+                                </small>
+                            }
+
+                            {lessonOrder &&
+                                <div className="course-order-actions">
+                                    <p role="status">
+                                        Unsaved lesson order
+                                    </p>
+                                    <button className="btn" type="button" disabled={busy} onClick={saveLessonOrder}>
+                                        Save lesson order
+                                    </button>
+                                    <button className="text-link" type="button" disabled={busy} onClick={() => setLessonOrder(null)}>
+                                        Discard order changes
+                                    </button>
+                                </div>
+                            }
 
                             {!course.lessons.length &&
                                 <p>
@@ -399,19 +463,7 @@ function CourseEditor({ id }) {
                                         </label>
 
                                         <div className="admin-field-pair">
-                                            <label>
-                                                <span>
-                                                    Lesson order {required}
-                                                </span>
-                                                <input {...invalid('sort_order')}
-                                                    disabled={readOnly}
-                                                    type="number"
-                                                    required min={1}
-                                                    max={2147483647}
-                                                    value={draft.sort_order}
-                                                    onChange={event => field('sort_order', event.target.value === '' ? '' : Number(event.target.value))} />
-                                                {fieldError('sort_order')}
-                                            </label>
+                                            {fieldError('sort_order')}
 
                                             <label>
                                                 <span>XP reward {required}</span>
@@ -428,19 +480,15 @@ function CourseEditor({ id }) {
 
                                     </div>
 
-                                    <label>
-                                        Written lesson material
-                                        <textarea {...invalid('content')}
-                                            disabled={readOnly}
-                                            rows={6}
-                                            maxLength={6000}
-                                            value={draft.content}
-                                            onChange={event => field('content', event.target.value)} />
-                                        {fieldError('content')}
-                                    </label>
+                                    <MarkdownEditor label="Written lesson material" {...invalid('content')}
+                                        disabled={readOnly}
+                                        rows={6}
+                                        maxLength={6000}
+                                        value={draft.content}
+                                        onChange={event => field('content', event.target.value)} error={fieldError('content')} />
 
                                     <small>
-                                        Plain text, up to 6,000 characters. Material can be added later, but is required before publishing.
+                                        Up to 6,000 characters. Material can be added later, but is required before publishing.
                                     </small>
 
                                     <section className="course-editor-disclosure">
@@ -474,9 +522,10 @@ function CourseEditor({ id }) {
                                             }
                                             <LessonSigns {...invalid('sign_ids')} signs={signs} signIds={draft.sign_ids}
                                                 questions={draft.exercises} readOnly={readOnly} active={signsOpen}
-                                                onChange={ids=>field('sign_ids',ids)} />
+                                                onChange={ids => field('sign_ids', ids)} />
                                         </div>
                                     </section>
+
                                     <section className="course-editor-disclosure">
                                         <h3>
                                             <span className="course-section-heading">Knowledge check
@@ -490,8 +539,12 @@ function CourseEditor({ id }) {
                                             <p>
                                                 Questions are optional. Camera targets are checked against the running recognition model when saving.
                                             </p>
+
                                             {fieldError('exercises')}
-                                            <p className="course-editor-sr-only" role="status">{orderAnnouncement}</p>
+
+                                            <p className="course-editor-sr-only" role="status">
+                                                {orderAnnouncement}
+                                            </p>
                                             {
                                                 draft.exercises.map(
                                                     (item, index) =>
@@ -504,8 +557,8 @@ function CourseEditor({ id }) {
                                                             errors={fieldErrors}
                                                             disabled={readOnly}
                                                             active={true}
-                                                            focusOnAdd={item[questionEditorKey]===focusQuestionKey} canMoveUp={index>0} canMoveDown={index<draft.exercises.length-1}
-                                                            onMove={offset=>moveQuestion(index,offset)}
+                                                            focusOnAdd={item[questionEditorKey] === focusQuestionKey} canMoveUp={index > 0} canMoveDown={index < draft.exercises.length - 1}
+                                                            onMove={offset => moveQuestion(index, offset)}
                                                             expanded={!collapsedQuestions.includes(index)}
                                                             onExpandedChange={expanded => setCollapsedQuestions(previous => expanded ? previous.filter(value => value !== index) : [...previous, index])}
                                                             onChange={change => question(index, change)}
@@ -515,10 +568,21 @@ function CourseEditor({ id }) {
 
                                             {
                                                 draft.exercises.length < 10 &&
-                                                <button className="btn btn-secondary" type="button" disabled={readOnly} onClick={addQuestion}>
+                                                <button className="btn btn-secondary" type="button" disabled={readOnly} aria-expanded={questionPickerOpen} aria-controls="lesson-question-types" onClick={() => setQuestionPickerOpen(value => !value)}>
                                                     <Plus size={16} aria-hidden="true" />
                                                     Add question
                                                 </button>
+                                            }
+
+                                            {questionPickerOpen &&
+                                                !readOnly &&
+                                                <div id="lesson-question-types" className="question-type-picker" role="group" aria-label="Choose question type">
+                                                    {Object.entries(questionTypes).map(([type, label]) =>
+                                                        <button key={type} className="btn btn-secondary" type="button" onClick={() => addQuestion(type)}>
+                                                            {label}
+                                                        </button>)
+                                                    }
+                                                </div>
                                             }
                                         </div>
 

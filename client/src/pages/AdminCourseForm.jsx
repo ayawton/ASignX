@@ -5,6 +5,7 @@ import { api } from '../auth'
 import { ArrowDown, ArrowLeft, ChevronDown, ChevronRight, Undo2, Redo2 } from 'lucide-react'
 import CourseCover from '../components/CourseCover'
 import CourseCard from '../components/CourseCard'
+import MarkdownEditor from '../components/MarkdownEditor'
 import './Admin.css'
 import { coverLayouts, coverPalettes } from '../components/coverOptions'
 import { coverFonts } from '../components/coverFonts'
@@ -24,7 +25,7 @@ function CourseForm({ id }) {
     const footerRef = useRef(null)
     const [fieldErrors, setFieldErrors] = useState({})
     const [moreBelow, setMoreBelow] = useState(false)
-    const [graphicOpen, setGraphicOpen] = useState(true)
+    const [graphicOpen, setGraphicOpen] = useState(false)
     const [editor, setEditor] = useState(createGraphicHistory({ title: '', description: '', cover_text: '', cover_style: 'plain', cover_tone: 'sky', cover_font: 'outfit', cover_weight: '600', cover_density: 5, cover_angle: -18, cover_size: 100 }))
     const value = editor.value
     function setValue(next) { setEditor(createGraphicHistory(next)) }
@@ -146,26 +147,21 @@ function CourseForm({ id }) {
                                 onChange={e => field('title', e.target.value)} />
                             {fieldError('title')}
                         </label>
-                        <label>
-                            Description
-                            <textarea {...invalid('description')} rows={4}
+                        <MarkdownEditor label="Description" {...invalid('description')} rows={4}
                                 maxLength={5000}
                                 value={value.description || ''}
-                                onChange={e => field('description', e.target.value)} />
-                            {fieldError('description')}
-                        </label>
+                                onChange={e => field('description', e.target.value)} error={fieldError('description')} />
                         <div className="course-graphic-heading">
-                            <h2>
+                            <h2>Course graphic</h2>
                                 <button type="button" className="course-graphic-toggle" aria-expanded={graphicOpen} aria-controls="course-graphic-settings" title="Show or hide manual banner settings" onClick={() => setGraphicOpen(open => !open)}>
-                                    Course graphic
+                                    {graphicOpen ? 'Hide customization' : 'Customize graphic'}
                                     {
                                         graphicOpen
                                             ? <ChevronDown size={20} aria-hidden="true" />
                                             : <ChevronRight size={20} aria-hidden="true" />
                                     }
                                 </button>
-                            </h2>
-                            <div className="graphic-random-actions">
+                            <div className="graphic-random-actions" hidden={!graphicOpen}>
 
                                 <button className="btn btn-secondary graphic-history-button" type="button" title="Undo graphic change" aria-label="Undo graphic change"
                                     disabled={!editor.past.length && !editor.gesture}

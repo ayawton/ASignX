@@ -1,3 +1,4 @@
+import MarkdownContent from '../components/MarkdownContent'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import Link from '../components/WorkspaceLink'
@@ -66,7 +67,7 @@ function LessonContent({id}){
    {message&&<p className="admin-notice" role="status">{message}</p>}
    <article className="studio-lesson-card">
     {results?<div className="lesson-completion"><span className="lesson-earned-xp">{run.xp_earned} XP earned this run</span><h2>{run.perfect?'Perfect run!':'Lesson completed'}</h2><p>{run.questions.filter(q=>q.correct).length} of {run.questions.length} answers correct.</p><p>{run.replay?'This replay awards 25% of the XP for its correct answers.':run.perfect?'You have perfected this lesson. Future runs award reduced XP.':'You can retry to earn the remaining XP for questions you have not answered correctly yet.'}</p><div className="lesson-navigation">{path?.next&&<Link className="btn" to={`/learn/lessons/${path.next.id}`}>Next lesson: {path.next.title}</Link>}<button className="btn btn-secondary" disabled={busy||noHearts} onClick={start}>{run.perfect||run.replay?'Practice again':'Retry lesson'}</button><button className="btn btn-secondary" onClick={()=>{setReview(true);setIndex(0);setShowQuestions(Boolean(exercises.length))}}>Review answers</button><button className="text-link" onClick={()=>{setReview(true);setShowQuestions(false)}}>Review material</button><Link className="text-link" to={`/learn/courses/${lesson.course_id}`}>Back to course</Link></div></div>:!showQuestions?<>
-     <h2>Lesson material</h2><p style={{whiteSpace:'pre-wrap'}}>{lesson.content||'No written material has been added yet.'}</p>
+     <h2>Lesson material</h2><MarkdownContent>{lesson.content||'No written material has been added yet.'}</MarkdownContent>
      {lesson.signs.map(sign=><section className="studio-signing-tip lesson-sign" key={sign.id}><div><h3>{sign.gloss}</h3><p>{sign.meaning}</p>{sign.instructions&&<p style={{whiteSpace:'pre-wrap'}}>{sign.instructions}</p>}<SignVideo path={sign.demo_path} label={sign.gloss} loop autoPlay/></div></section>)}
      <button className="btn" disabled={busy||noHearts} onClick={start}>{busy?'Starting…':run&&!run.completed_at?'Resume attempt':'I’ve reviewed the material | Start'}</button>
     </>:<>

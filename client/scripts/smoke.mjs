@@ -34,7 +34,7 @@ try {
  const { default: CourseTextImport } = await vite.ssrLoadModule('/src/pages/CourseTextImport.jsx')
  const importer = renderToString(h(MemoryRouter, null, h(CourseTextImport)))
  assert.ok(importer.includes('Create a course from text') && importer.includes('Preview structure'))
- assert.ok(importer.includes('asignx-course-template.txt') && importer.includes('text/plain') && importer.includes('accept=".txt,text/plain"'))
+ assert.ok(importer.includes('asignx-course-template.txt') && importer.includes('text/plain') && importer.includes('accept=".txt,.md,text/plain,text/markdown"'))
  assert.match(importer, /<button[^>]*disabled=""[^>]*>Create draft course<\/button>/, 'Save stays visible but disabled before a successful preview')
  assert.equal((importer.match(/>Preview structure<\/button>/g)||[]).length,1,'Import actions are not duplicated at the panel bottoms')
  const sourceCard=importer.match(/<form id="course-import-source"[\s\S]*?<\/form>/)?.[0]||''

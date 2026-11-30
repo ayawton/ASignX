@@ -24,6 +24,18 @@ test('malformed imports report source lines and reject ambiguous or unsupported 
  assert.throws(()=>parseCourseText('Course: C\nLesson: L\nContent: Read\n'+Array(11).fill('Question: boolean | True?\nAnswer: true').join('\n')),/10 questions/);
 });
 const db=new PGlite();let routes,admin,requireAdmin;
+test('Markdown blocks preserve bold and markers while duplicate correct choices fail',()=>{
+ const markdown='Course: Markdown\nDescription: |\n  **Welcome**\nLesson: Read\nContent: |\n  ## Practice\n  * A Markdown list\n  **Important**\nQuestion: choice | Pick one\n* text: A\n- text: B';
+ assert.equal(parseCourseText(markdown).lessons[0].content,'## Practice\n* A Markdown list\n**Important**');
+ assert.throws(()=>parseCourseText(markdown.replace('- text: B','* text: B')),/Line 9:.*exactly one correct answer/);
+ assert.throws(()=>parseCourseText(markdown.replace('* text: A','** A')),/Line 10:/);
+});
+test('explicit mixed choices and optional question videos preserve media references',()=>{
+ const plan=parseCourseText('Course: Mixed\nLesson: L\nContent: Read\nQuestion: choice | Choose A\nVideo: A\n* video: A\n- text: Letter B\nQuestion: boolean | Is A shown?\nVideo: A\nAnswer: true');
+ assert.equal(plan.lessons[0].exercises[0].video,'A');
+ assert.deepEqual(plan.lessons[0].exercises[0].options,[{option_text:'A',is_correct:true,video_label:'A'},{option_text:'Letter B',is_correct:false}]);
+ assert.equal(plan.lessons[0].exercises[1].video,'A');
+});
 before(async()=>{
  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
  create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz, is_anonymous boolean NOT NULL DEFAULT false);
@@ -64,11 +76,15 @@ test('imports stay behind the admin role guard and preview creates no data',asyn
  const preview=await call('/courses/import/preview',{text});assert.equal(preview.code,200);assert.equal(preview.body.lessons[0].exercises.length,2);assert.equal(await scalar('select count(*) from courses'),0);
 });
 test('import saves an editable draft atomically, guards retries and appends in order',async()=>{
+ const preview=await call('/courses/import/preview',{text,import_id:id(10)});
  const created=await call('/courses/import',{text,import_id:id(10)});assert.equal(created.code,201);assert.equal(created.body.lesson_count,1);
+ const cover=await db.query('select cover_text,cover_style,cover_tone,cover_font,cover_weight,cover_size,cover_angle,cover_density from courses');
+ assert.deepEqual(cover.rows[0],preview.body.cover,'Saved graphic must match preview');
  assert.equal(await scalar('select is_published from courses'),false);assert.equal(await scalar('select is_published from lessons'),false);assert.equal(await scalar('select count(*) from exercise_options'),4);
  assert.equal((await call('/courses/import',{text,import_id:id(10)})).code,409);assert.equal(await scalar('select count(*) from courses'),1);
  const extra='Lesson: Added\nContent: More material';
  const appended=await call('/courses/:id/import',{text:extra,import_id:id(11)},id(10));assert.equal(appended.code,201);
+ assert.deepEqual((await db.query('select cover_text,cover_style,cover_tone,cover_font,cover_weight,cover_size,cover_angle,cover_density from courses')).rows[0],cover.rows[0],'Appending lessons preserves the graphic');
  assert.equal(await scalar("select sort_order from lessons where title='Added'"),2);
  assert.equal((await call('/courses/:id/import',{text:extra,import_id:id(11)},id(10))).code,409);
  await db.exec('update lessons set is_published=true;update courses set is_published=true');

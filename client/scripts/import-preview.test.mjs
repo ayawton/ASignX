@@ -8,9 +8,11 @@ const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr
  name:'import-preview-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/CourseTextImport.jsx'))return
+  if(['../components/MarkdownContent','../components/CourseCover'].includes(source))return '\0import-preview-component'
   if(['react','react-router-dom','../auth','../useImportCardLayout'].includes(source))return '\0import-preview-test:'+source
  },
  load(id){
+  if(id==='\0import-preview-component')return `export default function PreviewContent(){return null}`
   if(!id.startsWith('\0import-preview-test:'))return
   if(id.endsWith(':react'))return `const h=globalThis.__importPreviewTest;
    export function useState(initial){const i=h.stateIndex++;if(!(i in h.states))h.states[i]=initial;return [h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}

@@ -12,6 +12,7 @@ const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr
  name:'content-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/AdminCourse.jsx'))return
+  if(['../components/MarkdownContent','../components/MarkdownEditor'].includes(source))return '\0content-test:'+source
   if(['react','react-router-dom','../auth','../components/CourseLifecycle','../components/ExerciseEditor','../components/LessonSigns','../components/SignPreview','../components/SignPreviewProvider','../components/SaveState','../components/CustomSelect','../components/AppDialog','../useFormScrollCue'].includes(source))return '\0content-test:'+source
  },
  load(id){
@@ -77,11 +78,10 @@ try{
  assert.equal(input(tree,'title').props['aria-invalid'],true)
  assert.equal(h.calls.filter(call=>call.method==='POST').length,0)
  input(tree,'title').props.onChange({target:{value:'Saved lesson'}});tree=render()
- input(tree,'sort_order').props.onChange({target:{value:'1'}});tree=render()
- await submit(tree);tree=render()
- assert.equal(input(tree,'sort_order').props['aria-invalid'],true,'Duplicate order is shown beside the field')
- input(tree,'sort_order').props.onChange({target:{value:'2'}});tree=render()
+ assert.equal(input(tree,'sort_order'),undefined,'Order is managed through outline arrows')
  find(tree,n=>n.type==='button'&&Array.isArray(n.props.children)&&n.props.children.at(-1)==='Add question').props.onClick();tree=render()
+ assert.ok(find(tree,n=>n.props?.id==='lesson-question-types'),'Add question first presents types')
+ find(tree,n=>n.type==='button'&&n.props.children==='Multiple choice').props.onClick();tree=render()
  assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,true,'New questions start expanded')
  find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.onExpandedChange(false);tree=render()
  assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,false,'Questions collapse without removing their data')
@@ -115,6 +115,7 @@ try{
  lesson(tree,0).props.onClick();tree=render()
  assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,false,'Saved questions start collapsed')
  find(tree,n=>n.type==='button'&&Array.isArray(n.props.children)&&n.props.children.at(-1)==='Add question').props.onClick();tree=render()
+ find(tree,n=>n.type==='button'&&n.props.children==='Multiple choice').props.onClick();tree=render()
  assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===0).props.expanded,false,'Adding a question preserves saved question collapse')
  assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===1).props.expanded,true,'Added question opens beside collapsed saved questions')
  assert.equal(find(tree,n=>Boolean(n.props?.question)&&n.props.index===1).props.focusOnAdd,true,'Newly added question receives focus')
@@ -153,5 +154,13 @@ try{
  assert.equal(h.calls.length,beforeMove,'Reorder does not write to the database')
  await submit(tree)
  assert.deepEqual(JSON.parse(h.calls.at(-1).body).exercises.map(q=>q.id),['second','first'],'Save persists the authoring order')
- console.log('PASS lesson selection, discard protection, inline validation, duplicate orders, service errors, saving, question defaults and published locks')
+ tree=await mount(fixture)
+ const initialCalls=h.calls.length
+ find(tree,n=>n.props?.['aria-label']==='Move Lesson 1 down').props.onClick();tree=render()
+ assert.equal(h.calls.length,initialCalls,'Outline arrows do not write until saved')
+ assert.ok(find(tree,n=>n.props?.className?.includes('course-publish-button')).props.disabled,'Publication waits for the order to be saved')
+ await find(tree,n=>n.type==='button'&&n.props.children==='Save lesson order').props.onClick();tree=render()
+ assert.deepEqual(JSON.parse(h.calls.at(-1).body),{lesson_ids:['lesson2','lesson1'],expected_ids:['lesson1','lesson2']})
+ assert.equal(find(tree,n=>n.props?.className==='course-order-actions'),undefined)
+ console.log('PASS lesson selection, discard protection, inline validation, service errors, saving, type picker, explicit outline order save and published locks')
 }finally{await vite.close();delete globalThis.__contentTest;if(oldWindow)globalThis.window=oldWindow;else delete globalThis.window;if(oldDocument)globalThis.document=oldDocument;else delete globalThis.document;if(oldRaf)globalThis.requestAnimationFrame=oldRaf;else delete globalThis.requestAnimationFrame}

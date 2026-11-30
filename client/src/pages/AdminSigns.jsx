@@ -1,3 +1,4 @@
+import MarkdownEditor from '../components/MarkdownEditor'
 import { useEffect, useState } from 'react'
 import { api, useAuth } from '../auth'
 import './Admin.css'
@@ -32,9 +33,9 @@ function SignLibrary() {
     {draft.locked&&<p className="admin-notice">Published sign text is read only. You can attach or replace its demonstration below.</p>}
     <fieldset disabled={busy || Boolean(draft.locked)}>
      <label>Sign label<input required maxLength={100} placeholder="e.g. A or HELLO" value={draft.gloss} onChange={e=>field('gloss',e.target.value)} /></label><small>A unique vocabulary label, saved in uppercase.</small>
-     <label>Meaning<textarea required maxLength={2000} rows={2} value={draft.meaning} onChange={e=>field('meaning',e.target.value)} /></label>
+     <MarkdownEditor id="sign-meaning" label="Meaning" required maxLength={2000} rows={2} value={draft.meaning} onChange={e=>field('meaning',e.target.value)} />
      <label>Category<input maxLength={60} placeholder="e.g. Alphabet or Greetings" value={draft.category} onChange={e=>field('category',e.target.value)} /></label>
-     <label>Signing instructions<textarea maxLength={6000} rows={7} value={draft.instructions} onChange={e=>field('instructions',e.target.value)} /></label>
+     <MarkdownEditor id="sign-instructions" label="Signing instructions" maxLength={6000} rows={7} value={draft.instructions} onChange={e=>field('instructions',e.target.value)} />
     </fieldset>
     {draft.id?<SignVideoUpload key={draft.id} sign={draft} disabled={busy} onBusy={setBusy} onSaved={path=>{setDraft(previous=>({...previous,demo_path:path}));setSigns(rows=>rows.map(row=>row.id===draft.id?{...row,demo_path:path}:row));setMessage('Demonstration saved.')}} />:<p>Save this sign first to attach a demonstration video.</p>}
     {!(draft.locked)&&<><label className="admin-publish-check"><input type="checkbox" checked={draft.is_published} disabled={busy} onChange={e=>field('is_published',e.target.checked)} /> Publish this sign when saved</label><small>Publishing makes the sign available to learners and locks further edits.</small><div className="admin-actions"><button className="btn" disabled={busy || !draft.gloss.trim() || !draft.meaning.trim()}>{busy?'Saving…':draft.is_published?'Save and publish':'Save draft'}</button></div></>}

@@ -1,4 +1,3 @@
-import CustomSelect from '../components/CustomSelect'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'

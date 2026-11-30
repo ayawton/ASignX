@@ -1,3 +1,5 @@
+import MarkdownContent from '../components/MarkdownContent'
+import MarkdownEditor from '../components/MarkdownEditor'
 import AppDialog from '../components/AppDialog'
 import { showErrorDialog } from '../data/errorDialog'
 import CustomSelect from '../components/CustomSelect'
@@ -130,7 +132,7 @@ export default function AdminAchievements() {
     <div id="badge-panel-details" role="tabpanel" aria-labelledby="badge-tab-details" hidden={editorTab !== 'details'}>
     <fieldset disabled={busy}><legend>{form.id ? 'Edit badge' : 'Draft details'}</legend>
      <label><span className="field-label">Name <span className="field-required" role="img" aria-label="Required">*</span></span><input {...invalid('name')} required maxLength={100} value={form.name} onChange={e => field('name', e.target.value)} />{fieldError('name')}</label>
-     <label><span className="field-label">Description <span className="field-required" role="img" aria-label="Required">*</span></span><textarea {...invalid('description')} required maxLength={1000} rows={3} value={form.description} onChange={e => field('description', e.target.value)} />{fieldError('description')}</label>
+     <MarkdownEditor label="Description" {...invalid('description')} required maxLength={1000} rows={3} value={form.description} onChange={e => field('description', e.target.value)} error={fieldError('description')} />
      <label><span className="field-label">Requirement <span className="field-required" role="img" aria-label="Required">*</span></span><CustomSelect {...invalid('metric')} required disabled={form.requirement_locked} value={form.metric} onChange={e => field('metric', e.target.value)}>
       {Object.entries(achievementMetrics).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</CustomSelect>{fieldError('metric')}</label>
      <label><span className="field-label">Target <span className="field-required" role="img" aria-label="Required">*</span></span><input {...invalid('threshold')} type="number" required min={1} max={2147483647} disabled={form.requirement_locked} value={form.threshold} onChange={e => field('threshold', e.target.valueAsNumber || '')} />{fieldError('threshold')}</label>
@@ -159,7 +161,7 @@ export default function AdminAchievements() {
   </div> : selected ? <>
    <button className="text-link inspector-back" onClick={() => setSelected(null)}><ArrowLeft size={16} /> Back to badges</button>
    <div className="badge-inspector"><nav aria-label="Inspect a badge">{badges.map(b => <button key={b.id} aria-pressed={selected.id === b.id} onClick={() => setSelected(b)}>{b.name}</button>)}</nav>
-    <article className="studio-progress-panel inspector-detail"><BadgeArt badge={selected} /><h2>{selected.name}</h2><p>{selected.description}</p>
+    <article className="studio-progress-panel inspector-detail"><BadgeArt badge={selected} /><h2>{selected.name}</h2><MarkdownContent>{selected.description}</MarkdownContent>
      <dl><dt>Requirement</dt><dd>{selected.threshold} {achievementMetrics[selected.metric]?.toLowerCase()}</dd><dt>Tier</dt><dd>{badgeTiers[selected.tier || 'starter']}</dd><dt>Structure</dt><dd>{selected.milestone_group || 'Standalone challenge'}</dd><dt>Visibility</dt><dd>{selected.is_secret ? 'Secret until earned' : 'Visible'}</dd>
       {selected.is_secret && <><dt>Hint</dt><dd>{selected.hint || 'No hint'}</dd></>}<dt>Status</dt><dd>{statusLabels[selected.status]}</dd></dl>
      <div className="inspector-management-actions"><button className="btn" disabled={busy} onClick={() => edit(selected)}>Edit badge</button><button type="button" className="danger-icon-button" disabled={busy} title="Delete achievement" aria-label={`Delete ${selected.name} achievement`} onClick={() => { setDeleteError(''); setDeleteTarget(selected) }}><Trash2 size={18} aria-hidden="true" /></button></div></article>

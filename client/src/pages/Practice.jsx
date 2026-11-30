@@ -1,3 +1,4 @@
+import MarkdownContent from '../components/MarkdownContent'
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Link from '../components/WorkspaceLink'
@@ -66,7 +67,7 @@ export default function Practice() {
    </div>
   </article> : round?.question ? <article className="studio-progress-panel">
    <p>{round.correct_count} of 3 correct</p>
-   <h2>{round.question.prompt}</h2>
+   <MarkdownContent variant="prompt" className="question-prompt">{round.question.prompt}</MarkdownContent>
    <ExerciseChoices key={`${round.question.id}:${round.question.question_index}`} question={round.question} selected={selection} disabled={busy} onChoose={answer}/>
    {error && <button className="text-link" disabled={busy} onClick={() => request('start')}>Reload round</button>}
   </article> : <button className="btn" disabled={busy} onClick={() => request('start')}>

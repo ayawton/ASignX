@@ -1,3 +1,4 @@
+import MarkdownContent from './MarkdownContent'
 import { useState } from 'react'
 import { Eye } from 'lucide-react'
 import ContentPreviewModal from './ContentPreviewModal'
@@ -25,7 +26,7 @@ export default function QuestionPreview({ question, signs, onClose }) {
     const answer = selected === null ? null : question.options[Number(selected)]
     const validKey = question.options.filter(option => option.is_correct).length === 1
     return <ContentPreviewModal title="Question preview" className="question-preview-modal" onClose={onClose}>
-        <p className="question-preview-prompt">{question.prompt || 'Add question text to preview the instructions.'}</p>
+        <MarkdownContent variant="prompt" className="question-preview-prompt">{question.prompt || 'Add question text to preview the instructions.'}</MarkdownContent>
         {camera ? <>
             <p>{type === 'fingerspelling' ? `Fingerspell ${question.target_word || 'your target word'}.` : `Sign ${target?.gloss || 'the target sign'}.`}</p>
             <p className="question-preview-note">The learner starts their camera here. Camera access is not requested in this preview.</p>

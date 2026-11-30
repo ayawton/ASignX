@@ -1,3 +1,4 @@
+import MarkdownEditor from './MarkdownEditor'
 import CustomSelect from './CustomSelect'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Trash2, Plus, ListChecks, CircleCheck, Camera, SpellCheck, ArrowUp, ArrowDown } from 'lucide-react'
@@ -158,14 +159,7 @@ export default function ExerciseEditor({
             }
         </div>
         <fieldset id={panelId} className="exercise-question-body" hidden={!open} aria-labelledby={`${panelId}-toggle`}>
-            <label>
-                <span>
-                    Question text {required}
-                </span>
-                <input {...invalid('prompt')} disabled={disabled} required maxLength={1000} value={q.prompt}
-                    onChange={e => onChange({ prompt: e.target.value })} />
-                {fieldError('prompt')}
-            </label>
+            <MarkdownEditor label="Question text" variant="prompt" {...invalid('prompt')} disabled={disabled} required maxLength={1000} rows={3} value={q.prompt} onChange={e => onChange({ prompt: e.target.value })} error={fieldError('prompt')} />
             <div className="exercise-answer-toolbar">
                 <label>
                     <span>

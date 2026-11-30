@@ -73,6 +73,28 @@ Parser and disposable-database tests cover all answer types, template compatibil
 From `server/`, run `npm run build` and `node scripts/check-course-import.mjs` with DATABASE_URL configured to exercise the actual PostgreSQL driver using transaction fixtures that always roll back. This verifies handler persistence and publication constraints, not browser interaction or live-camera accuracy.
 # Visual and word exercise additions
 
+## Safe Markdown throughout learning content
+
+Description and Content blocks support document Markdown. Prompts support bold,
+italics and short lists; text choices support inline emphasis/code. Links are
+disabled in prompts and answers so answer controls cannot contain navigation.
+Raw HTML, scripts, images, iframes and custom styles are never rendered. Document
+links use an explicit safe-protocol policy. These restrictions apply equally to
+import previews, author previews, learner lessons and Practice.
+
+Keep question headers and choice markers in the import syntax. For example:
+
+```text
+Question: choice | Which handshape represents **A**?
+* text: **Curled fingers** with the thumb beside them
+- text: Four fingers held upright together
+```
+
+The canonical formatted course examples are in
+`docs/course-imports/fingerspelling-foundations.txt` and
+`docs/course-imports/fingerspelling-foundations-2.txt`. Import one file at a time;
+existing saved courses are not automatically changed when these files are edited.
+
 The lesson editor groups `watch_choice` and `video_choice` under Multiple choice.
 Their text-import syntax below remains supported. After import, admins can choose
 Text or Video independently for each answer and optionally attach a question video.

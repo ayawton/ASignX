@@ -1,23 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { AuthCallback, ForgotPassword, ResetPassword, Login, Register } from './pages/Auth'
 import Guest from './pages/Guest'
 import Lesson from './pages/Lesson'
 import Course from './pages/Course'
-import Practice from './pages/Practice'
-import AccountLesson from './pages/AccountLesson'
 import AdminCourses from './pages/AdminCourses'
-import AdminCourseForm from './pages/AdminCourseForm'
-import CourseTextImport from './pages/CourseTextImport'
-import AdminCourse from './pages/AdminCourse'
-import AdminAchievements from './pages/AdminAchievements'
 import AdminOverview from './pages/AdminOverview'
-import AdminSigns from './pages/AdminSigns'
-import Live from './pages/Live'
-import Arcade from './pages/Arcade'
-import Profile from './pages/Profile'
-import Progress from './pages/Progress'
 import Dashboard from './pages/Dashboard'
 import DashboardLayout from './components/DashboardLayout'
 import { Home, Learn, Courses, About, NotFound } from './Studio'
@@ -27,6 +16,17 @@ import './simple.css'
 import './design.css'
 import './lesson.css'
 import { Protected, useAuth } from './auth'
+const Practice = lazy(() => import('./pages/Practice'))
+const AccountLesson = lazy(() => import('./pages/AccountLesson'))
+const AdminCourseForm = lazy(() => import('./pages/AdminCourseForm'))
+const CourseTextImport = lazy(() => import('./pages/CourseTextImport'))
+const AdminCourse = lazy(() => import('./pages/AdminCourse'))
+const AdminAchievements = lazy(() => import('./pages/AdminAchievements'))
+const AdminSigns = lazy(() => import('./pages/AdminSigns'))
+const Live = lazy(() => import('./pages/Live'))
+const Arcade = lazy(() => import('./pages/Arcade'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Progress = lazy(() => import('./pages/Progress'))
 function Header() { const { user } = useAuth(); const [open, setOpen] = useState(false); const { pathname } = useLocation(); useEffect(() => { window.scrollTo(0, 0) }, [pathname]); return <header className="site-header"><div className="container nav"><Brand /><button className="menu-toggle" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button><nav id="main-navigation" onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }} className={open ? 'navigation is-open' : 'navigation'} aria-label="Main navigation" onClick={() => setOpen(false)}><div className="nav-links">{user && <NavLink to="/dashboard">Dashboard</NavLink>}<NavLink to="/" end>Home</NavLink><NavLink to="/live">ASignLive <span className="nav-dot" /></NavLink><NavLink to="/learn">ASign Learn</NavLink><NavLink to="/about">Our story</NavLink></div><div className="nav-actions"><Link to={user ? "/dashboard" : "/login"}>{user ? "Your dashboard" : "Log in"}</Link><Button to="/learn">Let’s get signing <ArrowUpRight size={16} /></Button></div></nav></div></header> }
 function Footer() { return <footer className="site-footer"><div className="container footer-top"><div><Brand /><p>Learn and practice American Sign Language.</p></div><div><h3>Find your way</h3><Link to="/live">ASignLive</Link><Link to="/learn">ASign Learn</Link><Link to="/learn/courses">All courses</Link><Link to="/learn/arcade">Sign Strike arcade</Link></div><div><h3>Make it yours</h3><Link to="/progress">Your progress</Link><Link to="/profile">Your profile</Link><Link to="/about">About ASignX</Link></div></div><div className="container footer-bottom"><span>© 2026 ASignX. An academic project.</span></div></footer> }
 function PracticeRedirect() {
@@ -36,7 +36,7 @@ function PracticeRedirect() {
 export default function App() {
  const { pathname } = useLocation()
  const workspace = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
- return <><a className="skip-link" href="#main">Skip to content</a>{!workspace && <Header />}<main id="main"><Routes>
+ return <><a className="skip-link" href="#main">Skip to content</a>{!workspace && <Header />}<main id="main"><Suspense fallback={<p className="container studio-section" role="status">Loading page…</p>}><Routes>
   <Route path="/" element={<Home />} />
   <Route path="/learn" element={<Learn />} />
   <Route path="/learn/arcade" element={<Arcade />} />
@@ -77,5 +77,5 @@ export default function App() {
   <Route path="/register" element={<Register />} />
   <Route path="/about" element={<About />} />
   <Route path="*" element={<NotFound />} />
- </Routes></main>{!workspace && <Footer />}</>
+ </Routes></Suspense></main>{!workspace && <Footer />}</>
 }

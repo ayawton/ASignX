@@ -137,6 +137,23 @@ test('admin checks current database roles and permits only validated draft write
    await db.query('delete from lesson_signs where lesson_id in (select id from lessons where course_id=$1)',[temp.body.id]);
    await db.query('delete from lessons where course_id=$1',[temp.body.id]);await db.query('delete from courses where id=$1',[temp.body.id]);
   }finally{globalThis.fetch=testFetch;if(testToken===undefined)delete process.env.RECOGNITION_INTERNAL_TOKEN;else process.env.RECOGNITION_INTERNAL_TOKEN=testToken;}
+  const orderCourse=await call('post','/courses',{title:'Order test'});
+  const orderId=orderCourse.body.id;
+  await call('post','/courses/:id/lessons',{...lesson,sort_order:1},orderId);
+  await call('post','/courses/:id/lessons',{...lesson,sort_order:2},orderId);
+  const beforeOrder=(await call('get','/courses/:id',{},orderId)).body.lessons.map(l=>l.id);
+  const orderBody={lesson_ids:[...beforeOrder].reverse(),expected_ids:beforeOrder};
+  assert.equal((await call('patch','/courses/:id/lessons/order',orderBody,orderId)).code,200);
+  const afterOrder=(await call('get','/courses/:id',{},orderId)).body.lessons;
+  assert.deepEqual(afterOrder.map(l=>l.id),orderBody.lesson_ids,'Order save preserves IDs and swaps unique positions atomically');
+  assert.deepEqual(afterOrder.map(l=>l.sort_order),[1,2]);
+  assert.equal((await call('patch','/courses/:id/lessons/order',orderBody,orderId)).code,409,'Stale outlines cannot overwrite a newer order');
+  assert.equal((await call('patch','/courses/:id/lessons/order',{lesson_ids:[beforeOrder[0],beforeOrder[0]],expected_ids:beforeOrder},orderId)).code,400);
+  assert.equal((await call('patch','/courses/:id/lessons/order',{lesson_ids:[id],expected_ids:orderBody.lesson_ids},orderId)).code,409,'Foreign or incomplete ID sets fail');
+  await db.query('insert into lesson_progress(lesson_id,completed_at) values ($1,now())',[beforeOrder[0]]);
+  assert.equal((await call('patch','/courses/:id/lessons/order',{lesson_ids:beforeOrder,expected_ids:orderBody.lesson_ids},orderId)).code,409,'Used lessons remain locked');
+  await db.query('update courses set is_published=true where id=$1',[orderId]);
+  assert.equal((await call('patch','/courses/:id/lessons/order',{lesson_ids:beforeOrder,expected_ids:orderBody.lesson_ids},orderId)).code,409,'Published courses remain locked');
   const originalAttempts=(await db.query('select count(*)::int as count from exercise_attempts')).rows[0].count;
   assert.equal((await call('post','/courses/:id/archive',{},id)).code,200);
   const archived=await call('get','/courses/:id',{},id);assert.equal(archived.body.is_archived,true);

@@ -1,3 +1,6 @@
+import MarkdownContent from '../components/MarkdownContent'
+import courseFormatGuide from '../../../docs/Course-Text-Import.md?raw'
+import CourseCover from '../components/CourseCover'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FileText, Download, ArrowLeft, ArrowDown, ArrowUp, CheckCircle2 } from 'lucide-react'
@@ -41,13 +44,14 @@ function TextImport({ id }) {
     async function upload(event) {
         const file = event.target.files?.[0]; event.target.value = ''; if (!file) return
         setPreview(null); setError('')
-        if (!file.name.toLowerCase().endsWith('.txt') || file.size > 100000) { setError('Choose a .txt file up to 100 KB.'); return }
+        if (!/\.(txt|md)$/i.test(file.name) || file.size > 100000) { setError('Choose a .txt or .md file up to 100 KB.'); return }
         setBusy(true)
         try { const value = await file.text(); if (mounted.current) change(value) } catch { if (mounted.current) setError('The file could not be read. Paste the text instead.') } finally { if (mounted.current) setBusy(false) }
     }
     async function inspect(event) {
         event.preventDefault(); if (busy || unavailable) return; if (preview) { showPreview(); return } if (new TextEncoder().encode(text).length > 100000) { setPreview(null); setError('Text must be at most 100 KB.'); return } setBusy(true); setError(''); setPreview(null)
-        try { const value = await api(id ? `/admin/courses/${id}/import/preview` : '/admin/courses/import/preview', { method: 'POST', body: JSON.stringify({ text }) }); if (mounted.current) { setPreview(value); showPreview() } } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
+        requestId.current ??= crypto.randomUUID()
+        try { const value = await api(id ? `/admin/courses/${id}/import/preview` : '/admin/courses/import/preview', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) { setPreview(value); showPreview() } } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
     }
     async function save() {
         if (busy || !preview || unavailable) return; setBusy(true); setError(''); requestId.current ??= crypto.randomUUID()
@@ -96,6 +100,9 @@ function TextImport({ id }) {
                             <Download size={16} />
                             Download template
                         </a>
+                        <a className="text-link" download="asignx-import-guide.md" href={`data:text/markdown;charset=utf-8,${encodeURIComponent(courseFormatGuide)}`}>
+                            <Download size={16} aria-hidden="true" /> Download format guide
+                        </a>
                         <button type="button" className="text-link"
                             disabled={busy}
                             onClick={
@@ -107,7 +114,7 @@ function TextImport({ id }) {
                         </button></div>
                     <label>
                         Upload a text file
-                        <input type="file" accept=".txt,text/plain" onChange={upload} disabled={busy} />
+                        <input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={upload} disabled={busy} />
                     </label>
 
                     <label htmlFor="course-import-text">
@@ -142,9 +149,6 @@ function TextImport({ id }) {
                         <span className={`import-scroll-cue${more.source ? '' : ' is-hidden'}`} role="img" aria-label="More content below" aria-hidden={!more.source} title="More content below">
                             <ArrowDown size={20} aria-hidden="true" /></span>
                         <div className="import-card-actions">
-                            <Link className="text-link" to={back}>
-                                Cancel
-                            </Link>
                             <button className={`btn${preview ? ' import-preview-current' : ''}`}
                                 type="submit" title={
                                     preview
@@ -174,13 +178,12 @@ function TextImport({ id }) {
                                 : ''}`
                         }>
                         {preview ? <>
+                            {preview.cover && <div className="import-cover-preview"><CourseCover course={{...preview.cover,title:preview.title}} /></div>}
                             <h3>
                                 {preview.title}
                             </h3>
                             {preview.description &&
-                                <p className="import-description">
-                                    {preview.description}
-                                </p>
+                                <MarkdownContent className="import-description">{preview.description}</MarkdownContent>
                             }
                             <p className="import-summary">
                                 {preview.lessons.length} lessons | {questions} questions | {preview.lessons.reduce((n, l) => n + l.xp_reward, 0)} total XP
@@ -196,9 +199,7 @@ function TextImport({ id }) {
                                                 {lesson.xp_reward} XP
                                             </span>
                                         </div>
-                                        <p className="import-material">
-                                            {lesson.content}
-                                        </p>
+                                        <MarkdownContent className="import-material">{lesson.content}</MarkdownContent>
                                         {lesson.sign_labels.length > 0 &&
                                             <p>
                                                 Linked signs: {lesson.sign_labels.join(', ')}
@@ -277,6 +278,7 @@ function TextImport({ id }) {
                             <ArrowDown size={20} aria-hidden="true" />
                         </span>
                         <div className="import-card-actions">
+                            <Link className="text-link" to={back}>Cancel</Link>
                             <button className="btn" type="button" onClick={save} disabled={busy || !preview}>
                                 {id ? 'Add lessons to draft' : 'Create draft course'}
                             </button>

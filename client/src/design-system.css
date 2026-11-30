@@ -1006,6 +1006,10 @@
 .sign-picker-option:disabled { color: var(--muted); cursor: not-allowed; opacity: .6; }
 @media(max-width:600px) { .exercise-question-header .save-state > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .exercise-media-field { display: grid; gap: 8px; min-width: 0; }
+.exercise-question-body .question-video-action,
+.exercise-media-field > button.text-link { justify-self: start; align-self: start; width: max-content; min-width: 0; max-width: 100%; flex: none; }
+.admin-authoring .exercise-question-body button.question-video-action,
+.admin-authoring .exercise-media-field > button.text-link { padding: 0; min-height: 0; height: auto; }
 .exercise-question-body > .exercise-media-field { margin: 16px 0; }
 .exercise-choice-row > .exercise-media-field { flex: 1; min-width: 0; }
 .course-content-editor .exercise-media-field > label { margin: 0; }
@@ -1139,5 +1143,20 @@
 .reorder-icon-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .reorder-icon-button:disabled { opacity: .45; cursor: not-allowed; }
 @media(max-width:450px) { .exercise-question-header:has(.reorder-icon-button) { flex-wrap: wrap; justify-content: flex-end; } .exercise-question-header:has(.reorder-icon-button) > .exercise-question-heading { flex-basis: 100%; } }
+.markdown-editor { margin-block: 16px; min-width: 0; }
+.markdown-editor textarea[hidden] { display: none; }
+.markdown-editor-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.markdown-editor-actions { display: inline-flex; align-items: stretch; padding: 3px; border: 1px solid var(--field-border); border-radius: var(--radius-control); corner-shape: squircle; background: var(--paper); }
+.markdown-mode-button { min-height: 34px; padding: 5px 14px; border: 1px solid transparent; border-radius: var(--radius-detail); corner-shape: squircle; background: transparent; color: var(--text); font: inherit; font-size: var(--type-control); font-weight: 500; cursor: pointer; }
+.markdown-mode-button:hover { color: var(--ink); background: var(--cream); }
+.markdown-mode-button[aria-pressed=true] { background: var(--surface-neutral); border-color: var(--field-border); color: var(--ink); font-weight: 600; }
+.markdown-mode-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media(pointer:coarse) { .markdown-mode-button { min-height: 44px; } }
+.markdown-editor-heading { justify-content: space-between; margin-bottom: 8px; }
+.admin-form .markdown-editor-heading label { margin: 0; }
+.markdown-editor-preview { min-height: 150px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-control); corner-shape: squircle; overflow-wrap: anywhere; }
+.markdown-content pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.markdown-content > :first-child { margin-top: 0; }
+.markdown-content > :last-child { margin-bottom: 0; }
 .lesson-sign-row > .sign-preview-control.has-reorder-actions { grid-template-columns: minmax(0,1fr) repeat(4,44px); }
 @media(max-width:550px) { .lesson-sign-row > .sign-preview-control.has-reorder-actions { grid-template-columns: repeat(4,44px); justify-content: end; } .lesson-sign-row .has-reorder-actions > .lesson-sign-copy { grid-column: 1 / -1; } }

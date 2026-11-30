@@ -9,13 +9,14 @@
     "build:wasm": "wasm-pack build --target web --out-dir ../src/recognition/nlp/wasm nlp-wasm",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node scripts/learning-path.test.mjs && node scripts/registration.test.mjs && node scripts/confirmation.test.mjs && node scripts/login.test.mjs && node scripts/smoke.mjs && node scripts/frame-stream.test.mjs && node scripts/word-composer.test.mjs && node scripts/automatic-words.test.mjs && node scripts/wasm-syntax.test.mjs && node scripts/arcade.test.mjs && node scripts/badge-designer.test.mjs && node scripts/pagination.test.mjs && node scripts/visual-exercises.test.mjs && node scripts/lesson-camera.test.mjs && node scripts/import-layout.test.mjs && node scripts/import-preview.test.mjs && node scripts/course-form.test.mjs && node scripts/course-graphic-history.test.mjs && node scripts/design-system.test.mjs && node scripts/lesson-editor.test.mjs && node scripts/course-content.test.mjs && node scripts/course-status.test.mjs && node scripts/sign-picker.test.mjs && node scripts/content-preview.test.mjs && node scripts/editor-save-state.test.mjs && node scripts/error-dialog.test.mjs"
+    "test": "node scripts/api-request.test.mjs && node scripts/markdown-editor.test.mjs && node scripts/learning-path.test.mjs && node scripts/registration.test.mjs && node scripts/confirmation.test.mjs && node scripts/login.test.mjs && node scripts/smoke.mjs && node scripts/frame-stream.test.mjs && node scripts/word-composer.test.mjs && node scripts/automatic-words.test.mjs && node scripts/wasm-syntax.test.mjs && node scripts/arcade.test.mjs && node scripts/badge-designer.test.mjs && node scripts/pagination.test.mjs && node scripts/visual-exercises.test.mjs && node scripts/lesson-camera.test.mjs && node scripts/import-layout.test.mjs && node scripts/import-preview.test.mjs && node scripts/course-form.test.mjs && node scripts/course-graphic-history.test.mjs && node scripts/design-system.test.mjs && node scripts/lesson-editor.test.mjs && node scripts/course-content.test.mjs && node scripts/course-status.test.mjs && node scripts/sign-picker.test.mjs && node scripts/content-preview.test.mjs && node scripts/editor-save-state.test.mjs && node scripts/error-dialog.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
     "lucide-react": "^1.45.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.3"
   },
   "devDependencies": {

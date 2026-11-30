@@ -82,6 +82,25 @@ admin.get('/courses/:id', async (req, res) => {
  res.json({ ...course, lessons: lessons.map(l => ({ ...l,sign_ids:links.filter(link => link.lesson_id===l.id).map(link => link.sign_id), exercises: exercises.filter(x => x.lesson_id===l.id).map(x => ({ ...x, options: options.filter(o => o.exercise_id===x.id) })) })) });
 });
 // Course and lesson locks serialize authoring and publication; all quiz writes are atomic.
+admin.patch('/courses/:id/lessons/order', async (req, res) => {
+ const ids=req.body?.lesson_ids, expected=req.body?.expected_ids;
+ if(!Array.isArray(ids)||!Array.isArray(expected)||!ids.every(validId)||!expected.every(validId)||new Set(ids).size!==ids.length||new Set(expected).size!==expected.length){res.status(400).json({error:'Provide distinct lesson IDs and the original course order.'});return;}
+ const result=await sql.begin(async tx=>{
+  const [course]=await tx`select id from courses c where id=${req.params.id as string} and not is_published and not exists(select 1 from lessons where course_id=c.id and is_published) for update`;
+  if(!course)return 'Only draft courses can be reordered.';
+  const lessons=await tx`select id,sort_order from lessons where course_id=${course.id} order by sort_order for update`;
+  if(ids.length!==lessons.length||expected.length!==lessons.length||lessons.some((lesson,i)=>lesson.id!==expected[i])||ids.some(id=>!lessons.some(lesson=>lesson.id===id)))return 'The course outline changed. Reload the course before reordering.';
+  const [used]=await tx`select exists(select 1 from lesson_progress p join lessons l on l.id=p.lesson_id where l.course_id=${course.id} and p.completed_at is not null) or exists(select 1 from exercise_attempts a join exercises x on x.id=a.exercise_id join lessons l on l.id=x.lesson_id where l.course_id=${course.id}) as used`;
+  if(used?.used)return 'Lessons already used by learners cannot be reordered. Create a draft copy first.';
+  // Vacate final positions while preserving positive and unique constraints.
+  const occupied=new Set(lessons.map(lesson=>Number(lesson.sort_order)));let temporary=ids.length+1;
+  for(const id of ids){while(occupied.has(temporary))temporary++;await tx`update lessons set sort_order=${temporary} where id=${id}`;temporary++;}
+  for(const [index,id] of ids.entries())await tx`update lessons set sort_order=${index+1} where id=${id}`;
+  return null;
+ });
+ if(result){res.status(409).json({error:result});return;}
+ res.json({id:req.params.id});
+});
 admin.post('/courses/:id/lessons', async (req, res) => {
  const values = lessonValues(req.body ?? {});
  const signIds = req.body?.sign_ids;

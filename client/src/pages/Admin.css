@@ -810,9 +810,16 @@
 .course-content-editor .course-outline-panel h2, .course-content-editor .course-lesson-heading h2 { font-size: 24px; line-height: 1.25; margin: 0; }
 .course-content-editor .course-outline-panel > p { font-size: 13px; margin: 12px 0 20px; }
 .course-lesson-list { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
-.course-lesson-list button { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: start; gap: 12px; width: 100%; min-height: 64px; padding: 12px; border: 1px solid transparent; border-radius: var(--radius-control); corner-shape: squircle; background: transparent; text-align: left; color: var(--ink); }
-.course-lesson-list button:hover:not(:disabled) { background: var(--cream); border-color: var(--line); }
-.course-lesson-list button[aria-current=true] { background: var(--cream); border-color: var(--accent); }
+.course-lesson-list > li > button { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: start; gap: 12px; width: 100%; min-height: 64px; padding: 12px; border: 1px solid transparent; border-radius: var(--radius-control); corner-shape: squircle; background: transparent; text-align: left; color: var(--ink); }
+.course-outline-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px; border: 1px solid transparent; border-radius: var(--radius-control); corner-shape: squircle; padding-right: 8px; }
+.course-outline-row:hover { background: var(--cream); border-color: var(--line); }
+.course-outline-row:has(> button[aria-current=true]),
+.course-outline-row:focus-within { background: var(--action-preview-bg); border-color: var(--field-border); }
+.course-outline-reorder { display: flex; justify-content: flex-end; gap: 8px; }
+.course-order-actions { display: grid; gap: 12px; margin-block: 16px; }
+.question-type-picker { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+@media(max-width:450px) { .question-type-picker { grid-template-columns: minmax(0,1fr); } }
+.course-lesson-list > .course-outline-row > button:is(:hover,[aria-current=true]) { background: transparent; border-color: transparent; }
 .course-lesson-list strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .course-lesson-list small { display: block; color: var(--text); font-size: 12px; margin-top: 4px; }
 .course-lesson-number { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }

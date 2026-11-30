@@ -6,7 +6,7 @@ const harness={states:[],refs:[],callbacks:null,stopped:0,played:0,paused:0}
 globalThis.__lessonCameraTest=harness
 const previousNavigator=Object.getOwnPropertyDescriptor(globalThis,'navigator')
 Object.defineProperty(globalThis,'navigator',{configurable:true,value:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){harness.stopped++}}],getVideoTracks:()=>[]})}}})
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/lesson-camera.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'camera-test-dependencies',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/LessonSignAnswer.jsx'))return

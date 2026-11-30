@@ -13,7 +13,7 @@ const field={isConnected:true,focus(){focused++}}
 globalThis.document={addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name),querySelector:()=>field}
 globalThis.requestAnimationFrame=fn=>frames.push(fn)
 globalThis.cancelAnimationFrame=()=>{}
-const vite=await createServer({envPrefix:'ERROR_DIALOG_TEST_',server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-runtime','react/jsx-dev-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/error-dialog.test", envPrefix:'ERROR_DIALOG_TEST_',server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-runtime','react/jsx-dev-runtime']},plugins:[{
  name:'error-dialog-test',enforce:'pre',
  resolveId(source,importer){
   if(!['ErrorDialog.jsx','ErrorDialogHost.jsx','auth.jsx'].includes(importer?.replaceAll('\\','/').split('/').at(-1)))return

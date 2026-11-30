@@ -7,6 +7,58 @@ direction on 27 November 2026.
 
 ## Foundations
 
+### Design rule changes and consistency review
+
+Status: Active process | Added: 30 November 2026 | Source: user instruction
+
+Mark every newly added or revised shared design rule **Pending consistency review**.
+Record its date, author/source when known (do not invent attribution), affected
+sections/components, and which earlier rules it revises or replaces. This applies
+to contributions from other people and agents as well as the current editor.
+Existing unmarked rules predate this process; they are not automatically finalized
+or automatically invalidated.
+
+Pending rules may be appended and used throughout the system immediately. The
+marker tracks a required later review; it is not a gate that blocks implementation.
+After contributions are compiled, review the combined guide and affected screens
+for consistency, duplicated rules, contradictions and overlapping responsibilities.
+Merge duplicate guidance, reconcile conflicts, identify superseded wording, and
+then record **Reviewed** with the reviewer, date and outcome. Do not claim a final
+review happened merely because a rule was implemented or automated tests passed.
+For conflicting pending rules, preserve the user's latest explicit decision and
+record the unresolved conflict until it is reconciled.
+
+### Course authoring consistency review — 30 November 2026
+
+Status: Reviewed | Reviewer: Codex | Date: 30 November 2026
+Source: user-approved samples and subsequent user corrections
+Scope: the five course-authoring refinements and overlapping shared rules
+
+Consolidated the pending additions into their owning sections below. Markdown
+authoring owns Write/Preview; Course graphic disclosure and history owns designer
+visibility; Course content editor owns ordering and optional question media;
+Question headers and dropdown indicators owns the always-open Knowledge check.
+Superseded the initially expanded designer, manually entered order, collapsible
+Knowledge check, separate Markdown buttons, and outlined video-removal detour.
+The final video action remains a text link with text-sized hit bounds. Its exception
+to the general 44px touch-target rule is explicit under Course content editor.
+Future additions still need Pending consistency review markers. This review does
+not automatically finalize unrelated historical or future changes.
+
+### Markdown authoring
+
+Status: Reviewed | Reviewer: Codex | Date: 30 November 2026
+Source: approved editor sample and supplied GitHub segmented-control reference
+Scope: MarkdownEditor for course Description and Written lesson material
+
+Use one compact segmented Write/Preview control with a single outer border, a
+neutral filled selected segment, pressed-state semantics and visible keyboard
+focus. Reuse ASignX tokens and squircles; use 44px targets on coarse pointers.
+Preserve unsaved Markdown source across mode changes and render previews with the
+shared safe MarkdownContent component. Validation exposes the source field before
+focusing it. Plain text remains valid; prompts and answers remain ordinary inputs.
+Raw HTML, images and unsafe link protocols are not rendered.
+
 ### Universal error dialog
 
 Use `ErrorDialog` through the single root `ErrorDialogHost` for form validation,
@@ -287,7 +339,8 @@ documented category palette.
   thumb diameter**, and **at least 44px interaction height**. These are the shared
   system dimensions, not measurements copied from another page. Reuse them for
   future sliders so the course designer and newer screens remain consistent.
-- Keep keyboard focus visible, touch controls at least 44px tall, and disabled text
+- Keep keyboard focus visible, touch controls at least 44px tall (except the explicit
+  inline question-video action exception in Course content editor), and disabled text
   readable. Tabs support arrow keys. Provide loading, empty, retry, and error states.
 - Motion is brief feedback. Respect reduced-motion preferences. Never hide content
   behind an entrance animation.
@@ -296,10 +349,11 @@ documented category palette.
 
 #### Course graphic disclosure and history
 
-Course title and Description stay visible. Course graphic is expanded initially
-and uses a heading button with a chevron, `aria-expanded` and `aria-controls`.
+Course title and Description stay visible. Keep the Course graphic heading and
+learner preview visible. Customize graphic starts collapsed and uses a separate
+button with a chevron, `aria-expanded` and `aria-controls`.
 Collapse only the manual banner settings, preserving their values and history.
-Undo, Redo and Randomize remain visible beside the heading in both states; the
+Undo, Redo and Randomize appear beside the heading while expanded; the
 chevron indicates additional manual editing options below. Keep learner preview
 and the Save/Cancel footer outside this disclosure.
 Expand the designer before focusing a graphic field with a validation error.
@@ -338,7 +392,23 @@ do not let generic form width caps shrink the open editor.
 The outline follows the document below the measured header without an internal
 scrollbar; stack it above the form at 1100px and below. Align lesson numbers,
 titles and XP in each row, with a pale blue selected state and a quiet blue border.
+Place neutral Up/Down actions beside the lesson details so they do not double the
+outline height. Retain wrapping and 44px action targets on narrow screens.
 Do not add per-lesson menus without defined actions.
+
+**Pending consistency review — 30 November 2026; source: user screenshot correction.**
+The course outline's hover, selected and focus-within surfaces cover the entire
+row, including the Up/Down action area. Own the shared background and border on
+`course-outline-row`, not only the lesson-selection button. Keep the arrow buttons
+as independent controls with their own focus and disabled states. This clarifies
+the selected-row rule above and supersedes the partial selection-button highlight.
+
+Use outline actions instead of a manually editable order number. Changes remain
+local until Save lesson order; offer explicit discard and guard navigation against
+unsaved order. Disable reorder while a lesson is open, and for published, archived
+or used lessons. Save the entire order atomically, reject stale outlines and preserve
+lesson IDs, content, awards and learner records. Clear temporary order announcements
+when order changes are discarded.
 
 Place Edit course details and the available lifecycle buttons directly on the left
 of the bottom header action row. Do not hide them in a More actions dropdown.
@@ -360,7 +430,7 @@ In the course content header, place the status above the title, aligned left.
 Use a responsive 26–34px title with natural wrapping; never leave the status
 floating to the right of a multiline title. Edit and lifecycle actions have
 decorative SVG icons beside their labels; Import remains an icon-only link.
-Group lesson title, order and XP on one compact desktop row, with the title taking
+Group lesson title and XP on one compact desktop row, with the title taking
 most space. Stack these fields on phones. Keep written material and sign settings
 available below this row and preserve the existing card footer behavior.
 Draft uses pale amber #fff3d8 with dark amber #7a5b22; Published uses pale green
@@ -376,8 +446,8 @@ The details form's Back and Cancel then return to that course's lessons, even
 after a refresh. Edits opened from Manage courses keep the course-list destination.
 Accept only this known context, not arbitrary return URLs.
 
-Lesson title, order, XP and written material precede Lesson signs and Knowledge
-check disclosures. Include selected sign and question counts. Preserve edits
+Lesson title, XP and written material precede Lesson signs and the always-open
+Knowledge check section. Include selected sign and question counts. Preserve edits
 while collapsed; reopen a section before focusing invalid fields.
 When opening a saved lesson, collapse its saved questions by default. Newly added
 questions start expanded. Validation reopens invalid questions without losing edits.
@@ -392,6 +462,23 @@ and Fingerspell a word. Legacy watch-and-choose and video-choice questions displ
 as Multiple choice and retain their sign links. Each Multiple choice answer has
 its own Text/Video format selector, with text input or a published library sign selector and
 available video preview. Non-camera questions may attach an optional question video.
+Add question first offers the four existing answer types; selecting one creates
+the matching fields, expands the question and focuses it. Keep the answer-type
+selector for later changes.
+
+Optional question video fields start behind Add question video. Existing media
+and media errors reveal the selector; camera targets remain directly visible.
+Remove question video clears only the active draft reference, remembering the
+selection locally per answer type until Save lesson or editor unmount. Add restores
+it if the sign remains published. Only the active reference is saved; closing or
+discarding clears temporary memory. These actions never delete library media.
+
+Both video actions remain content-sized text links with intrinsic width and start
+alignment. Empty row space must not activate hover or removal. Per the explicit
+user correction, these two inline actions have zero padding and no 44px minimum
+height: this is an exception to the general touch-target rule. Retain keyboard
+focus and text-link hover styling.
+
 Question videos and video answers may use any published library sign, regardless
 of Lesson signs. Distractors never automatically add teaching material. Only camera
 targets must be lesson-linked and supported by the running recognition model.
@@ -403,14 +490,14 @@ choice clears the answer selection; never silently pick another answer.
 True/false shows only its True/False correct-answer selector and optional question video, without choice
 mutation controls. Recognition and fingerspelling show target sign/word fields,
 without choice or correct-answer controls. Stack toolbar controls on narrow screens.
-Only title, order and XP are required for draft saving. Written material is required before
+Only title and XP require author input for draft saving; lesson order is assigned automatically. Written material is required before
 publication, not before saving a draft. Show library videos only where available;
 do not invent thumbnails or require clips for text-only sign references.
 Each question is also independently collapsible, with a 44px-or-larger heading
 button, question number and short prompt summary. Use the shared
 `exercise-editor-disclosure` styles, consistent 16px separation, and visible
 keyboard focus. Keep fields mounted while hidden to preserve edits and reopen
-the specific invalid question as well as its parent section before field focus.
+the specific invalid question before field focus; Knowledge check itself never closes.
 Read-only lessons still allow disclosure toggles, while their editable fields
 and mutation actions remain disabled.
 
@@ -789,7 +876,8 @@ darker semantic hover states and visible keyboard focus. Eye and Play must remai
 visually distinct icons.
 In the course content editor, use an 8px gap between paired action buttons and
 between a sign picker and its Preview action. Keep action buttons and picker
-triggers 44px tall. Media-field labels sit 8px above their control; remove the
+triggers 44px tall, except the text-sized Add/Remove question video links documented
+under Course content editor. Media-field labels sit 8px above their control; remove the
 ordinary label margins inside these wrappers so spacing does not accumulate.
 Keep 16px vertical separation around standalone media fields.
 Use `--action-preview-bg` (#edf3ff), `--action-preview-hover-bg` (#dfe9ff),

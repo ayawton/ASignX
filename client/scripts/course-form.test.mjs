@@ -5,11 +5,11 @@ const h={states:[],refs:[],stateIndex:0,refIndex:0,calls:[],destination:null,fai
 globalThis.__courseFormTest=h
 const previousRaf=globalThis.requestAnimationFrame
 globalThis.requestAnimationFrame=callback=>callback()
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/course-form.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'course-form-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/AdminCourseForm.jsx'))return
-  if(['react','react-router-dom','../auth','../components/CourseCover','../components/CourseCard'].includes(source))return '\0course-form-test:'+source
+  if(['react','react-router-dom','../auth','../components/CourseCover','../components/CourseCard','../components/MarkdownEditor'].includes(source))return '\0course-form-test:'+source
  },
  load(id){
   if(!id.startsWith('\0course-form-test:'))return
@@ -45,7 +45,8 @@ try{
  input(tree,'title').props.onChange({target:{value:'Fingerspelling basics'}});tree=render()
  assert.equal(input(tree,'title').props['aria-invalid'],false,'Editing clears the field error')
  const toggle=tree=>find(tree,n=>n.props?.className==='course-graphic-toggle')
- assert.equal(toggle(tree).props['aria-expanded'],true,'Graphic designer starts expanded')
+ assert.equal(toggle(tree).props['aria-expanded'],false,'Graphic designer starts collapsed')
+ toggle(tree).props.onClick();tree=render()
  input(tree,'cover_text').props.onFocus()
  input(tree,'cover_text').props.onChange({target:{value:'A'}})
  tree=render();input(tree,'cover_text').props.onChange({target:{value:'AB'}})
@@ -57,7 +58,7 @@ try{
  assert.equal(input(tree,'cover_text').props.value,'AB')
  toggle(tree).props.onClick();tree=render()
  assert.equal(find(tree,n=>n.props?.id==='course-graphic-settings').props.hidden,true)
- assert.equal(find(tree,n=>n.props?.className==='graphic-random-actions').props.hidden,undefined,'History and Randomize controls stay visible when manual settings collapse')
+ assert.equal(find(tree,n=>n.props?.className==='graphic-random-actions').props.hidden,true,'History and Randomize controls collapse with customization')
  input(tree,'cover_text').props.onChange({target:{value:'x'.repeat(33)}});tree=render()
  await submit(tree);tree=render()
  assert.equal(toggle(tree).props['aria-expanded'],true,'Invalid graphic field reopens the designer')

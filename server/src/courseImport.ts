@@ -1,9 +1,9 @@
-export type ImportQuestion = {answer_type:'choice'|'boolean'|'recognition'|'fingerspelling'|'watch_choice'|'video_choice';prompt:string;options:{option_text:string;is_correct:boolean;video_label?:string}[];target?:string;line:number};
+export type ImportQuestion = {answer_type:'choice'|'boolean'|'recognition'|'fingerspelling'|'watch_choice'|'video_choice';prompt:string;options:{option_text:string;is_correct:boolean;video_label?:string}[];target?:string;video?:string;line:number};
 export type ImportLesson = {title:string;content:string;xp_reward:number;signs:string[];exercises:ImportQuestion[];line:number};
 export type ImportPlan = {title:string;description:string;lessons:ImportLesson[]};
 export class ImportError extends Error {constructor(message:string,readonly line:number){super(`Line ${line}: ${message}`)}}
 export const MAX_IMPORT_BYTES=100_000;
-/** Plain text only. No evaluation, HTML parsing or generated learning content. */
+/** Structure is parsed as text; Markdown is preserved inside description/content. */
 export function parseCourseText(input:unknown,mode:'course'|'lessons'='course'):ImportPlan {
  if(typeof input!=='string' || !input.trim())throw new ImportError('Paste a course structure or choose a text file.',1);
  if(Buffer.byteLength(input,'utf8')>MAX_IMPORT_BYTES)throw new ImportError('Text must be at most 100 KB.',1);
@@ -16,7 +16,12 @@ export function parseCourseText(input:unknown,mode:'course'|'lessons'='course'):
   const raw=lines[i]!,text=raw.trim(),line=i+1;if(!text || text.startsWith('#'))continue;
   if(text.startsWith('- ')||text.startsWith('* ')){
    if(!question || !['choice','watch_choice','video_choice'].includes(question.answer_type))fail('Choices belong under a choice question. Use * for its correct choice.',line);
-   question!.options.push({option_text:bounded(text.slice(2),500,'Choice',line),is_correct:text[0]==='*',...(question!.answer_type==='video_choice'?{video_label:bounded(text.slice(2),100,'Video sign label',line)}:{})});continue;
+   const choice=bounded(text.slice(2),500,'Choice',line);
+   const explicit=/^(text|video):\s*(.*)$/i.exec(choice);
+   const video=explicit?explicit[1]!.toLowerCase()==='video':question!.answer_type==='video_choice';
+   const label=bounded(explicit?explicit[2]!:choice,video?100:500,video?'Video sign label':'Choice',line);
+   if(question!.options.length>=6)fail('Questions support at most 6 choices.',line);
+   question!.options.push({option_text:label,is_correct:text[0]==='*',...(video?{video_label:label}:{})});continue;
   }
   const match=/^([A-Za-z]+):\s*(.*)$/.exec(text);if(!match)fail('Use a template field such as Lesson:, Content: or Question:.',line);
   const key=match![1]!.toLowerCase();let value=match![2]!.trim();
@@ -44,6 +49,10 @@ export function parseCourseText(input:unknown,mode:'course'|'lessons'='course'):
    const delimiter=value.indexOf('|'),type=value.slice(0,delimiter).trim().toLowerCase();
    if(delimiter<0||!['choice','boolean','recognition','fingerspelling','watch_choice','video_choice'].includes(type))fail('Use Question: choice, boolean, recognition, fingerspelling, watch_choice, or video_choice | prompt.',line);
    question={answer_type:type as ImportQuestion['answer_type'],prompt:bounded(value.slice(delimiter+1).trim(),1000,'Question',line),options:[],line};lesson!.exercises.push(question);qFields=new Set();continue;
+  }
+  if(key==='video'){
+   if(!question||!['choice','boolean','watch_choice','video_choice'].includes(question.answer_type)||qFields.has(key))fail('Video: belongs once under a choice or boolean question.',line);
+   qFields.add(key);question!.video=bounded(value,100,'Question video sign label',line);continue;
   }
   if(key==='answer'||key==='target'){
    if(!question||qFields.has(key))fail(`${key}: belongs once under its question.`,line);qFields.add(key);

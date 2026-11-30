@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BookOpen, Camera, ClipboardCheck, Gamepad2, Hand, LayoutDashboard, LogOut, Menu, Trophy, UserRound } from 'lucide-react'
 import AchievementNotice from './AchievementNotice'
@@ -67,7 +67,7 @@ export default function DashboardLayout() {
     <button type="button" onClick={leave} disabled={busy}><LogOut size={17} />{busy ? 'Logging out…' : 'Log out'}</button>
     </div>
    </aside>}
-   <div className="dashboard-page-content"><Outlet /></div>
+   <div className="dashboard-page-content"><Suspense fallback={<p role="status">Loading page…</p>}><Outlet /></Suspense></div>
   </div>
  </div>
 }

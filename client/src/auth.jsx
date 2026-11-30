@@ -5,6 +5,7 @@ import { endGuest, expireGuest, guestToken, restoreGuest, startGuest } from './g
 import { createClient } from '@supabase/supabase-js'
 import { Navigate, useLocation } from 'react-router-dom'
 import { showErrorDialog } from './data/errorDialog'
+import { apiRequest } from './data/apiRequest'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const supabase = url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: typeof window === 'undefined' || window.location.pathname !== '/auth/callback' } }) : null
@@ -75,8 +76,8 @@ export async function api(path, options = {}) {
  try {
   const headers = await accountHeaders(options.headers)
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
-  const response = await fetch(`/api${path}`, { ...options, headers })
-  const body = await response.json()
+  const response = await apiRequest(`/api${path}`, { ...options, headers })
+  const body = response.body
   if (response.status === 401 && headers.get('Authorization')?.startsWith('Bearer guest.')) {
     expireGuest(headers.get('Authorization').slice(7))
   }

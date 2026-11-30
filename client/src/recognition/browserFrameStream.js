@@ -104,20 +104,30 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
  const samplingFps = models.sequence?.metadata.sampling_fps ?? 15
  const engine = createRecognitionEngine(predict, models.static.metadata.static_hand_preprocessing,
   samplingFps, Boolean(face))
+ let lastHandX = null
  return {
-  reset: engine.reset,
+  reset() { lastHandX = null; engine.reset() },
   close() { detector.close(); pose?.close(); face?.close() },
   async process(video, timestamp) {
    const result = detector.detectForVideo(video, timestamp)
    const hands = {}
-   let handX = null
+   const candidateXs = []
    result.landmarks.forEach((points, i) => {
     const side = result.handedness[i]?.[0]?.categoryName
     if (side === 'Left' || side === 'Right') hands[side] = points.map(({ x, y, z }) => [x, y, z])
-    if (handX === null && points[0] && points[9]) {
-     handX = 1 - (points[0].x + points[9].x) / 2
+    if (points[0] && points[9]) {
+     candidateXs.push(1 - (points[0].x + points[9].x) / 2)
     }
    })
+   let handX = null
+   if (candidateXs.length === 1) {
+    handX = candidateXs[0]
+   } else if (candidateXs.length > 1) {
+    handX = lastHandX == null
+     ? candidateXs[0]
+     : candidateXs.reduce((best, x) => Math.abs(x - lastHandX) < Math.abs(best - lastHandX) ? x : best, candidateXs[0])
+   }
+   if (handX !== null) lastHandX = handX
    const body = face && bodyLandmarks(pose.detectForVideo(video, timestamp).landmarks[0],
     face.detectForVideo(video, timestamp).faceLandmarks[0])
    const output = await engine.process(hands, timestamp, body)

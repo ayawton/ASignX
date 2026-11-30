@@ -1,3 +1,4 @@
+import MarkdownContent from './MarkdownContent'
 import { ArrowUp, ArrowDown, Trash2 } from 'lucide-react'
 import SignPicker from './SignPicker'
 import SignPreview from './SignPreview'
@@ -20,7 +21,7 @@ export default function LessonSigns({ signs, signIds, questions, readOnly, activ
                             const ordered=[...signIds];[ordered[index+1],ordered[index]]=[ordered[index],ordered[index+1]];onChange(ordered)
                         }}><ArrowDown size={17} aria-hidden="true" /></button>
                     </>} afterToggle={!readOnly && <button type="button" className="danger-icon-button" aria-label={`Remove ${sign?.gloss||'unavailable sign'} from lesson`} title="Remove sign link" onClick={()=>onChange(signIds.filter(value=>value!==id))}><Trash2 size={17} aria-hidden="true" /></button>}>
-                        <span className="lesson-sign-copy"><strong>{sign?.gloss||'Unavailable sign'}</strong><span>{sign?.meaning}</span>
+                        <span className="lesson-sign-copy"><strong>{sign?.gloss||'Unavailable sign'}</strong><MarkdownContent variant="inline">{sign?.meaning}</MarkdownContent>
                             <small>{!sign?.is_published?'Unavailable sign | ':!sign?.demo_path?'No video | ':''}{used?`Used in ${used} ${used===1?'question':'questions'}`:'Not used in questions'}</small></span>
                     </SignPreview>
                 </li>

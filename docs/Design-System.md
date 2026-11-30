@@ -98,8 +98,27 @@ neutral filled selected segment, pressed-state semantics and visible keyboard
 focus. Reuse ASignX tokens and squircles; use 44px targets on coarse pointers.
 Preserve unsaved Markdown source across mode changes and render previews with the
 shared safe MarkdownContent component. Validation exposes the source field before
-focusing it. Plain text remains valid; prompts and answers remain ordinary inputs.
-Raw HTML, images and unsafe link protocols are not rendered.
+focusing it. Plain text remains valid. Raw HTML, images and unsafe link protocols
+are not rendered.
+
+**Pending consistency review — 30 November 2026; source: user request for safe,
+consistent formatting across learning content.** Use the shared renderer in
+learner lessons, practice, previews, sign guidance and achievement descriptions.
+Document content supports headings, emphasis, lists, code and safe links. Question
+prompts support emphasis and short lists with no links. Answer labels support
+inline emphasis/code only: no links, headings or block elements inside controls.
+Titles, sign labels, targets and navigation remain plain text. This supersedes
+the earlier plain-text prompt/answer restriction.
+
+Reuse MarkdownEditor for sign meanings/instructions, achievement descriptions and
+question text; answer inputs accept inline syntax and use the shared question
+preview. Apply the same renderer variant to author previews, import previews and
+learner content. Never render stored content with dangerouslySetInnerHTML or add
+raw-HTML Markdown plugins. Keep explicit element allowlists, discard attacker
+attributes, and permit only http/https/mailto or relative document links. Block
+protocol-relative links, control characters and backslashes. Embedded media stays
+in the existing validated sign/video components. Server content-size validation
+and admin authorization remain required; formatting does not change grading IDs.
 
 ### Universal error dialog
 

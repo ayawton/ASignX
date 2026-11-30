@@ -214,9 +214,7 @@ function TextImport({ id }) {
                                                     <span>
                                                         {types[q.answer_type]}
                                                     </span>
-                                                    <h4>
-                                                        {q.prompt}
-                                                    </h4>
+                                                    <MarkdownContent variant="prompt" className="question-prompt">{q.prompt}</MarkdownContent>
                                                     {['recognition', 'fingerspelling'].includes(q.answer_type) ?
                                                         <p>
                                                             Target: {q.target}
@@ -225,7 +223,7 @@ function TextImport({ id }) {
                                                             {
                                                                 q.options.map((o, k) =>
                                                                     <li key={k} className={o.is_correct ? 'import-correct' : ''}>
-                                                                        {o.option_text}
+                                                                        <MarkdownContent variant="inline">{o.option_text}</MarkdownContent>
                                                                         {o.is_correct && <>
 
                                                                             <CheckCircle2 size={15} aria-hidden="true" />

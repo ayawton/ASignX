@@ -11,7 +11,9 @@ Lesson: D and F: check your index finger
 XP: 30
 Signs: D, F
 Content: |
-  Your goal is to form D and F and tell them apart by looking at the index finger.
+  ## Learning goal
+
+  **Your goal** is to form D and F and tell them apart by looking at the index finger.
 
   Use the hand you normally sign with. Watch the linked demonstrations when available. You can also compare your handshape with the ASL University alphabet chart.
 
@@ -22,29 +24,31 @@ Content: |
   Try D, lower your hand, then try F. Switch the order and repeat it slowly. Look away from the reference and form each letter from memory. Check which finger meets your thumb and which fingers stay extended.
 
 Question: choice | Which finger points up on its own in D?
-- Little finger
-* Index finger
-- Middle finger
+- text: Little finger
+* text: Index finger
+- text: Middle finger
 
-Question: recognition | Form the letter F with your signing hand.
+Question: recognition | Form the letter **F** with your signing hand.
 Target: F
 
 Question: boolean | In F, the index finger touches the thumb.
 Answer: true
 
-Question: recognition | Form the letter D with your signing hand.
+Question: recognition | Form the letter **D** with your signing hand.
 Target: D
 
 Question: choice | You want to form F. What should your other three fingers do while your index finger touches your thumb?
-* Stay extended
-- Curl into the palm
-- Cross over one another
+* text: Stay extended
+- text: Curl into the palm
+- text: Cross over one another
 
 Lesson: E and I: look for the raised little finger
 XP: 30
 Signs: E, I, D, F
 Content: |
-  Your goal is to form E and I and switch between them without confusing the finger positions.
+  ## Learning goal
+
+  **Your goal** is to form E and I and switch between them without confusing the finger positions.
 
   For E, bend your fingers down toward your thumb. Follow the reference for where the thumb rests, and keep your hand relaxed.
 
@@ -52,65 +56,73 @@ Content: |
 
   Start with E, then form I. Watch for the little finger lifting on I. Try I followed by E and check that the little finger bends with the other fingers on E.
 
+  ### Practice
+
   Recall drill: form F, I, D and E from memory. Compare each letter with its reference. Give the letter that took the longest another try before you start the questions.
 
-Question: recognition | Form the letter E with your signing hand.
+Question: recognition | Form the letter **E** with your signing hand.
 Target: E
 
 Question: choice | Which finger is extended in I?
-- Index finger
-- Ring finger
-* Little finger
+- text: Index finger
+- text: Ring finger
+* text: Little finger
 
 Question: boolean | E is formed with the little finger extended upright.
 Answer: false
 
-Question: recognition | Form the letter I with your signing hand.
+Question: recognition | Form the letter **I** with your signing hand.
 Target: I
 
 Question: choice | Which earlier letter uses a circle between the index finger and thumb with three fingers extended?
-- D
-* F
-- E
+- text: D
+* text: F
+- text: E
 
 Lesson: G and H: one finger or two?
 XP: 30
 Signs: G, H, I
 Content: |
-  Your goal is to form G and H and recognise how many fingers point sideways.
+  ## Learning goal
+
+  **Your goal** is to form G and H and recognise how many fingers point sideways.
 
   For G, extend your index finger sideways with your thumb extended alongside it. Keep the index finger and thumb apart and curl the remaining fingers.
 
   For H, extend your index and middle fingers sideways together. Curl the ring and little fingers and keep your thumb tucked in.
+
+  ### Practice
 
   Practise G and H slowly. Notice the role of the middle finger. It stays curled in G and extends next to the index finger in H. Use the reference to check orientation without twisting your wrist.
 
   Mixed recall: try I, H and G. Before each attempt, name the finger or fingers you expect to extend. Then check the shape you made.
 
 Question: choice | Which two fingers extend together in H?
-* Index and middle fingers
-- Ring and little fingers
-- Middle and ring fingers
+* text: Index and middle fingers
+- text: Ring and little fingers
+- text: Middle and ring fingers
 
-Question: recognition | Form the letter G with your signing hand.
+Question: recognition | Form the letter **G** with your signing hand.
 Target: G
 
 Question: boolean | In G, the middle finger extends beside the index finger.
 Answer: false
 
-Question: recognition | Form the letter H with your signing hand.
+Question: recognition | Form the letter **H** with your signing hand.
 Target: H
 
 Question: choice | In the G and H comparison, which finger changes from curled in G to extended in H?
-- Little finger
-* Middle finger
-- Index finger
+- text: Little finger
+* text: Middle finger
+- text: Index finger
 
 Lesson: Spell your first mixed words
 XP: 30
 Signs: D, I, G, F, H, E, L, A
 Content: |
-  Your goal is to connect letters from both courses while keeping each handshape clear.
+  ## Learning goal
+
+  **Your goal** is to connect letters from both courses while keeping each handshape clear.
 
   Start with these four words:
   DIG: D, I, G
@@ -125,9 +137,9 @@ Content: |
   Ask a partner to write the letters they see, or compare your handshapes with the references one at a time. The camera questions below check individual letters.
 
 Question: choice | Which letter changes when you go from DIG to FIG?
-- The final G changes to F
-* The first letter changes from D to F
-- The middle I changes to F
+- text: The final G changes to F
+* text: The first letter changes from D to F
+- text: The middle I changes to F
 
 Question: recognition | Form the first letter of HIDE.
 Target: H
@@ -139,15 +151,17 @@ Question: recognition | Form the last letter of DIG.
 Target: G
 
 Question: choice | One handshape keeps slowing you down in LEAF. What should you practise next?
-- Try the entire word as fast as possible
-- Skip the difficult letter
-* Practise that letter on its own, then spell LEAF again
+- text: Try the entire word as fast as possible
+- text: Skip the difficult letter
+* text: Practise that letter on its own, then spell LEAF again
 
 Lesson: Final review: recall and fingerspell
 XP: 50
 Signs: D, E, F, G, H, I, A, B, C, O, L, Y
 Content: |
-  Your goal is to recall all six new letters in mixed order and combine them with letters from the first course.
+  ## Learning goal
+
+  **Your goal** is to recall all six new letters in mixed order and combine them with letters from the first course.
 
   Look away from the guide and form H, D, I, F, G and E. After the first round, check each shape against the reference. Choose the two you hesitated on and practise each once before repeating the sequence.
 
@@ -160,28 +174,28 @@ Content: |
 
   For the camera checks, make one letter at a time and keep your signing hand visible. If a shape is hard to recognise, relax your hand and compare it with the reference before trying again.
 
-Question: recognition | Form the letter H.
+Question: recognition | Form the letter **H**.
 Target: H
 
-Question: recognition | Form the letter D.
+Question: recognition | Form the letter **D**.
 Target: D
 
 Question: choice | What is the correct order of letters in FACE?
-- F, C, A, E
-* F, A, C, E
-- F, A, E, C
+- text: F, C, A, E
+* text: F, A, C, E
+- text: F, A, E, C
 
-Question: recognition | Form the letter I.
+Question: recognition | Form the letter **I**.
 Target: I
 
-Question: recognition | Form the letter F.
+Question: recognition | Form the letter **F**.
 Target: F
 
 Question: boolean | If a word is hard to fingerspell, practising its difficult letters individually can help.
 Answer: true
 
-Question: recognition | Form the letter G.
+Question: recognition | Form the letter **G**.
 Target: G
 
-Question: recognition | Form the letter E.
+Question: recognition | Form the letter **E**.
 Target: E

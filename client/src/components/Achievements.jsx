@@ -1,3 +1,4 @@
+import MarkdownContent from './MarkdownContent'
 import { BookOpen, ClipboardCheck, Flame, Trophy, Zap, HelpCircle } from 'lucide-react'
 import './Achievements.css'
 import BadgeSvg from './BadgeSvg'
@@ -25,7 +26,7 @@ export function BadgeCard({ badge, preview = false }) {
  const progress = earned ? badge.threshold : Math.min(badge.progress ?? 0, badge.threshold)
  return <li className={`collection-card ${earned ? 'is-earned' : ''}`}>
   <BadgeArt badge={badge} />
-  <h3>{badge.name || 'Achievement name'}</h3><p>{badge.description || 'Badge description'}</p>
+  <h3>{badge.name || 'Achievement name'}</h3><MarkdownContent>{badge.description || 'Badge description'}</MarkdownContent>
   {!badge.hidden && <span className="badge-tier">{badgeTiers[badge.tier || 'starter']}</span>}
   <div className="badge-progress">
    {earned ? <span>Earned <time dateTime={badge.unlocked_at}>{new Date(badge.unlocked_at).toLocaleDateString()}</time></span> :

@@ -4,6 +4,7 @@ import { BookOpen, Plus, CheckCircle2 } from 'lucide-react'
 import { api, useAuth } from '../auth'
 import './Admin.css'
 import CourseLifecycle from '../components/CourseLifecycle'
+import { FormPanelSkeleton } from '../components/Skeleton'
 
 export default function AdminCourse() {
  const { id } = useParams(), { user } = useAuth()
@@ -41,7 +42,7 @@ function CourseEditor({ id }) {
   catch(e) { setMessage(e.message) } finally { setBusy(false) }
  }
  return <section className="admin-authoring studio-section studio-page"><Link className="text-link" to="/dashboard/admin/courses">Back to courses</Link>
-  {error ? <div role="alert"><h1>Course unavailable</h1><p>{error}</p><button className="btn" onClick={() => setRevision(v => v+1)}>Try again</button></div> : !course ? <><h1>Course editor</h1><p role="status">Loading course…</p></> : <>
+  {error ? <div role="alert"><h1>Course unavailable</h1><p>{error}</p><button className="btn" onClick={() => setRevision(v => v+1)}>Try again</button></div> : !course ? <><h1>Course editor</h1><FormPanelSkeleton fields={4} label="Loading course…" /></> : <>
    <header className="page-heading"><div><span className="admin-status">{course.is_published ? 'Published' : course.is_archived ? 'Archived' : 'Draft course'}</span><h1>{course.title}</h1><p>{course.description}</p></div></header>
    <Link className="text-link" to={`/dashboard/admin/courses/${id}/edit`}>Edit details and graphic</Link>
    {!frozen && !draft && <Link className="text-link" to={`/dashboard/admin/courses/${id}/import`}>Import lessons from text</Link>}

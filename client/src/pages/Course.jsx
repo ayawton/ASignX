@@ -4,6 +4,7 @@ import Link from '../components/WorkspaceLink'
 import { api } from '../auth'
 import CourseCover from '../components/CourseCover'
 import { coursePath } from '../data/learningPath'
+import { CourseListSkeleton, SkeletonBlock, SkeletonGroup } from '../components/Skeleton'
 import { Check, Play, ArrowRight, Circle } from 'lucide-react'
 
 export default function Course() {
@@ -25,7 +26,7 @@ function CourseDetails({ id }) {
  }, [id, attempt])
  return <section className="container studio-section studio-page">
   <Link className="text-link" to="/dashboard">Back to dashboard</Link>
-  {error ? <div role="alert"><p>{error}</p><button className="btn" type="button" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Try again</button></div> : !course ? <p role="status">Loading your course…</p> : <>
+  {error ? <div role="alert"><p>{error}</p><button className="btn" type="button" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Try again</button></div> : !course ? <SkeletonGroup label="Loading your course…"><SkeletonBlock width="100%" height={180} radius="panel" /><SkeletonBlock width="min(340px, 75%)" height={34} radius="control" /><CourseListSkeleton count={3} label="Loading lessons…" /></SkeletonGroup> : <>
    <div className="learner-course-banner"><CourseCover course={course}/></div>
    <div className="page-heading"><div><span className="text-label">Your enrolled course</span><h1>{course.title}</h1>{course.description && <p>{course.description}</p>}</div></div>
    <article className="studio-progress-panel"><h2>Course lessons</h2>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, useAuth } from '../auth'
 import './Admin.css'
 import SignVideoUpload from '../components/SignVideoUpload'
+import { FormPanelSkeleton } from '../components/Skeleton'
 
 const blank = () => ({gloss:'',meaning:'',category:'',instructions:'',is_published:false})
 export default function AdminSigns() {
@@ -21,7 +22,7 @@ function SignLibrary() {
  }
  const filtered=signs?.filter(sign=>`${sign.gloss} ${sign.meaning} ${sign.category || ''}`.toLowerCase().includes(search.toLowerCase()))
  return <section className="admin-authoring studio-section studio-page"><header className="page-heading"><div><h1>Sign library</h1><p>Create reusable vocabulary and reviewed signing instructions for your lessons.</p></div></header>
-  {error?<div role="alert"><p>{error}</p><button className="btn" onClick={()=>setRevision(v=>v+1)}>Try again</button></div>:!signs?<p role="status">Loading sign library…</p>:<>
+  {error?<div role="alert"><p>{error}</p><button className="btn" onClick={()=>setRevision(v=>v+1)}>Try again</button></div>:!signs?<FormPanelSkeleton fields={4} label="Loading sign library…" />:<>
    <div className="admin-authoring-grid"><article className="studio-progress-panel"><h2>Find a sign</h2><label>Search library<input className="search-input" type="search" value={search} onChange={e=>setSearch(e.target.value)} /></label><p>{signs.length} signs in your library</p>
     <button className="btn btn-secondary" disabled={busy} onClick={()=>{setDraft(blank());setMessage('')}}>New sign</button>
     <ul className="admin-sign-list">{filtered.map(sign=><li key={sign.id}><button type="button" disabled={busy} aria-current={draft.id===sign.id?'true':undefined} onClick={()=>{setDraft({...sign,locked:sign.is_published,category:sign.category || '',instructions:sign.instructions || ''});setMessage('')}}><strong>{sign.gloss}</strong><span>{sign.category || 'Uncategorized'} · {sign.is_published?'Published':'Draft'}</span></button></li>)}</ul>

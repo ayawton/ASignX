@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { BookOpen, Camera, ClipboardCheck, Gamepad2, Hand, LayoutDashboard, LogOut, Trophy, UserRound } from 'lucide-react'
 import AchievementNotice from './AchievementNotice'
 import Hearts from './Hearts'
+import { WorkspaceShellSkeleton } from './Skeleton'
 import { api, useAuth } from '../auth'
 import { workspaceDestination } from '../auth-path'
 import '../pages/Dashboard.css'
@@ -30,7 +31,7 @@ export default function DashboardLayout() {
   catch (failure) { setError(failure.message); setBusy(false) }
  }
  const isAdmin = Boolean(user && user.role !== 'guest' && adminId === user.id)
- if (user && resolvedId !== user.id) return <section className="container studio-section">{profileError ? <><p role="alert">{profileError}</p><button className="btn" onClick={() => { setProfileError(''); setRetry(value => value+1) }}>Try again</button><button className="text-link" disabled={busy} onClick={leave}>Log out</button>{error && <p role="alert">{error}</p>}</> : <p role="status">Loading your workspace…</p>}</section>
+ if (user && resolvedId !== user.id) return <section className="container studio-section">{profileError ? <><p role="alert">{profileError}</p><button className="btn" onClick={() => { setProfileError(''); setRetry(value => value+1) }}>Try again</button><button className="text-link" disabled={busy} onClick={leave}>Log out</button>{error && <p role="alert">{error}</p>}</> : <WorkspaceShellSkeleton label="Loading your workspace…" />}</section>
  const destination = workspaceDestination(pathname, isAdmin)
  if (destination) return <Navigate to={destination} replace />
  return <div className={`dashboard-workspace${focusedLesson ? ' is-lesson-focused' : ''}`}>

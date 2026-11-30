@@ -490,7 +490,7 @@ Achievement definitions and threshold metrics.
 | icon | varchar(10) | - | No | trophy | Lesson, practice, xp, streak, or trophy icon key. |
 | is_secret | boolean | - | No | false | Hide the badge identity and requirement until earned. |
 | hint | varchar(250) | - | No | empty | Optional teaser for a locked secret badge. |
-| tier | varchar(10) | - | No | starter | Difficulty tier: starter, growing, advanced, or mastery; determines SVG shape. |
+| tier | varchar(20) | - | No | starter | Difficulty tier: starter, growing, steady, advanced, expert, veteran, elite, mastery, legend, or grandmaster; determines SVG silhouette and high-tier finish. |
 | milestone_group | varchar(80) | - | Yes | NULL | Optional milestone series label; NULL means standalone. |
 | badge_design | jsonb | - | Yes | NULL | Validated version-1 SVG recipe; NULL retains legacy artwork. |
 

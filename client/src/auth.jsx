@@ -4,6 +4,7 @@ import { observeSession } from './login'
 import { endGuest, expireGuest, guestToken, restoreGuest, startGuest } from './guest'
 import { createClient } from '@supabase/supabase-js'
 import { Navigate, useLocation } from 'react-router-dom'
+import { WorkspaceShellSkeleton } from './components/Skeleton'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const supabase = url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: typeof window === 'undefined' || window.location.pathname !== '/auth/callback' } }) : null
@@ -57,7 +58,7 @@ export const useAuth = () => useContext(Context)
 export function Protected({ children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
-  if (loading) return <p className="container studio-section" role="status">Restoring your account…</p>
+  if (loading) return <section className="container studio-section"><WorkspaceShellSkeleton label="Restoring your account…" /></section>
   return user && (user.email_confirmed_at || user.role === 'guest') ? <Fragment key={user.id}>{children}</Fragment> : <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
 }
 export async function accountHeaders(initial) {
@@ -76,8 +77,11 @@ export async function api(path, options = {}) {
     expireGuest(headers.get('Authorization').slice(7))
   }
   if (!response.ok) { const error = new Error(body.error || 'Unable to complete the request.'); error.fields = body.fields || {}; throw error }
-  if (options.method === 'POST' && /^\/me\/(lessons\/[^/]+\/(attempt|complete)|practice\/answer)$/.test(path)) {
-    window.dispatchEvent(new Event('asignx-learning-activity'))
+  if (options.method === 'POST' && /^\/me\/(lessons\/[^/]+\/(start|attempt|complete)|practice\/answer)$/.test(path)) {
+    const completedRun = body?.run?.completed_at ? body.run : null
+    if (!/\/start$/.test(path) || completedRun) {
+      window.dispatchEvent(new CustomEvent('asignx-learning-activity', { detail: { path, completedRun } }))
+    }
   }
   return body
 }

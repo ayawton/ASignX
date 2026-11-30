@@ -1,58 +1,70 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Lock } from 'lucide-react'
-import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Lock, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import Link from '../components/WorkspaceLink'
+import { useAuth } from '../auth'
 import CameraPanel from '../components/CameraPanel'
 import PlayerShipSvg from '../components/PlayerShipSvg'
 import {
-  arcadeAccuracy, arcadeBestKey, ASL_HINTS, defenseLine, GAME_MODES, isMainBossWave, isMiniBossWave,
+  arcadeAccuracy, ASL_HINTS, defenseLine, GAME_MODES,
   PACES, gameReducer, initialGame, readArcadeBest, readHighestArcadeScore, readMothershipDefeated,
-  readSelectedShipSkin, SHIP_SKINS, tickMs, unlockedShipSkins,
+  readSelectedShipSkin, saveArcadeBest, saveMothershipDefeated, saveSelectedShipSkin,
+  SHIP_SKINS, tickMs, unlockedShipSkins,
 } from '../data/arcade'
 import { playArcadeCues } from '../data/arcadeSound'
 import { createBrowserFrameStream } from '../recognition/browserFrameStream'
 import './Arcade.css'
 
-function Ship({ enemy = false, carrier = false, boss = false, kind = 'normal', hp = 3, skin = 'classic' }) {
+function Ship({ enemy = false, carrier = false, boss = false, kind = 'normal', hp = 4, skin = 'classic' }) {
   if (boss) {
-    return <svg className={`strike-boss-art${hp <= 2 ? ' is-damaged' : ''}${hp === 1 ? ' is-enraged' : ''}`} viewBox="0 0 1200 160" preserveAspectRatio="none" fill="none" aria-hidden="true">
-      {/* Full-width dreadnought outer armor & forward wing fangs */}
-      <path d="M0 0 H1200 V46 L1148 118 L1106 78 L1020 96 L976 126 L924 88 L818 102 L772 134 L710 100 L648 116 L600 144 L552 116 L490 100 L428 134 L382 102 L276 88 L224 126 L180 96 L94 78 L52 118 L0 46 Z" fill="var(--hull)" stroke="var(--edge)" strokeWidth="2.8" strokeLinejoin="round" />
-      {/* Secondary layered dark-crimson armor plates */}
-      <path d="M26 14 H296 L272 78 L188 86 L96 66 L20 42 Z M1174 14 H904 L928 78 L1012 86 L1104 66 L1180 42 Z" fill="var(--panel)" stroke="var(--edge)" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M318 12 H514 L492 90 L388 94 L306 74 Z M882 12 H686 L708 90 L812 94 L894 74 Z" fill="var(--panel)" stroke="var(--edge)" strokeWidth="1.8" strokeLinejoin="round" />
-      {/* Ribbed armored vents */}
-      <path d="M84 36 H232 M104 52 H214 M968 36 H1116 M986 52 H1096 M354 36 H472 M728 36 H846" stroke="var(--edge)" strokeWidth="1.6" strokeOpacity="0.65" />
-      {/* Central command citadel & angry visor eyes */}
-      <path d="M524 6 H676 L694 78 L646 112 L600 132 L554 112 L506 78 Z" fill="#260814" stroke="var(--edge)" strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M532 42 L584 56 L576 68 L538 56 Z M668 42 L616 56 L624 68 L662 56 Z" fill="var(--light)" />
-      <polygon className="strike-boss-core" points="600,26 620,52 600,82 580,52" fill="var(--light)" stroke="#fff0f3" strokeWidth="1.6" />
-      {/* Hull damage cracks on Phase 2 and Enraged Phase 3 */}
-      {hp <= 2 && <path d="M210 22 L245 58 L225 84 M990 22 L955 58 L975 84 M430 28 L460 66 L445 88" stroke="#ffe66d" strokeWidth="2.5" strokeLinecap="round" />}
-      {hp === 1 && <path d="M556 18 L576 48 L560 98 M644 18 L624 48 L640 98 M760 28 L734 68 L754 90" stroke="#ffe66d" strokeWidth="3" strokeLinecap="round" />}
-      {/* 9 heavy underside laser cannons spanning edge-to-edge */}
-      <g fill="#260814" stroke="var(--edge)" strokeWidth="2">
-        <path d="M86 76 H106 L102 124 H90 Z" />
-        <path d="M214 92 H236 L232 138 H218 Z" />
-        <path d="M332 88 H354 L350 134 H336 Z" />
-        <path d="M456 98 H478 L474 146 H460 Z" />
-        <path d="M584 114 H616 L610 156 H590 Z" />
-        <path d="M722 98 H744 L740 146 H726 Z" />
-        <path d="M846 88 H868 L864 134 H850 Z" />
-        <path d="M964 92 H986 L982 138 H968 Z" />
-        <path d="M1094 76 H1114 L1110 124 H1098 Z" />
+    return <svg className={`strike-boss-art${hp <= 2 ? ' is-damaged' : ''}${hp === 1 ? ' is-enraged' : ''}`} viewBox="0 0 1200 170" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      {/* Deep armored dreadnought upper superstructure & jagged prow */}
+      <path d="M0 0 H1200 V44 L1164 114 L1120 78 L1060 94 L1022 130 L972 86 L888 102 L842 138 L786 98 L704 118 L650 132 L600 156 L550 132 L496 118 L414 98 L358 138 L312 102 L228 86 L178 130 L140 94 L80 78 L36 114 L0 44 Z" fill="var(--hull)" stroke="var(--edge)" strokeWidth="3" strokeLinejoin="round" />
+      {/* Layered stepped wing armor decks */}
+      <path d="M18 10 H310 L282 76 L194 84 L96 66 L14 38 Z M1182 10 H890 L918 76 L1006 84 L1104 66 L1186 38 Z" fill="var(--panel)" stroke="var(--edge)" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M326 8 H514 L490 94 L390 100 L310 74 Z M874 8 H686 L710 94 L810 100 L890 74 Z" fill="var(--panel)" stroke="var(--edge)" strokeWidth="1.8" strokeLinejoin="round" />
+      {/* Recessed glowing hangar bays where minions deploy */}
+      <g fill="#0c040a" stroke="#ff6b8b" strokeWidth="1.5">
+        <path d="M236 52 H302 L294 80 H244 Z" />
+        <path d="M964 52 H898 L906 80 H956 Z" />
       </g>
-      {/* Glowing red-hot cannon muzzles */}
+      <path d="M244 62 H298 M246 72 H296 M902 62 H956 M904 72 H954" stroke="var(--light)" strokeWidth="1.4" strokeOpacity="0.65" />
+      {/* Glowing plasma conduits along the wings */}
+      <path d="M46 28 H266 M72 44 H222 M1154 28 H934 M1128 44 H978 M348 28 H492 M364 46 H476 M852 28 H708 M836 46 H724" stroke="var(--light)" strokeWidth="2.2" strokeLinecap="round" strokeOpacity="0.7" />
+      {/* Central armored command citadel */}
+      <path d="M510 4 H690 L712 80 L656 122 L600 144 L544 122 L488 80 Z" fill="#1e0610" stroke="var(--edge)" strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M532 14 H668 L678 40 L600 54 L522 40 Z" fill="#3a0c1f" stroke="var(--edge)" strokeWidth="1.6" strokeLinejoin="round" />
+      {/* Fierce glowing angled visor eyes */}
+      <path d="M524 46 L584 62 L574 76 L530 62 Z M676 46 L616 62 L626 76 L670 62 Z" fill="var(--light)" stroke="#fff0f3" strokeWidth="1" />
+      {/* Multi-ring pulsing crimson plasma reactor core */}
+      <circle cx="600" cy="78" r="24" fill="#2b0714" stroke="var(--edge)" strokeWidth="2" />
+      <polygon className="strike-boss-core" points="600,52 622,78 600,104 578,78" fill="var(--light)" stroke="#ffe66d" strokeWidth="2" />
+      <circle className="strike-boss-core" cx="600" cy="78" r="7" fill="#fff5d6" />
+      {/* Hull damage cracks on Phase 2/3 and Enraged Final Phase */}
+      {hp <= 2 && <path d="M180 20 L218 56 L198 84 M1020 20 L982 56 L1002 84 M420 24 L452 68 L434 94 M780 24 L748 68 L766 94" stroke="#ffe66d" strokeWidth="2.6" strokeLinecap="round" />}
+      {hp === 1 && <path d="M548 16 L572 52 L554 106 M652 16 L628 52 L646 106 M340 30 L368 74 M860 30 L832 74" stroke="#ffe66d" strokeWidth="3.2" strokeLinecap="round" />}
+      {/* 9 twin-coil heavy laser cannons across the full wingspan */}
+      <g fill="#220712" stroke="var(--edge)" strokeWidth="2">
+        <path d="M74 74 H98 L94 128 H78 Z" />
+        <path d="M196 90 H220 L216 142 H200 Z" />
+        <path d="M326 88 H350 L346 140 H330 Z" />
+        <path d="M448 98 H474 L470 152 H452 Z" />
+        <path d="M580 120 H620 L612 166 H588 Z" />
+        <path d="M726 98 H752 L748 152 H730 Z" />
+        <path d="M850 88 H874 L870 140 H854 Z" />
+        <path d="M980 90 H1004 L1000 142 H984 Z" />
+        <path d="M1102 74 H1126 L1122 128 H1106 Z" />
+      </g>
+      {/* Glowing energy coils & muzzles */}
       <g fill="var(--light)">
-        <rect x="91" y="118" width="10" height="8" rx="2" />
-        <rect x="220" y="132" width="10" height="8" rx="2" />
-        <rect x="338" y="128" width="10" height="8" rx="2" />
-        <rect x="462" y="140" width="10" height="8" rx="2" />
-        <rect x="592" y="148" width="16" height="10" rx="3" />
-        <rect x="728" y="140" width="10" height="8" rx="2" />
-        <rect x="852" y="128" width="10" height="8" rx="2" />
-        <rect x="970" y="132" width="10" height="8" rx="2" />
-        <rect x="1099" y="118" width="10" height="8" rx="2" />
+        <rect x="81" y="120" width="10" height="9" rx="2" />
+        <rect x="203" y="134" width="10" height="9" rx="2" />
+        <rect x="333" y="132" width="10" height="9" rx="2" />
+        <rect x="456" y="144" width="10" height="9" rx="2" />
+        <rect x="590" y="156" width="20" height="11" rx="3" />
+        <rect x="734" y="144" width="10" height="9" rx="2" />
+        <rect x="857" y="132" width="10" height="9" rx="2" />
+        <rect x="987" y="134" width="10" height="9" rx="2" />
+        <rect x="1109" y="120" width="10" height="9" rx="2" />
       </g>
     </svg>
   }
@@ -75,12 +87,15 @@ function Ship({ enemy = false, carrier = false, boss = false, kind = 'normal', h
       ? <path d="M47 26h6v7h7v6h-7v7h-6v-7h-7v-6h7Z" fill="var(--light)" />
       : kind === 'emp'
         ? <path d="M53 20 42 36h8l-3 14 11-16h-8Z" fill="var(--light)" />
-        : <path d="m45 30 5-9 5 9v11H45Z" fill="var(--light)" />}
+        : kind === 'split'
+          ? <path d="M50 48V34L36 22m14 12 14-12M36 22h8m-8 0v8m28-8h-8m8 0v8" stroke="var(--light)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+          : <path d="m45 30 5-9 5 9v11H45Z" fill="var(--light)" />}
     <path d="M46 58h8l-4 10Z" fill="var(--light)" />
   </svg>
 }
 
 export default function Arcade() {
+  const { user } = useAuth()
   const [game, dispatch] = useReducer(gameReducer, undefined, () => initialGame())
   const [input, setInput] = useState('camera')
   const [camera, setCamera] = useState(false)
@@ -91,9 +106,14 @@ export default function Arcade() {
     try { return localStorage.getItem('asignx-arcade-muted') === 'true' } catch { return false }
   })
   const [signHints, setSignHints] = useState(true)
-  const [unlockedSkins, setUnlockedSkins] = useState(() => unlockedShipSkins())
-  const [skin, setSkin] = useState(() => readSelectedShipSkin())
-  const [roundStartSkins, setRoundStartSkins] = useState(() => unlockedShipSkins())
+  const [unlockedSkins, setUnlockedSkins] = useState(() => unlockedShipSkins(readHighestArcadeScore(user), readMothershipDefeated(user)))
+  const [skin, setSkin] = useState(() => readSelectedShipSkin(unlockedShipSkins(readHighestArcadeScore(user), readMothershipDefeated(user)), user))
+  const [carouselIndex, setCarouselIndex] = useState(() => {
+    const initialUnlocked = unlockedShipSkins(readHighestArcadeScore(user), readMothershipDefeated(user))
+    const idx = SHIP_SKINS.findIndex(item => item.id === readSelectedShipSkin(initialUnlocked, user))
+    return idx >= 0 ? idx : 0
+  })
+  const [roundStartSkins, setRoundStartSkins] = useState(() => unlockedShipSkins(readHighestArcadeScore(user), readMothershipDefeated(user)))
   const [roundStartBest, setRoundStartBest] = useState(0)
   const [handShip, setHandShip] = useState({ x: 50, tilt: 0 })
   const [keyShipX, setKeyShipX] = useState(50)
@@ -115,8 +135,7 @@ export default function Arcade() {
   const locked = game.targets.find(target => target.id === game.lockedId)
   const seconds = Math.ceil(settings.duration - game.elapsed)
   const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
-  const currentBestKey = arcadeBestKey(game.mode, game.pace, input)
-  const savedBest = useMemo(() => readArcadeBest(game.mode, game.pace, input), [game.mode, game.pace, input])
+  const savedBest = useMemo(() => readArcadeBest(game.mode, game.pace, input, user), [game.mode, game.pace, input, user])
   const best = complete ? Math.max(savedBest, roundStartBest, game.score) : Math.max(savedBest, roundStartBest)
   const isNewBest = complete && game.score > roundStartBest
   const multiplier = Math.max(1, Math.min(game.combo || 1, 5))
@@ -125,6 +144,8 @@ export default function Arcade() {
   const impactActive = game.impactAt !== null
   const overdrive = game.combo >= 5
   const empActive = (game.empRemaining ?? 0) > 0
+  const splitActive = (game.splitRemaining ?? 0) > 0
+  const activeLasers = game.lasers?.length ? game.lasers : (game.laser ? [game.laser] : [])
   const dangerVignette = playing && game.shields === 1
   const playerX = input === 'camera' ? handShip.x : keyShipX
   const playerTilt = input === 'camera' ? handShip.tilt : 0
@@ -244,10 +265,10 @@ export default function Arcade() {
   }, [])
 
   const bossDefeatedInRun = game.mode === 'endless' && game.wave > 10
-  const effectiveHighest = Math.max(readHighestArcadeScore(), game.score)
+  const effectiveHighest = Math.max(readHighestArcadeScore(user), game.score)
   const currentUnlocked = useMemo(
-    () => unlockedShipSkins(effectiveHighest, readMothershipDefeated() || bossDefeatedInRun),
-    [effectiveHighest, bossDefeatedInRun],
+    () => unlockedShipSkins(effectiveHighest, readMothershipDefeated(user) || bossDefeatedInRun),
+    [effectiveHighest, bossDefeatedInRun, user],
   )
   const newlyUnlockedSkins = complete
     ? SHIP_SKINS.filter(item => currentUnlocked.includes(item.id) && !roundStartSkins.includes(item.id))
@@ -255,13 +276,13 @@ export default function Arcade() {
 
   useEffect(() => {
     if (!complete) return
-    if (game.score > readArcadeBest(game.mode, game.pace, input)) {
-      try { localStorage.setItem(currentBestKey, String(game.score)) } catch { /* Storage is optional. */ }
+    if (game.score > readArcadeBest(game.mode, game.pace, input, user)) {
+      saveArcadeBest(game.mode, game.pace, input, game.score, user)
     }
     if (bossDefeatedInRun) {
-      try { localStorage.setItem('asignx-arcade-boss-defeated', 'true') } catch { /* Storage is optional. */ }
+      saveMothershipDefeated(user)
     }
-  }, [complete, game.score, game.mode, game.pace, input, currentBestKey, bossDefeatedInRun])
+  }, [complete, game.score, game.mode, game.pace, input, bossDefeatedInRun, user])
 
   function enterFullscreen() {
     setFullscreen(true)
@@ -280,10 +301,10 @@ export default function Arcade() {
     if (!muted) unlockAudio()
     stream.current?.clear()
     if (type === 'START') {
-      const unlocked = unlockedShipSkins()
+      const unlocked = unlockedShipSkins(readHighestArcadeScore(user), readMothershipDefeated(user))
       setUnlockedSkins(unlocked)
       setRoundStartSkins(unlocked)
-      setRoundStartBest(readArcadeBest(game.mode, game.pace, input))
+      setRoundStartBest(readArcadeBest(game.mode, game.pace, input, user))
       handShipRef.current = { x: 50, tilt: 0 }
       playerXRef.current = 50
       setHandShip({ x: 50, tilt: 0 })
@@ -303,8 +324,25 @@ export default function Arcade() {
     if (!currentUnlocked.includes(nextSkin)) return
     setSkin(nextSkin)
     setUnlockedSkins(currentUnlocked)
-    try { localStorage.setItem('asignx-arcade-skin', nextSkin) } catch { /* Storage is optional. */ }
+    saveSelectedShipSkin(nextSkin, user)
   }
+
+  function focusSkin(nextIndex) {
+    const wrapped = (nextIndex + SHIP_SKINS.length) % SHIP_SKINS.length
+    setCarouselIndex(wrapped)
+    const candidate = SHIP_SKINS[wrapped]
+    if (currentUnlocked.includes(candidate.id) || unlockedSkins.includes(candidate.id)) {
+      selectSkin(candidate.id)
+    }
+  }
+
+  const skinCount = SHIP_SKINS.length
+  const carouselSkin = SHIP_SKINS[carouselIndex % skinCount]
+  const carouselPrev = SHIP_SKINS[(carouselIndex - 1 + skinCount) % skinCount]
+  const carouselNext = SHIP_SKINS[(carouselIndex + 1) % skinCount]
+  const isSkinUnlocked = id => currentUnlocked.includes(id) || unlockedSkins.includes(id)
+  const carouselUnlocked = isSkinUnlocked(carouselSkin.id)
+  const equippedSkinName = SHIP_SKINS.find(item => item.id === skin)?.name ?? SHIP_SKINS[0].name
 
   function toggleMute() {
     const next = !muted
@@ -344,14 +382,26 @@ export default function Arcade() {
       <div className="strike-field">
         <div className="strike-stars-fast" aria-hidden="true" />
         {dangerVignette && <div className="strike-danger-vignette" aria-hidden="true" />}
-        {empActive && <span className="strike-emp-badge" role="status">EMP SLOW · {Math.ceil(game.empRemaining)}s</span>}
+        {game.spawnAlert && <div className={`strike-spawn-alert is-${game.spawnAlert.kind}`} role="alert">
+          <strong>{game.spawnAlert.title}</strong>
+          <span>{game.spawnAlert.subtitle}</span>
+        </div>}
+        {(empActive || splitActive) && <div className="strike-powerup-badges" role="status">
+          {empActive && <span className="strike-emp-badge">EMP SLOW · {Math.ceil(game.empRemaining)}s</span>}
+          {splitActive && <span className="strike-split-badge">TWIN SHOT · {Math.ceil(game.splitRemaining)}s</span>}
+        </div>}
         {game.bossLaser && (game.bossLaser.beams ?? [game.bossLaser.beamX]).map((bx, i) => <div
           key={`${game.bossLaser.id}-${i}`}
           className={`strike-boss-laser is-${game.bossLaser.phase}`}
           style={{ '--beam-x': bx }}
           role={i === 0 && game.bossLaser.phase === 'warning' ? 'alert' : undefined}
         >
-          {game.bossLaser.phase === 'warning' && <span className="strike-boss-warn-tag" aria-label="Laser incoming">!</span>}
+          {game.bossLaser.phase === 'warning' && (
+            <span className="strike-boss-warn-beam" aria-label="Laser incoming">
+              <i className="strike-warn-stem" />
+              <i className="strike-warn-dot" />
+            </span>
+          )}
         </div>)}
         {game.targets.map(target => <div key={target.id} className={`strike-enemy${target.boss ? ' strike-boss' : target.carrier ? ' strike-carrier' : target.kind && target.kind !== 'normal' ? ` strike-${target.kind}` : ''}${target.id === game.lockedId ? ' is-locked' : ''}`} style={{ '--x': target.x, '--y': target.y, '--dx': (game.playerX ?? 50) - target.x, '--dy': 82 - target.y }}>
           <div key={game.feedback?.targetId === target.id ? `miss-${game.shots}` : game.laser?.targetId === target.id ? `hit-${game.laser.id}` : 'steady'}
@@ -360,22 +410,40 @@ export default function Arcade() {
               <span>{target.hp === 1 ? 'MOTHERSHIP · ENRAGED' : 'MOTHERSHIP'}</span>
               <div>{Array.from({ length: target.maxHp }, (_, i) => <i key={i} className={i < target.hp ? 'is-on' : undefined} />)}</div>
             </div>}
+            {target.carrier && !target.boss && <div className="strike-carrier-hp" aria-label={`Carrier hull ${target.hp} of ${target.maxHp}`}>
+              {Array.from({ length: target.maxHp ?? 2 }, (_, i) => <i key={i} className={i < (target.hp ?? 1) ? 'is-on' : undefined} />)}
+            </div>}
             {target.kind === 'repair' && <span className="strike-kind-tag is-repair">+SHIELD</span>}
             {target.kind === 'emp' && <span className="strike-kind-tag is-emp">EMP</span>}
+            {target.kind === 'split' && <span className="strike-kind-tag is-split">2× SHOT</span>}
             <Ship enemy carrier={target.carrier} boss={target.boss} kind={target.kind} hp={target.hp} />
             <span className="strike-word">{target.word.split('').map((letter, index) => <span key={index} className={index < target.typed ? 'is-done' : target.id === game.lockedId && index === target.typed ? 'is-next' : undefined}>{letter}</span>)}</span>
           </div>
         </div>)}
-        {(game.effects ?? []).map(effect => effect.kind === 'burst'
-          ? <div key={effect.id} className={`strike-burst${effect.carrier ? ' is-carrier' : ''}${effect.special ? ` is-${effect.special}` : ''}`} style={{ '--x': effect.x, '--y': effect.y, '--delay': `${effect.delay ?? 0}ms` }} aria-hidden="true">
-            <span className="strike-burst-ring" />
-            <span className="strike-burst-spark s1" /><span className="strike-burst-spark s2" /><span className="strike-burst-spark s3" />
-            <span className="strike-burst-spark s4" /><span className="strike-burst-spark s5" /><span className="strike-burst-spark s6" />
-            {effect.points && <span className="strike-score-pop">+{effect.points}{effect.combo > 1 ? ` · ${Math.min(effect.combo, 5)}×` : ''}</span>}
-          </div>
-          : <div key={effect.id} className="strike-breach" style={{ '--x': effect.x, '--y': effect.y }} aria-hidden="true" />
-        )}
-        {game.laser && <svg key={game.laser.id} className={`strike-shot strike-shot-${skin}${game.laser.overdrive ? ' is-overdrive' : ''}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1={game.laser.fromX ?? playerX} y1="84" x2={game.laser.x} y2={game.laser.y} vectorEffect="non-scaling-stroke" /></svg>}
+        {(game.effects ?? []).map(effect => {
+          if (effect.kind === 'death') {
+            return <div
+              key={effect.id}
+              className={`strike-death-ship${effect.boss ? ' is-boss' : effect.carrier ? ' is-carrier' : effect.shipKind && effect.shipKind !== 'normal' ? ` is-${effect.shipKind}` : ''}`}
+              style={{ '--x': effect.x, '--y': effect.y }}
+              aria-hidden="true"
+            >
+              <Ship enemy carrier={effect.carrier} boss={effect.boss} kind={effect.shipKind} hp={1} />
+            </div>
+          }
+          if (effect.kind === 'burst') {
+            return <div key={effect.id} className={`strike-burst${effect.carrier ? ' is-carrier' : ''}${effect.boss ? ' is-boss' : ''}${effect.special ? ` is-${effect.special}` : ''}`} style={{ '--x': effect.x, '--y': effect.y, '--delay': `${effect.delay ?? 0}ms` }} aria-hidden="true">
+              <span className="strike-burst-ring" />
+              <span className="strike-burst-spark s1" /><span className="strike-burst-spark s2" /><span className="strike-burst-spark s3" />
+              <span className="strike-burst-spark s4" /><span className="strike-burst-spark s5" /><span className="strike-burst-spark s6" />
+              {effect.points && <span className="strike-score-pop">+{effect.points}{effect.combo > 1 ? ` · ${Math.min(effect.combo, 5)}×` : ''}</span>}
+            </div>
+          }
+          return <div key={effect.id} className="strike-breach" style={{ '--x': effect.x, '--y': effect.y }} aria-hidden="true" />
+        })}
+        {activeLasers.length > 0 && <svg key={activeLasers[0].id} className={`strike-shot strike-shot-${skin}${activeLasers[0].overdrive ? ' is-overdrive' : ''}${activeLasers.length > 1 ? ' is-split' : ''}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {activeLasers.map(beam => <line key={beam.id} x1={beam.fromX ?? playerX} y1="84" x2={beam.x} y2={beam.y} vectorEffect="non-scaling-stroke" />)}
+        </svg>}
         <div className={`strike-defense is-${shieldState}${impactActive ? ' is-hit' : ''}`} style={{ top: defenseLine + '%' }} />
         <div
           className={`strike-player${aimTarget ? ' is-aiming' : ''}${overdrive ? ' is-overdrive' : ''}`}
@@ -389,6 +457,16 @@ export default function Arcade() {
           <div key={game.laser ? `fire-${game.laser.id}` : 'idle'} className={`strike-player-ship${game.laser ? ' is-firing' : ''}`}>
             <Ship skin={skin} />
           </div>
+          {impactActive && (
+            <svg key={`shield-break-${game.impactAt}`} className="strike-player-shield-break" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <circle className="shield-dome" cx="60" cy="60" r="46" stroke="#65d6ff" strokeWidth="3" />
+              <path className="shield-shard s-tl" d="M60 14 A46 46 0 0 0 18 42 L44 52 L54 34 Z" fill="rgba(101, 214, 255, 0.22)" stroke="#ff7f9d" strokeWidth="2" />
+              <path className="shield-shard s-tr" d="M60 14 A46 46 0 0 1 102 42 L76 52 L66 34 Z" fill="rgba(101, 214, 255, 0.22)" stroke="#ffe66d" strokeWidth="2" />
+              <path className="shield-shard s-bl" d="M18 42 A46 46 0 0 0 42 102 L52 74 L38 62 Z" fill="rgba(255, 107, 139, 0.22)" stroke="#ff7f9d" strokeWidth="2" />
+              <path className="shield-shard s-br" d="M102 42 A46 46 0 0 1 78 102 L68 74 L82 62 Z" fill="rgba(255, 107, 139, 0.22)" stroke="#65d6ff" strokeWidth="2" />
+              <path className="shield-cracks" d="M60 16 L54 44 L28 56 M60 16 L68 46 L94 58 M54 44 L44 96 M68 46 L76 96" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          )}
         </div>
         {hintLetter && ASL_HINTS[hintLetter] && <p className="strike-sign-hint" role="status"><strong>{hintLetter}</strong> · {ASL_HINTS[hintLetter]}</p>}
         <p className="strike-prompt" aria-live="polite">
@@ -403,48 +481,172 @@ export default function Arcade() {
         {camera && recognition.error && <p role="alert">{recognition.error}</p>}
       </aside>}
 
-      {counting && <div className="strike-overlay"><div className="strike-card strike-countdown" role="status">
-        <h2>{game.mode === 'endless' ? (isMainBossWave(game.wave) ? `Wave ${game.wave} · Mothership` : isMiniBossWave(game.wave) ? `Wave ${game.wave} · Mini-Boss` : `Wave ${game.wave}`) : 'Get ready'}</h2>
-        <strong>{Math.ceil(game.countdown)}</strong>
-      </div></div>}
+      {counting && <div className="strike-countdown-text" role="status">
+        <span>{game.mode === 'endless' ? `Wave ${game.wave}` : 'Get ready'}</span>
+        <strong key={Math.ceil(game.countdown)}>{Math.ceil(game.countdown)}</strong>
+      </div>}
 
       {game.phase === 'ready' && <div className="strike-overlay">
-        <div className="strike-card">
-          <h2>Word by word</h2>
-          <p>Start with a ship’s first letter to lock on. Finish its word before it reaches the defense line.</p>
-          <div className="strike-settings">
-            <label>Mode<select value={game.mode} onChange={event => dispatch({ type: 'CONFIGURE', mode: event.target.value })}>{Object.entries(GAME_MODES).map(([key, mode]) => <option key={key} value={key}>{mode.title}</option>)}</select></label>
-            <label>Pace<select value={game.pace} onChange={event => dispatch({ type: 'CONFIGURE', pace: event.target.value })}>{Object.entries(PACES).map(([key, pace]) => <option key={key} value={key}>{pace.label}</option>)}</select></label>
-            <label>Controls<select value={input} onChange={event => { stopCamera(); setInput(event.target.value) }}><option value="camera">Camera</option><option value="keyboard">Keyboard practice</option></select></label>
-            <label>Sign hints<select value={signHints ? 'on' : 'off'} onChange={event => setSignHints(event.target.value === 'on')}><option value="on">Show after 3s</option><option value="off">Off</option></select></label>
+        <div className="strike-card strike-setup-card">
+          <div className="strike-setup-head">
+            <div>
+              <h2>Word by word</h2>
+              <p>Lock on with a ship’s first letter and finish its word before the defense line.</p>
+            </div>
+            <span className="strike-best-pill">Best · {best.toLocaleString()}</span>
           </div>
-          <div className="strike-skins" role="group" aria-label="Ship skins">
-            <span className="strike-skins-label">Ship skin</span>
-            <div className="strike-skins-grid">
-              {SHIP_SKINS.map(item => {
-                const unlocked = currentUnlocked.includes(item.id) || unlockedSkins.includes(item.id)
-                const active = skin === item.id
-                return (
+
+          <div className="strike-settings">
+            <div className="strike-setting-group strike-setting-wide" role="group" aria-label="Mode">
+              <span className="strike-setting-label">Mode</span>
+              <div className="strike-seg-row">
+                {Object.entries(GAME_MODES).map(([key, mode]) => (
                   <button
-                    key={item.id}
+                    key={key}
                     type="button"
-                    className={`strike-skin-btn${active ? ' is-selected' : ''}${unlocked ? '' : ' is-locked'}`}
-                    disabled={!unlocked}
-                    aria-pressed={active}
-                    title={unlocked ? item.name : `Unlock: ${item.requirement}`}
-                    onClick={() => selectSkin(item.id)}
+                    className={`strike-seg-btn${game.mode === key ? ' is-active' : ''}`}
+                    aria-pressed={game.mode === key}
+                    onClick={() => dispatch({ type: 'CONFIGURE', mode: key })}
                   >
-                    <Ship skin={item.id} />
-                    <span>{item.name}</span>
-                    {!unlocked && <small><Lock size={10} aria-hidden="true" /> {item.requirement}</small>}
+                    {mode.title}
                   </button>
-                )
-              })}
+                ))}
+              </div>
+            </div>
+
+            <div className="strike-setting-group" role="group" aria-label="Pace">
+              <span className="strike-setting-label">Pace</span>
+              <div className="strike-seg-row">
+                {Object.entries(PACES).map(([key, pace]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`strike-seg-btn${game.pace === key ? ' is-active' : ''}`}
+                    aria-pressed={game.pace === key}
+                    onClick={() => dispatch({ type: 'CONFIGURE', pace: key })}
+                  >
+                    {pace.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="strike-setting-group" role="group" aria-label="Controls">
+              <span className="strike-setting-label">Controls</span>
+              <div className="strike-seg-row">
+                <button
+                  type="button"
+                  className={`strike-seg-btn${input === 'camera' ? ' is-active' : ''}`}
+                  aria-pressed={input === 'camera'}
+                  onClick={() => { if (input !== 'camera') { stopCamera(); setInput('camera') } }}
+                >
+                  Camera
+                </button>
+                <button
+                  type="button"
+                  className={`strike-seg-btn${input === 'keyboard' ? ' is-active' : ''}`}
+                  aria-pressed={input === 'keyboard'}
+                  onClick={() => { if (input !== 'keyboard') { stopCamera(); setInput('keyboard') } }}
+                >
+                  Keyboard
+                </button>
+              </div>
+            </div>
+
+            <div className="strike-setting-group" role="group" aria-label="Sign hints">
+              <span className="strike-setting-label">Sign hints</span>
+              <div className="strike-seg-row">
+                <button
+                  type="button"
+                  className={`strike-seg-btn${signHints ? ' is-active' : ''}`}
+                  aria-pressed={signHints}
+                  onClick={() => setSignHints(true)}
+                >
+                  After 3s
+                </button>
+                <button
+                  type="button"
+                  className={`strike-seg-btn${!signHints ? ' is-active' : ''}`}
+                  aria-pressed={!signHints}
+                  onClick={() => setSignHints(false)}
+                >
+                  Off
+                </button>
+              </div>
             </div>
           </div>
-          {input === 'camera' && <p className="strike-camera-hint" role="status">{cameraReady ? 'Camera ready. Lower your hand briefly before signing the same letter again.' : recognition.status === 'loading' ? 'Loading sign recognition…' : 'Start the camera to enable fingerspelling.'}</p>}
-          <button className="strike-primary" type="button" disabled={!canPlay} onClick={() => { if (!fullscreen) enterFullscreen(); play('START') }}>Start round</button>
-          <p className="strike-best">Best score · {best.toLocaleString()}</p>
+
+          <div className="strike-skins" role="group" aria-label="Ship skin">
+            <div className="strike-skins-head">
+              <span className="strike-setting-label">Ship skin</span>
+              <span className="strike-skin-meta">
+                {carouselUnlocked
+                  ? carouselSkin.name
+                  : <><Lock size={11} aria-hidden="true" /> {carouselSkin.name} · {carouselSkin.requirement} (using {equippedSkinName})</>}
+              </span>
+            </div>
+            <div className="strike-skin-carousel">
+              <button
+                type="button"
+                className="strike-carousel-nav"
+                aria-label="Previous ship skin"
+                onClick={() => focusSkin(carouselIndex - 1)}
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                className={`strike-carousel-slot is-side${isSkinUnlocked(carouselPrev.id) ? '' : ' is-locked'}`}
+                aria-label={`Select previous ship: ${carouselPrev.name}`}
+                onClick={() => focusSkin(carouselIndex - 1)}
+              >
+                <span className="strike-carousel-art">
+                  <Ship skin={carouselPrev.id} />
+                  {!isSkinUnlocked(carouselPrev.id) && <span className="strike-carousel-lock" aria-hidden="true"><Lock size={11} /></span>}
+                </span>
+                <span className="strike-carousel-name">{carouselPrev.name}</span>
+              </button>
+
+              <div
+                className={`strike-carousel-slot is-current${carouselUnlocked ? ' is-selected' : ' is-locked'}`}
+                aria-live="polite"
+              >
+                <span className="strike-carousel-art">
+                  <Ship skin={carouselSkin.id} />
+                  {!carouselUnlocked && <span className="strike-carousel-lock is-large" aria-hidden="true"><Lock size={14} /></span>}
+                </span>
+                <span className="strike-carousel-name">{carouselSkin.name}</span>
+              </div>
+
+              <button
+                type="button"
+                className={`strike-carousel-slot is-side${isSkinUnlocked(carouselNext.id) ? '' : ' is-locked'}`}
+                aria-label={`Select next ship: ${carouselNext.name}`}
+                onClick={() => focusSkin(carouselIndex + 1)}
+              >
+                <span className="strike-carousel-art">
+                  <Ship skin={carouselNext.id} />
+                  {!isSkinUnlocked(carouselNext.id) && <span className="strike-carousel-lock" aria-hidden="true"><Lock size={11} /></span>}
+                </span>
+                <span className="strike-carousel-name">{carouselNext.name}</span>
+              </button>
+
+              <button
+                type="button"
+                className="strike-carousel-nav"
+                aria-label="Next ship skin"
+                onClick={() => focusSkin(carouselIndex + 1)}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="strike-setup-foot">
+            <button className="strike-primary" type="button" disabled={!canPlay} onClick={() => { if (!fullscreen) enterFullscreen(); play('START') }}>Start round</button>
+            {input === 'camera' && <p className="strike-camera-hint" role="status">{cameraReady ? 'Camera ready. Lower your hand briefly before signing the same letter again.' : recognition.status === 'loading' ? 'Loading sign recognition…' : 'Start the camera to enable fingerspelling.'}</p>}
+          </div>
         </div>
       </div>}
 

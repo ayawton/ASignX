@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FileText, Download, ArrowLeft, CheckCircle2 } from 'lucide-react'
 import { api } from '../auth'
 import { courseTemplate, lessonsTemplate } from '../data/courseTemplate'
+import { FormPanelSkeleton } from '../components/Skeleton'
 import './Admin.css'
 const types = { choice:'Single choice', boolean:'True / false', recognition:'Sign with camera' }
 export default function CourseTextImport(){
@@ -37,7 +38,7 @@ function TextImport({id}){
  return <section className="admin-authoring studio-section studio-page course-text-import">
   <Link className="text-link" to={back}><ArrowLeft size={16}/> Back to {id?'course':'courses'}</Link>
   <header className="page-heading"><div><h1>{id?'Add lessons from text':'Create a course from text'}</h1><p>{id?`Append lessons to ${course?.title||'your draft course'}. Existing lessons stay in place.`:'Turn a structured outline into a draft course, complete with lessons and exercises.'} Preview the result before saving.</p></div></header>
-  {loadError?<p role="alert">{loadError}</p>:id&&!course?<p role="status">Loading course…</p>:unavailable?<p role="alert">This course is published or archived. Create a draft copy before importing lessons.</p>:<>
+  {loadError?<p role="alert">{loadError}</p>:id&&!course?<FormPanelSkeleton fields={3} label="Loading course…" />:unavailable?<p role="alert">This course is published or archived. Create a draft copy before importing lessons.</p>:<>
   <div className="course-import-grid">
    <form className="studio-progress-panel admin-form import-source" onSubmit={inspect} aria-busy={busy}>
     <h2><FileText size={21}/> Course structure</h2>

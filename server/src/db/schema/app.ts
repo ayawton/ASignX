@@ -146,11 +146,11 @@ export const achievements = pgTable('achievements', {
     icon: varchar('icon', { length: 10 }).notNull().default('trophy'),
     isSecret: boolean('is_secret').notNull().default(false),
     hint: varchar('hint', { length: 250 }).notNull().default(''),
-    tier: varchar('tier', { length: 10 }).notNull().default('starter'),
+    tier: varchar('tier', { length: 20 }).notNull().default('starter'),
     milestoneGroup: varchar('milestone_group', { length: 80 }),
     badgeDesign: jsonb('badge_design'),
 }, t => [
-    check('achievements_tier_valid', sql`${t.tier} in ('starter','growing','advanced','mastery')`),
+    check('achievements_tier_valid', sql`${t.tier} in ('starter','growing','steady','advanced','expert','veteran','elite','mastery','legend','grandmaster')`),
     check('achievements_milestone_group_nonblank', sql`${t.milestoneGroup} is null or length(btrim(${t.milestoneGroup})) > 0`),
     check('achievements_badge_design_valid', sql`${t.badgeDesign} is null or (
         jsonb_typeof(${t.badgeDesign}) = 'object' and ${t.badgeDesign}->'version' = '1'::jsonb

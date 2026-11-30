@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-ssr/
 coverage/
+/client/nlp-wasm/target/
 *.tsbuildinfo
 
 # Local credentials (keep shareable examples)

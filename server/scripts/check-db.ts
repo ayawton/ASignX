@@ -15,9 +15,18 @@ try {
         'heart_practice_questions', 'heart_practice_submissions',
     ];
     const legacy = rows.filter(row => retiredTables.includes(row.table_name)).map(row => row.table_name);
+    // A legacy name can survive as a rolling-deployment compatibility VIEW.
+    // pg_class/pg_tables restricted to ordinary tables cannot detect those.
+    const compatibilityViews = await connection<{ schema: string; name: string; kind: string }[]>`
+        select n.nspname as schema, c.relname as name, c.relkind::text as kind
+        from pg_class c join pg_namespace n on n.oid=c.relnamespace
+        where n.nspname='public' and c.relkind in ('v','m')
+          and c.relname = any(${retiredTables})
+        order by c.relname
+    `;
     const columns = await connection<{ column_name: string }[]>`select column_name from information_schema.columns where table_schema='public' and table_name='achievements'`;
     const missingAchievementColumns = achievementColumns.filter(name => !columns.some(column => column.column_name === name));
-    console.log(JSON.stringify({ connected: true, missing, unprotected, legacy, missingAchievementColumns }, null, 2));
+    console.log(JSON.stringify({ connected: true, missing, unprotected, legacy, compatibilityViews, missingAchievementColumns }, null, 2));
     if (missing.length || unprotected.length || legacy.length || missingAchievementColumns.length) process.exitCode = 1;
 } catch (error) {
     // Never print credentials or a full connection URL in diagnostics.

@@ -8,7 +8,7 @@ const listeners=new Map()
 globalThis.window={location:{href:'https://asignx.test/dashboard/admin/courses/course',pathname:'/dashboard/admin/courses/course',search:''},addEventListener:(type,callback)=>listeners.set(type,callback),removeEventListener:type=>listeners.delete(type),confirm(){h.confirms++;return h.allowDiscard}}
 globalThis.document={addEventListener:(type,callback)=>listeners.set(type,callback),removeEventListener:type=>listeners.delete(type)}
 globalThis.requestAnimationFrame=callback=>callback()
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/course-content.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'content-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/AdminCourse.jsx'))return

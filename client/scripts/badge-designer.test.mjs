@@ -35,7 +35,7 @@ assert.deepEqual(badgeFieldErrors({...badge,milestone_group:null}),{})
 console.log('PASS filters, sorting, required fields and legacy Soft compatibility')
 console.log('PASS category/tier design identity, milestone suggestions, unused shuffle and exhaustion')
 
-const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
+const vite = await createServer({cacheDir: "node_modules/.vite-tests/badge-designer.test",  server: { middlewareMode: true }, appType: 'custom' })
 try {
  const { BadgeArt, BadgeCard, BadgeCollection } = await vite.ssrLoadModule('/src/components/Achievements.jsx')
  const { default: BadgeDesigner } = await vite.ssrLoadModule('/src/components/BadgeDesigner.jsx')

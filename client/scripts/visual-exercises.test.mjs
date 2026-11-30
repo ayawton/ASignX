@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
-const vite=await createServer({server:{middlewareMode:true},appType:'custom'})
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/visual-exercises.test", server:{middlewareMode:true},appType:'custom'})
 try {
  const {default:Choices}=await vite.ssrLoadModule('/src/components/ExerciseChoices.jsx')
  const question={id:'question',answer_type:'video_choice',options:[{id:'one',option_text:'Secret answer gloss',video_path:'signs/one/video.mp4'},{id:'two',option_text:'Other gloss',video_path:'signs/two/video.mp4'}]}

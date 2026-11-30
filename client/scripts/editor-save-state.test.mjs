@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 const h={states:[],refs:[],effects:[],r:0,i:0};globalThis.__editorStateTest=h
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/editor-save-state.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'editor-state-test',enforce:'pre',
  resolveId(source,importer){if(['ExerciseEditor.jsx','ExerciseChoices.jsx'].includes(importer?.replaceAll('\\','/').split('/').at(-1))&&(source==='react'||source.startsWith('./')))return '\0editor-state:'+source},
  load(id){if(!id.startsWith('\0editor-state:'))return;if(id.endsWith(':react'))return `const h=globalThis.__editorStateTest;export function useState(initial){const i=h.i++;if(!(i in h.states))h.states[i]=initial;return[h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}export function useEffect(fn){h.effects.push(fn)}export function useRef(value){return h.refs[h.r++]??={current:value}}export const useId=()=> 'question-test'`;if(id.endsWith(':./QuestionPreview'))return 'export function QuestionPreviewButton(){return null}';return 'export default function Child(){return null}'}

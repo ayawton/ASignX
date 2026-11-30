@@ -8,7 +8,7 @@ const previousDocument=globalThis.document
 const previousWindow=globalThis.window
 const previousObserver=globalThis.ResizeObserver
 globalThis.ResizeObserver=class {observe(){} disconnect(){}}
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/sign-picker.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'picker-interaction-test',enforce:'pre',
  resolveId(source,importer){if(importer?.replaceAll('\\','/').endsWith('/SignPicker.jsx')){if(source==='react')return '\0picker-react';if(source==='./SignPreview')return '\0picker-preview';if(source==='./signPreviewContext')return '\0picker-context'}},
  load(id){if(id==='\0picker-preview')return 'export default function Preview(){return null}';if(id==='\0picker-context')return 'export const useSignPreview=()=>({setActive(){}})';if(id==='\0picker-react')return `const h=globalThis.__pickerTest;export function useState(initial){const i=h.s++;if(!(i in h.states))h.states[i]=initial;return[h.states[i],v=>h.states[i]=typeof v==='function'?v(h.states[i]):v]}export function useRef(initial){return h.refs[h.r++]??={current:initial}}export function useId(){return'picker-test'}export function useEffect(fn){h.effects.push(fn)}`}

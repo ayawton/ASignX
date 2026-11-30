@@ -4,7 +4,7 @@ import { createServer } from 'vite'
 // Drive the actual import form across renders with an isolated API and hook store.
 const h={states:[],refs:[],stateIndex:0,refIndex:0,calls:0,fail:false}
 globalThis.__importPreviewTest=h
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/import-preview.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'import-preview-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/CourseTextImport.jsx'))return

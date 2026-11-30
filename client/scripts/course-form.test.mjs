@@ -5,7 +5,7 @@ const h={states:[],refs:[],stateIndex:0,refIndex:0,calls:[],destination:null,fai
 globalThis.__courseFormTest=h
 const previousRaf=globalThis.requestAnimationFrame
 globalThis.requestAnimationFrame=callback=>callback()
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/course-form.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'course-form-test',enforce:'pre',
  resolveId(source,importer){
   if(!importer?.replaceAll('\\','/').endsWith('/AdminCourseForm.jsx'))return

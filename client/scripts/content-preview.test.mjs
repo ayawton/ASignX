@@ -3,7 +3,7 @@ import { createServer } from 'vite'
 
 const h={states:[],refs:[],effects:[],s:0,r:0,id:'preview-A',active:null}
 globalThis.__previewTest=h
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/content-preview.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'preview-interaction-test',enforce:'pre',
  resolveId(source,importer){
   const file=importer?.replaceAll('\\','/').split('/').at(-1)

@@ -5,7 +5,7 @@ import { createServer } from 'vite'
 
 const state={preview:false}
 globalThis.__markdownEditorTest=state
-const vite=await createServer({server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/markdown-editor.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'markdown-editor-state',enforce:'pre',
  resolveId(source,importer){if(source==='react'&&importer?.replaceAll('\\','/').endsWith('/MarkdownEditor.jsx'))return '\0markdown-state'},
  load(id){if(id==='\0markdown-state')return 'export const useState=()=>[globalThis.__markdownEditorTest.preview,value=>globalThis.__markdownEditorTest.preview=value]'}

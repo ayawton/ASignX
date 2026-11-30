@@ -8,7 +8,7 @@ assert.deepEqual(courseDetailsBack('course1','?from=lessons'),{to:'/dashboard/ad
 assert.equal(courseDetailsBack('course1','').to,'/dashboard/admin/courses')
 assert.equal(courseDetailsBack(undefined,'?from=lessons').to,'/dashboard/admin/courses')
 assert.equal(courseDetailsBack('course1','?from=https://example.com').to,'/dashboard/admin/courses','Only a known return context is accepted')
-const vite=await createServer({server:{middlewareMode:true},appType:'custom'})
+const vite=await createServer({cacheDir: "node_modules/.vite-tests/course-status.test", server:{middlewareMode:true},appType:'custom'})
 try{
  const {default:Status}=await vite.ssrLoadModule('/src/components/CourseStatus.jsx')
  for(const [key,label,course] of [['draft','Draft',{}],['published','Published',{is_published:true}],['archived','Archived',{is_archived:true,is_published:true}]]){

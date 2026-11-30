@@ -406,7 +406,7 @@ function CourseEditor({ id }) {
                                     <button className="btn" type="button" disabled={busy} onClick={saveLessonOrder}>
                                         Save lesson order
                                     </button>
-                                    <button className="text-link" type="button" disabled={busy} onClick={() => setLessonOrder(null)}>
+                                    <button className="text-link" type="button" disabled={busy} onClick={() => {setLessonOrder(null);setOrderAnnouncement('')}}>
                                         Discard order changes
                                     </button>
                                 </div>

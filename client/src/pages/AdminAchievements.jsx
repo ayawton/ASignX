@@ -1,7 +1,8 @@
+import AppDialog from '../components/AppDialog'
 import { showErrorDialog } from '../data/errorDialog'
 import CustomSelect from '../components/CustomSelect'
 import { useEffect, useRef, useState } from 'react'
-import { Search, LayoutGrid, List, ArrowLeft, EyeOff, Plus, Layers } from 'lucide-react'
+import { Search, LayoutGrid, List, ArrowLeft, EyeOff, Plus, Layers, Trash2 } from 'lucide-react'
 import { achievementMetrics, BadgeCard, BadgeArt, statusLabels } from '../components/Achievements'
 import BadgeDesigner from '../components/BadgeDesigner'
 import BadgeTypeGroups from '../components/BadgeTypeGroups'
@@ -18,6 +19,8 @@ const pageSize = 12
 export default function AdminAchievements() {
  const [badges, setBadges] = useState(null)
  const [selected, setSelected] = useState(null)
+ const [deleteTarget, setDeleteTarget] = useState(null), [deleteError, setDeleteError] = useState('')
+ const heading = useRef(null)
  const [form, setForm] = useState(null)
  const [editorTab, setEditorTab] = useState('details')
  const [filter, setFilter] = useState('all')
@@ -85,6 +88,17 @@ export default function AdminAchievements() {
   } catch (failure) { setError(failure.message); if (Object.keys(failure.fields || {}).length) showErrors(failure.fields) }
   finally { setBusy(false) }
  }
+ async function deleteAchievement() {
+  if (busy || !deleteTarget) return
+  setBusy(true); setDeleteError('')
+  try {
+   await api('/admin/achievements/' + deleteTarget.id, { method: 'DELETE', silentErrorDialog: true })
+   setBadges(rows => rows.filter(row => row.id !== deleteTarget.id)); setSelected(null); setDeleteTarget(null)
+   setMessage('Achievement deleted. Earned awards and featured-profile references were removed.')
+   requestAnimationFrame(() => heading.current?.focus())
+  } catch (failure) { setDeleteError(failure.message) }
+  finally { setBusy(false) }
+ }
  function card(badge) {
   return <li key={badge.id}><button className="catalog-card" onClick={() => setSelected(badge)}>
    <BadgeArt badge={badge} /><span className="catalog-title">{badge.name}</span>
@@ -96,10 +110,14 @@ export default function AdminAchievements() {
   ? { name: 'Secret badge', description: form.hint || 'Keep learning to discover this badge.', hidden: true }
   : { ...form, unlocked_at: previewEarned ? previewDate : null }
  return <section className="admin-authoring studio-section studio-page achievement-page">
-  <header className="page-heading"><div><h1>{form ? 'Preview Studio' : selected ? 'Badge Inspector' : 'Achievements'}</h1>
+  <header className="page-heading"><div><h1 ref={heading} tabIndex={-1}>{form ? 'Preview Studio' : selected ? 'Badge Inspector' : 'Achievements'}</h1>
    <p>{form ? 'Design the badge and preview its locked and earned states.' : 'Create milestones for every stage of learning.'}</p></div>
    {!form && <button className="btn" onClick={() => edit(empty)}><Plus size={17} aria-hidden="true" />New badge</button>}
   </header>
+  {deleteTarget && <AppDialog title="Delete this achievement?" confirmLabel="Delete achievement" danger busy={busy} onCancel={() => setDeleteTarget(null)} onConfirm={deleteAchievement}>
+   <p><strong>{deleteTarget.name}</strong></p><p>This permanently deletes this achievement, its earned awards and its references in featured profile badges.</p><p>This cannot be undone. Learner accounts and other achievements remain.</p>
+   {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
+  </AppDialog>}
   {error && <p className="badge-feedback is-error" role="alert">{error} {!badges && <button className="text-link" onClick={() => { setError(''); load() }}>Retry</button>}</p>}
   {message && <p className="badge-feedback" role="status">{message}</p>}
   {form ? <div className="badge-editor">
@@ -145,7 +163,7 @@ export default function AdminAchievements() {
     <article className="studio-progress-panel inspector-detail"><BadgeArt badge={selected} /><h2>{selected.name}</h2><p>{selected.description}</p>
      <dl><dt>Requirement</dt><dd>{selected.threshold} {achievementMetrics[selected.metric]?.toLowerCase()}</dd><dt>Tier</dt><dd>{badgeTiers[selected.tier || 'starter']}</dd><dt>Structure</dt><dd>{selected.milestone_group || 'Standalone challenge'}</dd><dt>Visibility</dt><dd>{selected.is_secret ? 'Secret until earned' : 'Visible'}</dd>
       {selected.is_secret && <><dt>Hint</dt><dd>{selected.hint || 'No hint'}</dd></>}<dt>Status</dt><dd>{statusLabels[selected.status]}</dd></dl>
-     <button className="btn" onClick={() => edit(selected)}>Edit badge</button></article>
+     <div className="inspector-management-actions"><button className="btn" disabled={busy} onClick={() => edit(selected)}>Edit badge</button><button type="button" className="danger-icon-button" disabled={busy} title="Delete achievement" aria-label={`Delete ${selected.name} achievement`} onClick={() => { setDeleteError(''); setDeleteTarget(selected) }}><Trash2 size={18} aria-hidden="true" /></button></div></article>
    </div>
   </> : badges ? <>
    <div className={`badge-toolbar ${view === 'type' ? 'is-type-view' : ''}`}>

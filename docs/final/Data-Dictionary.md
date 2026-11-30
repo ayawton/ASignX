@@ -93,6 +93,12 @@ Publication and ownership are checked through application services and database 
 
 ## courses
 
+Admin deletion cascades through this course's lessons, question/option definitions,
+enrollments, progress, attempts, runs and XP awards. Accounts, shared signs, storage
+videos, other courses and previously earned achievements remain. Referencing
+practice questions/submissions are removed; mixed rounds retain other questions
+but receive invalidated_at and cannot resume. Empty affected rounds are removed.
+
 Course metadata, publication state and configurable cover graphics.
 
 | Field | PostgreSQL type | Key | Nullable | Default | Description |
@@ -159,7 +165,7 @@ Ordered learning material and configured maximum first-time XP.
 
 - Primary key: (id).
 - Unique: (course_id, sort_order).
-- FK (course_id) → courses (id); delete RESTRICT.
+- FK (course_id) → courses (id); delete CASCADE.
 - Check: length(btrim(title)) > 0.
 - Check: sort_order > 0.
 - Check: xp_reward >= 0.
@@ -209,7 +215,7 @@ Ordered choice, true or false, and camera recognition questions.
 
 - Primary key: (id).
 - Unique: (lesson_id, sort_order).
-- FK (lesson_id) → lessons (id); delete RESTRICT.
+- FK (lesson_id) → lessons (id); delete CASCADE.
 - FK (sign_id) → signs (id); delete RESTRICT.
 - Check: answer_type in ('choice','boolean','recognition').
 - Check: length(btrim(prompt)) > 0.
@@ -239,7 +245,7 @@ Options and server-only correctness for choice and true or false questions.
 - Unique: (exercise_id, sort_order).
 - Unique: (exercise_id, id).
 - Unique index: (exercise_id) WHERE is_correct.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
 - Check: length(btrim(option_text)) > 0.
 - Check: sort_order > 0.
 
@@ -263,7 +269,7 @@ A learner membership in a course.
 - Primary key: (id).
 - Unique: (user_id, course_id).
 - FK (user_id) → profiles (id); delete CASCADE.
-- FK (course_id) → courses (id); delete RESTRICT.
+- FK (course_id) → courses (id); delete CASCADE.
 
 ### Trigger and application rules
 
@@ -287,7 +293,7 @@ Lesson milestones within an enrollment, without a duplicated XP balance.
 
 - Primary key: (enrollment_id, lesson_id).
 - FK (enrollment_id) → enrollments (id); delete CASCADE.
-- FK (lesson_id) → lessons (id); delete RESTRICT.
+- FK (lesson_id) → lessons (id); delete CASCADE.
 - Check: completed_at is null or completed_at >= started_at.
 
 ### Trigger and application rules
@@ -316,8 +322,8 @@ Immutable graded exercise responses, including optional recognition evidence.
 
 - Primary key: (id).
 - FK (enrollment_id) → enrollments (id); delete CASCADE.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
-- FK (exercise_id, selected_option_id) → exercise_options (exercise_id, id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
+- FK (exercise_id, selected_option_id) → exercise_options (exercise_id, id); delete CASCADE.
 
 ### Trigger and application rules
 
@@ -364,7 +370,7 @@ Individual lesson attempts, including reduced-XP replays.
 - Primary key: (id).
 - Unique index: (enrollment_id, lesson_id) WHERE completed_at is null.
 - FK (enrollment_id) → enrollments (id); delete CASCADE.
-- FK (lesson_id) → lessons (id); delete RESTRICT.
+- FK (lesson_id) → lessons (id); delete CASCADE.
 
 ### Trigger and application rules
 
@@ -387,7 +393,7 @@ Question order, allocated XP and submitted attempt for a particular run.
 - Primary key: (run_id, exercise_id).
 - Unique: (run_id, sort_order).
 - FK (run_id) → lesson_runs (id); delete CASCADE.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
 - FK (attempt_id) → exercise_attempts (id); delete CASCADE.
 - Check: xp_value>=0.
 
@@ -416,9 +422,9 @@ Append-only XP ledger used to derive learner and course totals.
 - Unique index: (enrollment_id, exercise_id) WHERE source in ('claim','first_question').
 - Unique index: (run_id) WHERE source in ('run_import','replay','material').
 - FK (enrollment_id) → enrollments (id); delete CASCADE.
-- FK (lesson_id) → lessons (id); delete RESTRICT.
+- FK (lesson_id) → lessons (id); delete CASCADE.
 - FK (run_id) → lesson_runs (id); delete CASCADE.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
 - Check: amount>=0.
 - Check: source in ('legacy','claim','run_import','first_question','replay','material').
 
@@ -436,6 +442,7 @@ Three-question review rounds using exercises from completed lessons.
 |---|---|---|---|---|---|
 | id | uuid | PK | No | gen_random_uuid() | Unique record identifier. |
 | user_id | uuid | FK | No | — | Profile owning this record. |
+| invalidated_at | timestamp with time zone | — | Yes | — | Course deletion invalidated this round; it cannot resume. |
 | completed_at | timestamp with time zone | — | Yes | — | Completion time; NULL while incomplete. |
 | created_at | timestamp with time zone | — | No | now() | Record creation time. |
 | heart_restored | boolean | - | No | false | Whether completing the round restored a heart. |
@@ -464,7 +471,7 @@ Three ordered questions assigned to a practice round.
 
 - Primary key: (round_id, question_index).
 - FK (round_id) → practice_rounds (id); delete CASCADE.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
 - Check: question_index between 0 and 2.
 
 ### Trigger and application rules
@@ -488,7 +495,7 @@ Graded answer submissions for the questions in a practice round.
 
 - Primary key: (id).
 - Unique index: (round_id, question_index) WHERE is_correct.
-- FK (selected_option_id) → exercise_options (id); delete RESTRICT.
+- FK (selected_option_id) → exercise_options (id); delete CASCADE.
 - FK (round_id, question_index) → practice_round_questions (round_id, question_index); delete CASCADE.
 
 ### Trigger and application rules
@@ -496,6 +503,10 @@ Graded answer submissions for the questions in a practice round.
 Database grading verifies the selected option against the assigned question. The composite FK identifies that question. At most one correct submission is stored per round question; updates are rejected.
 
 ## achievements
+
+Admin deletion cascades to earned profile_achievements rows and removes the UUID
+from profiles.featured_achievements, preserving other featured selections. Catalog
+deletion uses the same advisory lock as automatic awarding.
 
 Achievement definitions and threshold metrics.
 
@@ -543,7 +554,7 @@ Association recording an achievement unlocked by a learner.
 
 - Primary key: (user_id, achievement_id).
 - FK (user_id) → profiles (id); delete CASCADE.
-- FK (achievement_id) → achievements (id); delete RESTRICT.
+- FK (achievement_id) → achievements (id); delete CASCADE.
 
 ### Trigger and application rules
 

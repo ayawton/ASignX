@@ -438,6 +438,57 @@ after(async () => { await db.close(); });
 beforeEach(async () => { await db.exec('BEGIN'); });
 afterEach(async () => { await db.exec('ROLLBACK'); });
 
+test('course deletion cascades used content while preserving shared signs, other courses and mixed practice questions', async () => {
+ const x2=uid(801),o2=uid(802),mixed=uid(803),only=uid(804);
+ await db.exec(`update lessons set is_published=false where id='${l2}';
+ insert into exercises(id,lesson_id,prompt,sort_order) values('${x2}','${l2}','Other course',1);
+ insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order) values('${o2}','${x2}','Other',true,1),('${uid(805)}','${x2}','Wrong',false,2);
+ update lessons set is_published=true where id='${l2}';`);
+ await db.exec(attempt());
+ await db.exec(`insert into lesson_runs(id,enrollment_id,lesson_id,completed_at) values('${uid(806)}','${enrollment}','${l1}',now());`);
+ await db.exec(complete());
+ await db.exec(`insert into practice_rounds(id,user_id) values('${mixed}','${u1}');
+ insert into practice_rounds(id,user_id,completed_at) values('${only}','${u2}',now());
+ insert into practice_round_questions values('${mixed}',0,'${exercise}'),('${mixed}',1,'${x2}'),('${mixed}',2,'${exercise}'),('${only}',0,'${exercise}');
+ insert into practice_submissions(id,round_id,question_index,selected_option_id,is_correct) values('${uid(807)}','${mixed}',0,'${correct}',false),('${uid(808)}','${mixed}',1,'${o2}',false);
+ delete from courses where id='${c1}';`);
+ for(const table of ['enrollments','lesson_progress','exercise_attempts','lesson_runs','lesson_run_questions','xp_awards','lesson_signs']) assert.equal(await scalar(`select count(*) from ${table}`),0,table);
+ assert.equal(await scalar('select count(*) from courses'),1);
+ assert.equal(await scalar('select count(*) from lessons'),1);
+ assert.equal(await scalar('select count(*) from exercises'),1);
+ assert.equal(await scalar('select count(*) from signs'),2);
+ assert.equal(await scalar('select count(*) from profiles'),2);
+ assert.equal(await scalar(`select count(*) from practice_rounds where id='${only}'`),0);
+ assert.ok(await scalar(`select invalidated_at from practice_rounds where id='${mixed}'`));
+ assert.equal(await scalar('select count(*) from practice_round_questions'),1);
+ assert.equal(await scalar('select count(*) from practice_submissions'),1);
+ assert.equal(await scalar(`select exercise_id from practice_round_questions where round_id='${mixed}'`),x2);
+ assert.equal(await scalar(`select count(*) from profile_achievements where achievement_id='${badge}'`),1,'Course deletion does not revoke other earned awards');
+});
+
+test('failed course deletion rolls back all cascading changes', async () => {
+ await db.exec(`create function public.fail_test_delete() returns trigger language plpgsql as $$ begin raise exception 'Forced delete failure'; end $$;
+ create trigger zz_fail_test_delete after delete on courses for each row execute function public.fail_test_delete();`);
+ await rejects(`delete from courses where id='${c1}'`,/Forced delete failure/);
+ assert.equal(await scalar(`select count(*) from courses where id='${c1}'`),1);
+ assert.equal(await scalar(`select count(*) from lessons where id='${l1}'`),1);
+ assert.equal(await scalar(`select count(*) from exercises where id='${exercise}'`),1);
+ assert.equal(await scalar(`select count(*) from enrollments where id='${enrollment}'`),1);
+});
+
+test('achievement deletion removes earned and featured references but preserves other awards and accounts', async () => {
+ await db.exec(attempt());
+ await db.exec(`insert into lesson_runs(enrollment_id,lesson_id,completed_at) values('${enrollment}','${l1}',now())`);
+ await db.exec(complete());
+ await db.exec(`insert into achievements(id,code,name,description,metric,threshold) values('${uid(820)}','OTHER_DELETE_TEST','Other award','Other','completed_lessons',1);
+ update profiles set featured_achievements='["${badge}","${uid(820)}"]' where id='${u1}';
+ delete from achievements where id='${badge}';`);
+ assert.equal(await scalar(`select count(*) from profile_achievements where achievement_id='${badge}'`),0);
+ assert.equal(await scalar(`select count(*) from profile_achievements where achievement_id='${uid(820)}'`),1);
+ assert.deepEqual(await scalar(`select featured_achievements from profiles where id='${u1}'`),[uid(820)]);
+ assert.equal(await scalar('select count(*) from profiles'),2);
+});
+
 test('migration replaces both practice tables with exactly 19 RLS-protected application tables', async () => {
     const { rows } = await db.query("SELECT relname,relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND relkind='r'");
     assert.equal(rows.length, 19);

@@ -121,6 +121,7 @@ erDiagram
         timestamptz awarded_at "required"
     }
     practice_rounds {
+        timestamptz invalidated_at "optional; deleted source content"
         uuid id PK "required"
         uuid user_id FK "required"
         timestamptz completed_at "optional"

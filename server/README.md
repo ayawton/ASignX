@@ -65,6 +65,33 @@ The data dictionary documents the recipe. Lesson signs remain normalized in
 
 ## Access and integrity
 
+### Admin content deletion
+
+Authenticated current admins can DELETE `/api/admin/courses/:id` and
+`/api/admin/achievements/:id`. The corresponding administrator screens require an
+explicit destructive confirmation. Both endpoints delete only the supplied UUID
+in a transaction; malformed IDs return 400 and missing records return 404.
+
+Migration `20261130115624_admin_content_deletion` changes owned-content foreign
+keys to CASCADE. Course deletion removes lessons, question/option definitions,
+lesson-sign links, enrollments, progress, attempts, runs and XP awards. It preserves
+accounts, shared signs/storage videos, other courses and earned achievements.
+XP totals and derived completion/streak metrics can decrease after deletion.
+
+Practice questions and submissions referencing deleted exercises are removed.
+Affected rounds receive `invalidated_at`: mixed rounds retain unrelated question
+history but cannot resume or block creation of a new active round. Empty affected
+rounds are removed. Existing awarded hearts are not retroactively removed.
+Frozen-content guards still reject ordinary edits/deletions within a live course;
+their narrow parent-deletion exception permits course cascades. Browser roles gain
+no delete grants or policies. Achievement deletion removes earned links and featured
+profile references under the same catalog lock used by automatic awarding.
+
+Deletion tests use PGlite disposable databases, including published/used content,
+mixed-course practice, preservation of unrelated data and rollback after failure.
+Never verify the feature by deleting existing Supabase content without a separately
+selected record and explicit user intent.
+
 - Every application table enables RLS. Guests see published learning content;
   learners read only their own activity. Private history has no admin-wide
   browser policy. Backend connections are privileged and must still verify

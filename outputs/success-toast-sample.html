@@ -1,0 +1,69 @@
+<div id="asignx-toast-sample" class="viz-carousel viz-dotted-background" aria-label="ASignX success toast samples">
+  <section data-variant="Desktop">
+    <div class="sx-stage">
+      <header class="sx-header"><span>ASignX</span><span>Course editor</span></header>
+      <main class="sx-main"><span class="sx-muted">Fingerspelling Foundations</span><h2>Recognizing A, B, and C</h2><div class="sx-question"><i data-lucide="chevron-right" aria-hidden="true"></i><strong>Question 1</strong><span>Form the letter H.</span></div><footer><button type="button" class="sx-secondary" data-message="Course deleted.">Try delete confirmation</button><button type="button" class="sx-primary" data-message="Lesson saved.">Save lesson</button></footer></main>
+      <div class="sx-notifications" aria-live="polite" aria-atomic="true"><div class="sx-toast"><i data-lucide="circle-check" aria-hidden="true"></i><span>Lesson saved.</span><button type="button" class="sx-dismiss" aria-label="Dismiss success notification"><i data-lucide="x" aria-hidden="true"></i></button></div></div>
+    </div>
+  </section>
+  <section data-variant="Mobile" hidden>
+    <div class="sx-stage sx-mobile">
+      <header class="sx-header"><span>ASignX</span><span>Course editor</span></header>
+      <main class="sx-main"><span class="sx-muted">Fingerspelling Foundations</span><h2>Recognizing A, B, and C</h2><div class="sx-question"><strong>Question 1</strong><span>Form the letter H.</span></div><footer><button type="button" class="sx-primary" data-message="Lesson saved.">Save lesson</button></footer></main>
+      <div class="sx-notifications" aria-live="polite" aria-atomic="true"><div class="sx-toast"><i data-lucide="circle-check" aria-hidden="true"></i><span>Lesson saved.</span><button type="button" class="sx-dismiss" aria-label="Dismiss success notification"><i data-lucide="x" aria-hidden="true"></i></button></div></div>
+      <nav class="sx-bottom" aria-label="Sample mobile navigation"><span>Courses</span><span>Achievements</span><span>Profile</span></nav>
+    </div>
+  </section>
+</div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Outfit:wght@500;600&display=swap');
+#asignx-toast-sample { color-scheme:light; font-family:'DM Sans',sans-serif; color:#18294c; }
+#asignx-toast-sample * { box-sizing:border-box; }
+#asignx-toast-sample .sx-stage { position:relative; min-height:440px; background:#f4f8ff; border:1px solid #e0e7f0; border-radius:20px; overflow:hidden; }
+#asignx-toast-sample .sx-header { display:flex; justify-content:space-between; gap:12px; padding:20px 24px; background:white; border-bottom:1px solid #e0e7f0; font-size:14px; }
+#asignx-toast-sample .sx-header > :first-child { font-family:Outfit,sans-serif; font-size:20px; font-weight:600; }
+#asignx-toast-sample .sx-main { margin:24px; padding:24px; background:white; border:1px solid #e0e7f0; border-radius:20px; }
+#asignx-toast-sample .sx-muted { color:#5d6b82; font-size:13px; }
+#asignx-toast-sample h2 { margin:8px 0 24px; font-family:Outfit,sans-serif; font-size:24px; line-height:1.25; font-weight:600; }
+#asignx-toast-sample .sx-question { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:16px; border:1px solid #e0e7f0; border-radius:12px; font-size:14px; }
+#asignx-toast-sample .sx-question span { color:#5d6b82; }
+#asignx-toast-sample footer { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:24px; }
+#asignx-toast-sample button { font:500 14px 'DM Sans',sans-serif; min-height:44px; border-radius:12px; padding:10px 16px; }
+#asignx-toast-sample .sx-primary { background:#2962f5; color:white; border:1px solid #2962f5; }
+#asignx-toast-sample .sx-secondary { background:white; color:#2962f5; border:1px solid #c4d3f2; }
+#asignx-toast-sample .sx-notifications { position:absolute; bottom:20px; right:20px; width:min(360px,calc(100% - 40px)); }
+#asignx-toast-sample .sx-toast { display:flex; align-items:center; gap:12px; min-height:64px; padding:8px 8px 8px 16px; border:1px solid #b8d6c5; border-radius:12px; background:white; font-size:14px; }
+#asignx-toast-sample .sx-toast > svg { color:#35694e; width:20px; height:20px; flex-shrink:0; }
+#asignx-toast-sample .sx-toast > span { flex:1; overflow-wrap:anywhere; }
+#asignx-toast-sample .sx-toast[hidden] { display:none; }
+#asignx-toast-sample .sx-dismiss { width:44px; flex-shrink:0; padding:12px; border:0; background:transparent; color:#5d6b82; }
+#asignx-toast-sample .sx-dismiss:hover { background:#f3f4f6; }
+#asignx-toast-sample svg { width:18px; height:18px; }
+#asignx-toast-sample .sx-mobile { max-width:390px; margin:auto; min-height:490px; }
+#asignx-toast-sample .sx-mobile .sx-main { margin:16px; padding:20px; }
+#asignx-toast-sample .sx-mobile .sx-notifications { bottom:80px; left:16px; right:16px; width:auto; }
+#asignx-toast-sample .sx-bottom { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-around; padding:22px 8px; background:white; border-top:1px solid #e0e7f0; font-size:12px; }
+@media(max-width:480px) { #asignx-toast-sample .sx-stage { min-height:520px; } #asignx-toast-sample .sx-main { margin:16px; padding:16px; } }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('asignx-toast-sample');
+  root.querySelectorAll('.sx-stage').forEach(stage => {
+    const toast = stage.querySelector('.sx-toast');
+    const message = toast.querySelector('span');
+    let timer;
+    let remaining = 5000;
+    let started;
+    const pause = () => { clearTimeout(timer); if (started) remaining = Math.max(0, remaining - (Date.now() - started)); started = null; };
+    const resume = () => { if (toast.hidden || toast.matches(':hover') || toast.contains(document.activeElement)) return; started = Date.now(); timer = setTimeout(() => { toast.hidden = true; }, remaining); };
+    stage.querySelectorAll('[data-message]').forEach(button => button.addEventListener('click', () => {
+      pause(); message.textContent = button.dataset.message; toast.hidden = false; remaining = 5000; resume();
+    }));
+    toast.querySelector('.sx-dismiss').addEventListener('click', () => { pause(); toast.hidden = true; });
+    toast.addEventListener('mouseenter', pause);
+    toast.addEventListener('mouseleave', resume);
+    toast.addEventListener('focusin', pause);
+    toast.addEventListener('focusout', () => setTimeout(resume, 0));
+  });
+})();
+</script>

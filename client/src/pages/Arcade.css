@@ -78,9 +78,6 @@
   position: relative;
   container-type: size;
   overflow: hidden;
-  background-image: radial-gradient(circle, #7799ce88 1px, transparent 1.7px), radial-gradient(circle, #6a87ab66 1px, transparent 1.6px);
-  background-size: 191px 143px, 277px 213px;
-  background-position: 13px 39px, 67px 18px;
 }
 .strike-arena.is-overdrive {
   box-shadow: inset 0 0 0 2px rgba(255, 230, 109, 0.55);
@@ -88,23 +85,46 @@
 .strike-arena.is-emp .strike-field {
   box-shadow: inset 0 0 60px rgba(72, 209, 255, 0.25);
 }
-.strike-arena.is-playing .strike-field {
-  animation: strike-stars-drift var(--star-speed, 18s) linear infinite;
-}
+.strike-stars-slow,
 .strike-stars-fast {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   pointer-events: none;
-  opacity: 0.45;
-  background-image: radial-gradient(circle, #c8e3ff 1.2px, transparent 2px);
-  background-size: 240px 180px;
+  will-change: transform;
+}
+.strike-stars-slow {
+  top: -200px;
+  opacity: 0.72;
+  background-image:
+    radial-gradient(circle at 24px 36px, #8fb4e8aa 1.1px, transparent 1.9px),
+    radial-gradient(circle at 118px 94px, #6e92c488 1px, transparent 1.8px),
+    radial-gradient(circle at 176px 158px, #a5c7f599 1.2px, transparent 2px);
+  background-size: 200px 200px;
+}
+.strike-arena.is-playing .strike-stars-slow {
+  animation: strike-stars-slow-drift var(--star-speed, 5.5s) linear infinite;
+}
+.strike-stars-fast {
+  top: -240px;
+  opacity: 0.58;
+  background-image:
+    radial-gradient(circle at 52px 44px, #d6ecff 1.4px, transparent 2.3px),
+    radial-gradient(circle at 168px 132px, #b8dcff 1.2px, transparent 2.1px),
+    radial-gradient(circle at 104px 206px, #e3f2ff 1.5px, transparent 2.4px);
+  background-size: 240px 240px;
 }
 .strike-arena.is-playing .strike-stars-fast {
-  animation: strike-stars-fast-drift calc(var(--star-speed, 18s) * 0.45) linear infinite;
+  animation: strike-stars-fast-drift calc(var(--star-speed, 5.5s) * 0.42) linear infinite;
+}
+@keyframes strike-stars-slow-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 200px, 0); }
 }
 @keyframes strike-stars-fast-drift {
-  from { background-position: 0 0; }
-  to { background-position: 0 180px; }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 240px, 0); }
 }
 .strike-danger-vignette {
   position: absolute;
@@ -201,10 +221,6 @@
   80% { opacity: 1; }
   100% { opacity: 0; transform: translate(-50%, -54%) scale(0.98); }
 }
-@keyframes strike-stars-drift {
-  from { background-position: 13px 39px, 67px 18px; }
-  to { background-position: 13px 182px, 67px 231px; }
-}
 .strike-enemy {
   position: absolute;
   left: 0;
@@ -223,7 +239,89 @@
   --panel: #784350;
   --light: #ffd4a9;
 }
-.strike-arena.is-playing .strike-enemy { transition: transform 270ms linear; }
+.strike-arena.is-playing .strike-enemy { transition: transform 95ms linear; }
+.strike-enemy-bullet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(8px, 1.1vw, 13px);
+  height: clamp(28px, 4.2cqh, 44px);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(101, 214, 255, 0.15) 0%, #65d6ff 35%, #ff7ab6 70%, #ffffff 100%);
+  box-shadow: 0 0 12px rgba(101, 214, 255, 0.9), 0 0 22px rgba(255, 122, 182, 0.75);
+  transform: translate3d(calc(var(--x) * 1cqw - 50%), calc(var(--y) * 1cqh - 50%), 0);
+  will-change: transform;
+}
+.strike-arena.is-playing .strike-enemy-bullet { transition: transform 95ms linear; }
+
+.strike-pickup {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+  transform: translate3d(calc(var(--x) * 1cqw - 50%), calc(var(--y) * 1cqh - 50%), 0);
+  will-change: transform;
+}
+.strike-arena.is-playing .strike-pickup { transition: transform 95ms linear; }
+.strike-pickup-orb {
+  width: clamp(30px, 3.8vw, 42px);
+  height: clamp(30px, 3.8vw, 42px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pickup-edge);
+  background: radial-gradient(circle at 35% 30%, var(--pickup-glow), var(--pickup-bg) 75%);
+  color: var(--pickup-icon);
+  box-shadow: 0 0 16px var(--pickup-shadow);
+  animation: strike-pickup-pulse 700ms ease-in-out infinite alternate;
+}
+.strike-pickup-orb svg {
+  width: 62%;
+  height: 62%;
+}
+.strike-pickup-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--pickup-bg);
+  border: 1px solid var(--pickup-edge);
+  color: var(--pickup-icon);
+  white-space: nowrap;
+}
+.strike-pickup.is-repair {
+  --pickup-bg: #0b332f;
+  --pickup-glow: #289c8a;
+  --pickup-edge: #4be8c8;
+  --pickup-icon: #c4fff2;
+  --pickup-shadow: rgba(75, 232, 200, 0.65);
+}
+.strike-pickup.is-emp {
+  --pickup-bg: #362a0b;
+  --pickup-glow: #99791a;
+  --pickup-edge: #ffe066;
+  --pickup-icon: #fff6bd;
+  --pickup-shadow: rgba(255, 224, 102, 0.65);
+}
+.strike-pickup.is-split {
+  --pickup-bg: #2e1040;
+  --pickup-glow: #8732b3;
+  --pickup-edge: #e08aff;
+  --pickup-icon: #f8deff;
+  --pickup-shadow: rgba(224, 138, 255, 0.65);
+}
+@keyframes strike-pickup-pulse {
+  0% { transform: scale(0.94); }
+  100% { transform: scale(1.08); }
+}
 .strike-enemy:nth-child(even) { --hull: #443322; --edge: #e7aa55; --panel: #785737; --light: #ffe5a2; }
 .strike-enemy.strike-repair {
   --hull: #0f3d38;
@@ -272,6 +370,23 @@
   --edge: #d3a6ff;
   --panel: #614386;
   --light: #f5d6ff;
+}
+.strike-enemy.strike-carrier.is-retreating .strike-enemy-art {
+  filter: drop-shadow(0 0 10px rgba(211, 166, 255, 0.7));
+}
+.strike-enemy.strike-laser-miniboss {
+  --hull: #1a2146;
+  --edge: #65d6ff;
+  --panel: #2b3c78;
+  --light: #ff7ab6;
+}
+.strike-enemy.strike-laser-miniboss .strike-carrier-hp i {
+  background: #142342;
+  border-color: #3c8db8;
+}
+.strike-enemy.strike-laser-miniboss .strike-carrier-hp i.is-on {
+  background: #65d6ff;
+  border-color: #c7f2ff;
 }
 .strike-enemy.strike-boss {
   width: 100%;
@@ -327,21 +442,37 @@
   border-color: #ff9eb0;
 }
 
-/* Mothership laser telegraph & firing beam */
+/* Mothership & Laser Cruiser telegraph & firing beam */
 .strike-boss-laser {
   position: absolute;
-  top: 23%;
+  top: calc(var(--beam-y, 23) * 1cqh);
   left: 0;
   bottom: 0;
-  width: 17%;
+  width: calc(var(--beam-half, 8.5) * 2%);
   pointer-events: none;
   z-index: 1;
   transform: translate3d(calc(var(--beam-x, 50) * 1cqw - 50%), 0, 0);
 }
 .strike-boss-laser.is-warning {
-  background: linear-gradient(180deg, rgba(255, 84, 112, 0.28), rgba(255, 198, 92, 0.16));
-  border-inline: 2px dashed rgba(255, 115, 138, 0.85);
-  animation: strike-boss-warn 360ms ease-in-out infinite alternate;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 230, 109, 0.14) 0 10px, transparent 10px 26px),
+    linear-gradient(180deg, rgba(255, 59, 92, 0.42), rgba(255, 198, 92, 0.18) 65%, rgba(255, 59, 92, 0.28));
+  background-size: 100% 26px, 100% 100%;
+  border-inline: 2px dashed rgba(255, 115, 138, 0.92);
+  box-shadow: inset 0 0 24px rgba(255, 59, 92, 0.35), 0 0 18px rgba(255, 59, 92, 0.28);
+  animation: strike-boss-warn 320ms ease-in-out infinite alternate, strike-boss-scan 650ms linear infinite;
+}
+.strike-boss-laser.is-miniboss.is-warning {
+  background:
+    repeating-linear-gradient(180deg, rgba(101, 214, 255, 0.16) 0 10px, transparent 10px 26px),
+    linear-gradient(180deg, rgba(101, 214, 255, 0.36), rgba(255, 122, 182, 0.18));
+  background-size: 100% 26px, 100% 100%;
+  border-inline: 2px dashed rgba(101, 214, 255, 0.9);
+  box-shadow: inset 0 0 22px rgba(101, 214, 255, 0.3), 0 0 16px rgba(101, 214, 255, 0.24);
+}
+@keyframes strike-boss-scan {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 26px, 0 0; }
 }
 @keyframes strike-boss-warn {
   0% { opacity: 0.45; }
@@ -366,40 +497,111 @@
 }
 .strike-boss-warn-beam {
   position: absolute;
-  inset: 6% 0 12% 0;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+}
+.strike-warn-flare {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: clamp(32px, 5vw, 56px);
+  height: clamp(18px, 2.8vw, 28px);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d6 0%, #ffe66d 38%, rgba(255, 59, 92, 0.85) 70%, transparent 100%);
+  filter: blur(1px);
+  animation: strike-warn-flare 280ms ease-in-out infinite alternate;
+}
+.strike-boss-laser.is-miniboss .strike-warn-flare {
+  background: radial-gradient(circle, #ffffff 0%, #9ce8ff 40%, rgba(255, 122, 182, 0.85) 72%, transparent 100%);
+}
+.strike-warn-badge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   animation: strike-warn-pop 280ms ease-in-out infinite alternate;
 }
-.strike-warn-stem {
-  display: block;
-  width: clamp(14px, 2vw, 24px);
-  flex: 1;
-  max-height: 76%;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ff3b5c 0%, #ffe66d 55%, #ff3b5c 100%);
-  border: 2px solid #fff3c4;
-  box-shadow: 0 0 22px rgba(255, 59, 92, 0.85);
-}
-.strike-warn-dot {
-  display: block;
-  width: clamp(18px, 2.4vw, 28px);
-  height: clamp(18px, 2.4vw, 28px);
+.strike-warn-ring {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: clamp(54px, 7.5vw, 88px);
+  height: clamp(54px, 7.5vw, 88px);
   border-radius: 50%;
-  background: #ffe66d;
-  border: 3px solid #ff3b5c;
-  box-shadow: 0 0 20px rgba(255, 230, 109, 0.9);
+  border: 2.5px solid #ffe66d;
+  transform: translate(-50%, -50%) scale(0.7);
+  animation: strike-warn-ring 720ms ease-out infinite;
+}
+.strike-boss-laser.is-miniboss .strike-warn-ring {
+  border-color: #65d6ff;
+}
+.strike-warn-icon {
+  position: relative;
+  width: clamp(46px, 6.2vw, 72px);
+  height: clamp(46px, 6.2vw, 72px);
+  filter: drop-shadow(0 0 14px rgba(255, 59, 92, 0.95)) drop-shadow(0 0 26px rgba(255, 230, 109, 0.7));
+}
+.strike-warn-tri {
+  fill: rgba(42, 6, 18, 0.92);
+  stroke: #ffe66d;
+}
+.strike-warn-mark {
+  fill: #fff8d6;
+  stroke: #ff3b5c;
+  stroke-width: 1.4;
+}
+.strike-boss-laser.is-miniboss .strike-warn-icon {
+  filter: drop-shadow(0 0 14px rgba(101, 214, 255, 0.95)) drop-shadow(0 0 24px rgba(255, 122, 182, 0.7));
+}
+.strike-boss-laser.is-miniboss .strike-warn-tri {
+  fill: rgba(16, 24, 54, 0.92);
+  stroke: #65d6ff;
+}
+.strike-boss-laser.is-miniboss .strike-warn-mark {
+  fill: #ffffff;
+  stroke: #ff7ab6;
+}
+.strike-warn-label {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(54, 8, 22, 0.94);
+  border: 1.5px solid #ffe66d;
+  color: #ffe66d;
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(10px, 1.3vw, 13px);
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-shadow: 0 0 8px rgba(255, 59, 92, 0.85);
+}
+.strike-boss-laser.is-miniboss .strike-warn-label {
+  background: rgba(16, 24, 54, 0.94);
+  border-color: #65d6ff;
+  color: #b8f1ff;
+  text-shadow: 0 0 8px rgba(101, 214, 255, 0.85);
 }
 @keyframes strike-warn-pop {
-  0% { opacity: 0.55; transform: scaleX(0.92); }
-  100% { opacity: 1; transform: scaleX(1.06); }
+  0% { opacity: 0.82; transform: scale(0.94); }
+  100% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes strike-warn-flare {
+  0% { opacity: 0.75; transform: translateX(-50%) scale(0.9); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1.22); }
+}
+@keyframes strike-warn-ring {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.65); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.75); }
 }
 .strike-boss-laser.is-firing {
   background: linear-gradient(90deg, rgba(255, 59, 92, 0.12), rgba(255, 79, 110, 0.9) 28%, #ffffff 50%, rgba(255, 79, 110, 0.9) 72%, rgba(255, 59, 92, 0.12));
   animation: strike-boss-beam 750ms ease-out forwards;
+}
+.strike-boss-laser.is-miniboss.is-firing {
+  background: linear-gradient(90deg, rgba(101, 214, 255, 0.12), rgba(255, 122, 182, 0.9) 28%, #ffffff 50%, rgba(255, 122, 182, 0.9) 72%, rgba(101, 214, 255, 0.12));
 }
 @keyframes strike-boss-beam {
   0% { opacity: 1; }
@@ -439,7 +641,10 @@
   transform: rotate(180deg);
   transform: rotate(calc(90deg + atan2(calc(var(--dy) * 1cqh), calc(var(--dx) * 1cqw))));
 }
-.strike-arena.is-playing .strike-enemy-art { transition: transform 270ms linear; }
+.strike-enemy-art.strike-laser-cruiser-art {
+  transform: none;
+}
+.strike-arena.is-playing .strike-enemy-art { transition: transform 160ms ease-out; }
 .strike-word {
   display: block;
   padding: 1px 8px;
@@ -569,8 +774,25 @@
   --panel: #614386;
   --light: #f5d6ff;
 }
+.strike-death-ship.is-laser-miniboss {
+  --hull: #1a2146;
+  --edge: #65d6ff;
+  --panel: #2b3c78;
+  --light: #ff7ab6;
+}
 .strike-death-ship.is-carrier .strike-enemy-art {
   animation: strike-carrier-die 820ms ease-out forwards;
+}
+.strike-death-ship.is-laser-miniboss .strike-laser-cruiser-art {
+  transform: none;
+  animation: strike-laser-cruiser-die 820ms ease-out forwards;
+}
+@keyframes strike-laser-cruiser-die {
+  0% { opacity: 1; transform: scale(1.05); filter: brightness(2); }
+  25% { transform: translateX(-6px) scale(1.12); filter: brightness(2.6); }
+  50% { transform: translateX(6px) scale(1.02); filter: brightness(1.8); }
+  75% { opacity: 0.7; transform: scale(1.18); filter: brightness(3); }
+  100% { opacity: 0; transform: scale(0.4); filter: brightness(3); }
 }
 @keyframes strike-carrier-die {
   0% { opacity: 1; transform: rotate(180deg) scale(1.05); filter: brightness(2); }
@@ -1098,13 +1320,18 @@
   .strike-prompt { max-width: 58vw; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .strike-arena.is-playing :is(.strike-enemy, .strike-enemy-art),
+  .strike-arena.is-playing :is(.strike-enemy, .strike-enemy-art, .strike-enemy-bullet, .strike-pickup),
   .strike-player,
   .strike-player-ship { transition: none; }
-  .strike-arena.is-playing .strike-field,
+  .strike-arena.is-playing .strike-stars-slow,
   .strike-arena.is-playing .strike-stars-fast,
+  .strike-pickup-orb,
   .strike-danger-vignette,
   .strike-boss-core,
+  .strike-boss-laser.is-warning,
+  .strike-warn-flare,
+  .strike-warn-badge,
+  .strike-warn-ring,
   .strike-arena.is-impact .strike-field,
   .strike-player-ship.is-firing .strike-player-art,
   .strike-enemy-body.is-hit,

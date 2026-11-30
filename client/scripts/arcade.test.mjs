@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  arcadeAccuracy, defenseLine, GAME_MODES, gameReducer, initialGame, makeTarget,
+  arcadeAccuracy, chooseMiniBossVariant, defenseLine, GAME_MODES, gameReducer, initialGame, makeTarget,
   readHighestArcadeScore, readMothershipDefeated, saveArcadeBest, saveMothershipDefeated, unlockedShipSkins,
 } from '../src/data/arcade.js'
 import { createRecognitionEngine } from '../src/recognition/recognitionEngine.js'
@@ -212,18 +212,36 @@ let hoveredBoss = bossWave
 for (let i = 0; i < 20; i++) hoveredBoss = gameReducer(hoveredBoss, { type: 'TICK', playerX: 80 })
 assert.equal(hoveredBoss.targets.find(t => t.boss).x, 50, 'Mothership stays stationary at center')
 
-// Power-up ships: Shield Repair restores +1 shield, EMP slows enemies
-const damagedWithRepair = { ...start(), shields: 3, targets: [{ ...makeTarget(1, 'CAT', 30, 50), kind: 'repair' }] }
-let afterRepair = damagedWithRepair
-for (const l of 'CAT') afterRepair = sign(afterRepair, l)
-assert.equal(afterRepair.shields, 4, 'Clearing a Shield Repair ship restores +1 shield')
+// Power-ups fall down as collectible pickups (not enemies): catching activates them, missing deals zero damage
+const repairPickupState = {
+  ...start(),
+  shields: 3,
+  targets: [],
+  pickups: [{ id: 'p-rep', kind: 'repair', x: 50, y: defenseLine - 4 }],
+}
+const afterRepair = gameReducer(repairPickupState, { type: 'TICK', playerX: 50 })
+assert.equal(afterRepair.shields, 4, 'Catching a falling Shield Repair pickup restores +1 shield')
+assert.equal(afterRepair.pickups.length, 0)
 
-const empState = { ...start(), targets: [{ ...makeTarget(1, 'DOG', 30, 50), kind: 'emp' }, makeTarget(2, 'STAR', 20, 30)] }
-let afterEmp = empState
-for (const l of 'DOG') afterEmp = sign(afterEmp, l)
-assert.equal(afterEmp.empRemaining, 5, 'Clearing an EMP ship activates 5s slow-mo')
+const missedPickupState = {
+  ...start(),
+  shields: 3,
+  targets: [],
+  pickups: [{ id: 'p-miss', kind: 'repair', x: 20, y: defenseLine + 4 }],
+}
+const afterMissedPickup = gameReducer(missedPickupState, { type: 'TICK', playerX: 80 })
+assert.equal(afterMissedPickup.shields, 3, 'Missing a falling pickup does not damage shields')
+assert.equal(afterMissedPickup.pickups.length, 0)
+
+const empState = {
+  ...start(),
+  targets: [makeTarget(2, 'STAR', 20, 30)],
+  pickups: [{ id: 'p-emp', kind: 'emp', x: 50, y: defenseLine - 4 }],
+}
+const afterEmp = gameReducer(empState, { type: 'TICK', playerX: 50 })
+assert.equal(afterEmp.empRemaining, 5, 'Catching a falling EMP pickup activates 5s slow-mo')
 const normalStep = tick({ ...start(), targets: [makeTarget(2, 'STAR', 20, 30)] }).targets[0].y - 20
-const slowedStep = tick(afterEmp).targets[0].y - 20
+const slowedStep = tick(afterEmp).targets[0].y - afterEmp.targets[0].y
 assert.ok(slowedStep < normalStep * 0.5, 'EMP slows incoming enemies')
 
 // Enraged Mothership (HP 1) fires twin laser beams
@@ -235,11 +253,14 @@ let enragedBoss = {
 enragedBoss = gameReducer(enragedBoss, { type: 'TICK', playerX: 50 })
 assert.equal(enragedBoss.bossLaser?.beams?.length, 2, 'Enraged Mothership fires twin laser beams')
 
-// Twin Shot (split) power-up hits two ships sharing the same next letter simultaneously (DAY + AREA on 'A')
-const splitPickup = { ...start(), targets: [{ ...makeTarget(1, 'CAT', 30, 50), kind: 'split' }] }
-let withSplit = splitPickup
-for (const l of 'CAT') withSplit = sign(withSplit, l)
-assert.equal(withSplit.splitRemaining, 8, 'Clearing a Twin Shot ship activates 8s dual targeting')
+// Twin Shot (split) falling pickup hits two ships sharing the same next letter simultaneously (DAY + AREA on 'A')
+const splitPickup = {
+  ...start(),
+  targets: [],
+  pickups: [{ id: 'p-split', kind: 'split', x: 50, y: defenseLine - 4 }],
+}
+const withSplit = gameReducer(splitPickup, { type: 'TICK', playerX: 50 })
+assert.equal(withSplit.splitRemaining, 8, 'Catching a falling Twin Shot pickup activates 8s dual targeting')
 
 const dualTargets = {
   ...withSplit,
@@ -297,5 +318,149 @@ try {
   globalThis.localStorage = prevLocal
   globalThis.sessionStorage = prevSession
 }
+
+// Smooth variable-dt ticking (60fps animation smoothing)
+const smoothBase = start()
+const smoothFrame = gameReducer(smoothBase, { type: 'TICK', playerX: 50, dt: 1 / 60 })
+assert.ok(Math.abs((smoothFrame.elapsed - smoothBase.elapsed) - 1 / 60) < 1e-6, 'Variable dt advances elapsed smoothly')
+const smoothMove = smoothFrame.targets[0].y - smoothBase.targets[0].y
+const fullTickMove = tick(smoothBase).targets[0].y - smoothBase.targets[0].y
+assert.ok(smoothMove > 0 && smoothMove < fullTickMove * 0.2, '60fps frame moves ship in small smooth increments')
+
+// Slow horizontal tracking avoids collapsing enemies into a straight vertical line
+let spreadState = {
+  ...launch(),
+  targets: [makeTarget(1, 'STAR', 12, 24), makeTarget(2, 'SUN', 20, 76)],
+  nextId: 3,
+}
+for (let i = 0; i < 40; i++) spreadState = gameReducer(spreadState, { type: 'TICK', playerX: 50 })
+const spreadA = spreadState.targets.find(t => t.id === 1)
+const spreadB = spreadState.targets.find(t => t.id === 2)
+assert.ok(spreadA && spreadB)
+assert.ok(
+  Math.abs(spreadA.x - spreadB.x) > 15,
+  'Enemies drift slowly toward the player without collapsing into a straight line',
+)
+
+// Special-round difficulty balancing: at most 2 minor enemies (relaxed) or 3 (challenge) alongside bosses
+let bossRelaxed = bossWave
+let maxMinorsRelaxed = 0
+for (let i = 0; i < 160; i++) {
+  bossRelaxed = gameReducer({ ...bossRelaxed, shields: 5 }, { type: 'TICK', playerX: 14 })
+  const minors = bossRelaxed.targets.filter(t => !t.boss && !t.carrier).length
+  maxMinorsRelaxed = Math.max(maxMinorsRelaxed, minors)
+}
+assert.ok(maxMinorsRelaxed >= 1 && maxMinorsRelaxed <= 2, 'Relaxed special rounds cap minor enemies to 1-2')
+
+let bossChallenge = { ...bossWave, pace: 'challenge', shields: 5 }
+let maxMinorsChallenge = 0
+for (let i = 0; i < 160; i++) {
+  bossChallenge = gameReducer({ ...bossChallenge, shields: 5 }, { type: 'TICK', playerX: 14 })
+  const minors = bossChallenge.targets.filter(t => !t.boss && !t.carrier).length
+  maxMinorsChallenge = Math.max(maxMinorsChallenge, minors)
+}
+assert.ok(maxMinorsChallenge >= 1 && maxMinorsChallenge <= 3, 'Challenge special rounds cap minor enemies to 1-3')
+
+// Variant 1 mini-boss (rammer): 0.5 speed, smashes player once without losing HP, backs out, then chases again
+assert.equal(carrier.miniBossVariant, 'rammer', 'Wave 5 spawns Variant 1 rammer mini-boss')
+const normalDescent = tick({ ...launch(initialGame({ mode: 'endless' })), wave: 5, targets: [makeTarget(99, 'STAR', 20, 50)] }).targets[0].y - 20
+const rammerDescent = tick({ ...carrierWave, targets: [{ ...carrier, y: 20, x: 50, ramState: 'chase' }] }).targets[0].y - 20
+assert.ok(Math.abs(rammerDescent / normalDescent - 0.5) < 0.01, 'Variant 1 mini-boss moves at 0.5 speed')
+
+let rammerCycle = {
+  ...carrierWave,
+  shields: 5,
+  targets: [{ ...carrier, y: defenseLine - 0.1, x: 50, hp: 2, ramState: 'chase' }],
+}
+rammerCycle = gameReducer(rammerCycle, { type: 'TICK', playerX: 50 })
+assert.equal(rammerCycle.shields, 4, 'Variant 1 mini-boss smashes player shields once on contact')
+assert.equal(rammerCycle.targets.length, 1, 'Variant 1 mini-boss stays alive after smashing')
+assert.equal(rammerCycle.targets[0].hp, 2, 'Variant 1 mini-boss does not lose HP when smashing')
+assert.equal(rammerCycle.targets[0].ramState, 'retreat', 'Variant 1 mini-boss backs out after smashing')
+
+const yRightAfterSmash = rammerCycle.targets[0].y
+rammerCycle = gameReducer(rammerCycle, { type: 'TICK', playerX: 50 })
+assert.ok(rammerCycle.targets[0].y < yRightAfterSmash, 'Retreating mini-boss moves upward away from player')
+assert.equal(rammerCycle.shields, 4, 'Retreating mini-boss does not deal repeated damage')
+
+for (let i = 0; i < 40 && rammerCycle.targets[0].ramState === 'retreat'; i++) {
+  rammerCycle = gameReducer(rammerCycle, { type: 'TICK', playerX: 50 })
+}
+assert.equal(rammerCycle.targets[0].ramState, 'chase', 'Variant 1 mini-boss resumes chasing after backing out')
+assert.equal(rammerCycle.targets[0].hp, 2, 'Variant 1 mini-boss keeps full HP through backout cycle')
+
+// Variant 2 mini-boss (laser cruiser): randomly roams playing field (does not chase player) and shoots straight laser from current X
+// Find a seed that rolls 'laser' via the 50/50 random chance selector
+let laserSeed = 1
+while (chooseMiniBossVariant(laserSeed).variant !== 'laser') laserSeed++
+const laserAlert = tick({ ...initialGame({ mode: 'endless' }), seed: laserSeed, phase: 'countdown', countdown: .25, wave: 5, remaining: 1 })
+assert.equal(laserAlert.spawnAlert?.subtitle, 'LASER CRUISER INCOMING')
+const laserWave = waitForBossSpawn(laserAlert)
+const laserMiniBoss = laserWave.targets[0]
+assert.equal(laserMiniBoss.miniBossVariant, 'laser', '50/50 chance can spawn Variant 2 laser mini-boss on mini-boss waves')
+
+// Verify 50/50 distribution across 200 seeds produces a balanced mix of rammer and laser variants
+let laserCount = 0
+for (let s = 1; s <= 200; s++) {
+  if (chooseMiniBossVariant(s * 9973).variant === 'laser') laserCount++
+}
+assert.ok(laserCount > 70 && laserCount < 130, `Expected ~50/50 mini-boss split across 200 seeds, got ${laserCount}/200 laser`)
+
+let roamLeftPlayer = laserWave
+let roamRightPlayer = laserWave
+for (let i = 0; i < 12; i++) {
+  roamLeftPlayer = gameReducer(roamLeftPlayer, { type: 'TICK', playerX: 12 })
+  roamRightPlayer = gameReducer(roamRightPlayer, { type: 'TICK', playerX: 88 })
+}
+assert.equal(
+  roamLeftPlayer.targets[0].x,
+  roamRightPlayer.targets[0].x,
+  'Variant 2 laser mini-boss moves randomly and does not chase playerX',
+)
+assert.notEqual(roamLeftPlayer.targets[0].x, laserMiniBoss.x, 'Variant 2 laser mini-boss actively roams the playing field')
+
+let cruiserFired = laserWave
+for (let i = 0; i < 20 && !cruiserFired.enemyBullets.length; i++) {
+  cruiserFired = gameReducer(cruiserFired, { type: 'TICK', playerX: 88 })
+}
+assert.equal(cruiserFired.bossLaser, null, 'Variant 2 mini-boss uses laser bullets, not the Mothership warning beam')
+assert.equal(cruiserFired.enemyBullets.length, 1, 'Variant 2 mini-boss fires a straight-down laser bullet')
+const firedBullet = cruiserFired.enemyBullets[0]
+const cruiserAfterFire = cruiserFired.targets.find(t => t.miniBossVariant === 'laser')
+const cruiserNextTick = gameReducer(cruiserFired, { type: 'TICK', playerX: 88 })
+const cruiserMoved = cruiserNextTick.targets.find(t => t.miniBossVariant === 'laser')
+assert.ok(
+  cruiserMoved.x !== cruiserAfterFire.x || cruiserMoved.y !== cruiserAfterFire.y,
+  'Variant 2 mini-boss keeps roaming without pausing when firing laser bullets',
+)
+assert.equal(cruiserNextTick.enemyBullets[0].x, firedBullet.x, 'Laser bullet travels straight down at fixed X')
+assert.ok(cruiserNextTick.enemyBullets[0].y > firedBullet.y, 'Laser bullet falls downward toward player')
+
+let bulletHit = { ...cruiserFired, shields: 5, targets: [], enemyBullets: [{ ...firedBullet, y: defenseLine - 1 }] }
+bulletHit = gameReducer(bulletHit, { type: 'TICK', playerX: firedBullet.x })
+assert.equal(bulletHit.shields, 4, 'Standing in a Variant 2 laser bullet damages shields')
+assert.equal(bulletHit.enemyBullets.length, 0)
+
+let bulletDodge = { ...cruiserFired, shields: 5, targets: [], enemyBullets: [{ ...firedBullet, y: defenseLine - 1 }] }
+const safeX = firedBullet.x > 50 ? 15 : 85
+bulletDodge = gameReducer(bulletDodge, { type: 'TICK', playerX: safeX })
+assert.equal(bulletDodge.shields, 5, 'Dodging a Variant 2 laser bullet avoids damage')
+assert.equal(bulletDodge.enemyBullets.length, 0)
+
+// Wave countdown keeps player position and lingering visual effects running in the background
+const waveCountdown = {
+  ...initialGame({ mode: 'endless' }),
+  phase: 'countdown',
+  wave: 2,
+  countdown: 3,
+  elapsed: 10,
+  playerX: 50,
+  effects: [{ id: 'b-wave', kind: 'burst', x: 50, y: 40, at: 9.8 }],
+}
+let afterCountdownTick = gameReducer(waveCountdown, { type: 'TICK', playerX: 72, dt: 0.25 })
+assert.equal(afterCountdownTick.playerX, 72, 'Player can keep moving during wave countdown')
+assert.equal(afterCountdownTick.elapsed, 10.25, 'Background animations advance during endless wave countdown')
+for (let i = 0; i < 4; i++) afterCountdownTick = gameReducer(afterCountdownTick, { type: 'TICK', playerX: 72, dt: 0.25 })
+assert.equal(afterCountdownTick.effects.length, 0, 'Burst effects finish and clear during wave countdown')
 
 console.log('PASS Arcade targeting, repeated letters, shuffled vocabulary, chasing, mini-bosses, Mothership, power-ups, and ship skins')

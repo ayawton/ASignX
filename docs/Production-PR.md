@@ -1,5 +1,11 @@
 # Release course authoring, achievements and gameplay updates
 
+Latest production audit: [Database cleanup audit](Database-Cleanup-Audit.md).
+The Supabase project is confirmed. `user_achievements` is a compatibility view
+used by the old live API; preserve it until updated production services are
+verified. The audit supersedes the unresolved-project item below and records
+current hosting source metadata rather than assuming manual-only deployment.
+
 Promotes the updated course editor and text importer, safe Markdown rendering,
 achievement designer/profile experience, skeleton loading, gameplay improvements,
 JSONB course-cover configuration and admin course/achievement deletion to main.

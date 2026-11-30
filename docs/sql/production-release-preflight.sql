@@ -7,6 +7,13 @@ FROM (VALUES ('achievements'), ('user_achievements'), ('profile_achievements'),
     ('practice_attempts'), ('recognition_sessions'), ('recognition_results'),
     ('model_versions'), ('practice_rounds'), ('lesson_runs'), ('lesson_progress')) AS t(name);
 
+-- Supabase lists views alongside tables. Distinguish compatibility views from
+-- actual duplicated storage before planning any removal.
+SELECT n.nspname AS schema_name, c.relname AS relation_name, c.relkind AS relation_kind,
+       CASE WHEN c.relkind = 'v' THEN pg_get_viewdef(c.oid, true) END AS view_definition
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relname IN ('user_achievements', 'profile_achievements');
+
 SELECT table_name, column_name, data_type
 FROM information_schema.columns
 WHERE table_schema = 'public' AND (

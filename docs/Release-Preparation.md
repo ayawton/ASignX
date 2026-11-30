@@ -1,5 +1,11 @@
 # Release preparation — 30 November 2026
 
+Latest finding — 1 December 2026: the user confirmed the project. The old
+achievement name is a compatibility **view**, not a table; the live API still
+queries it. See [Database cleanup audit](Database-Cleanup-Audit.md) for verified
+relation types, deployed revisions and remaining execution gates. This supersedes
+the earlier unresolved-project and absent-relation inference below.
+
 Updated 1 December 2026: see [the production PR draft](Production-PR.md) for
 completed checks, integration cleanup and remaining release gates. The refreshed
 remote refs match the revisions below; main has 10 unique commits and develop

@@ -7,19 +7,34 @@ direction on 27 November 2026.
 
 ## Foundations
 
-### Admin deletion and nested card geometry
+### Compiled guide review — 30 November 2026
+
+Reviewer: Codex | Scope: documentation consistency and selected owning components
+Outcome: consolidated duplicate guidance, corrected stale prompt and recipe-count
+wording, and clarified rules whose scopes differ. This was a source review, not a
+live visual review; existing Pending consistency review markers remain in force.
+The implementation differences below remain open and are not approved exceptions.
+
+- `client/src/components/AchievementNotice.jsx` centers every unlock associated
+  with a completed lesson run. Achievement unlock celebrations below reserves the
+  centered treatment for tiers 6–10 and secret achievements; tiers 1–5 use toasts.
+  Reconcile the component with that rule before marking its visual review complete.
+- The same component's toast uses a center dot between the unlock label and tier.
+  Information separators requires a spaced vertical bar. This source difference
+  still needs a component change.
+
+### Admin course collection and deletion
 
 Status: Pending consistency review | Added: 30 November 2026
 Source: user-approved ASignX samples and subsequent placement/radius corrections
-Scope: shared CourseCard, AdminCourses, Badge Inspector, nested authoring cards and AppDialog
+Scope: shared CourseCard, AdminCourses, Badge Inspector and AppDialog
 
-Course status belongs at the upper right above the full-width title. Keep View content or
+In course collection cards, status belongs at the upper right above the full-width title. Keep View content or
 Manage content at the lower left. Group Edit then Delete at the lower right with
 an 8px gap and 44px squircle icon targets. Reuse the neutral edit styling and
 `danger-icon-button` for Delete; include accessible names and tooltips. This
 supersedes the former title-row Edit and footer status placements.
 
-**Pending consistency review — 30 November 2026; source: user's cramped-card screenshot.**
 Manage courses uses `auto-fit` columns with a 360px preferred minimum, shrinking
 to the available width on phones. Do not reserve empty grid columns. Status gets
 its own upper-right row so long titles retain the full card width. Show a four-line
@@ -36,18 +51,43 @@ while deleting; keep errors and the record visible on failure. Remove a record
 from the displayed list only after server success, announce the outcome, and
 move focus to the page heading if the original trigger was removed.
 
+### Nested card geometry
+
+Status: Pending consistency review | Added: 30 November 2026
+Source: user-approved inset/radius relationship
+Scope: inset course, graphic choice, question, outline and form cards
+
 For a squircle card containing another inset squircle card, use
 **outer radius = padding + inner radius**. Keep inset and inner radius in shared
 variables (`--nested-inset`, `--nested-inner-radius`) and derive the outer radius
 with `calc()`. CourseCard uses a 20px inset and 12px cover radius (32px outer);
 graphic layout choices use 12px inset and 8px inner radius (20px outer).
-Question cards and their containing outline/form surfaces derive their radii from
-the corresponding content inset. This revises fixed-radius nested containers;
+This revises fixed-radius directly nested containers;
 standalone buttons, circular badge art and edge-to-edge dialog sections retain
 their own geometry. New nested cards must follow the same relationship.
 
-This section remains pending until a compiled visual consistency review. Source,
-build and automated tests alone do not finalize it.
+**Pending consistency review — 30 November 2026**
+Source: user's correction that the course editor outer corners are too curved
+Scope: course lesson form and outline workspace panels
+These large workspace panels use `--radius-panel` (20px). Do not accumulate
+padding across descendant layers to calculate a workspace's radius. This replaces
+the previous 36px outline radius and lesson-form calculation (52px at the default
+24px padding). The inset formula applies to directly nested visual cards, not
+every container that happens to contain another card. Preserve content padding.
+
+**Pending consistency review — 30 November 2026**
+Source: user's exercise-editor screenshot and outer-first radius correction
+Scope: exercise question cards and their collapsed/expanded headers
+Choose the question card's outer radius first: `--radius-control` (12px), replacing
+the previous 16px + 12px = 28px calculation. Its flush header matches the parent's
+12px top corners; a collapsed header matches all four corners. Preserve body
+padding and independent control radii. For directly inset decorative surfaces,
+derive **inner radius = max(0, outer radius − padding)**; do not enlarge the outer
+card to accommodate an inner radius. Flush surfaces have no inset to subtract.
+
+Both the collection/deletion and nested-geometry rules remain pending until a
+compiled visual consistency review. Source, build and automated tests alone do
+not finalize them.
 
 ### Design rule changes and consistency review
 
@@ -101,14 +141,26 @@ shared safe MarkdownContent component. Validation exposes the source field befor
 focusing it. Plain text remains valid. Raw HTML, images and unsafe link protocols
 are not rendered.
 
-**Pending consistency review — 30 November 2026; source: user request for safe,
-consistent formatting across learning content.** Use the shared renderer in
+#### Safe content rendering
+
+**Pending consistency review — 30 November 2026; source: user-reported editor defects.**
+Keep required asterisks inline with their label using the shared `field-label`
+wrapper. Document content and editor previews start at normal body weight;
+Markdown emphasis and headings supply their own weight. Do not inherit a field
+label's semibold weight into the entire description preview.
+
+Status: Pending consistency review | Added: 30 November 2026
+Source: user request for safe, consistent formatting across learning content
+Scope: shared MarkdownContent and MarkdownEditor across content surfaces
+Supersedes: the earlier plain-text prompt/answer restriction
+
+Use the shared renderer in
 learner lessons, practice, previews, sign guidance and achievement descriptions.
 Document content supports headings, emphasis, lists, code and safe links. Question
 prompts support emphasis and short lists with no links. Answer labels support
 inline emphasis/code only: no links, headings or block elements inside controls.
-Titles, sign labels, targets and navigation remain plain text. This supersedes
-the earlier plain-text prompt/answer restriction.
+Titles, sign labels, targets and navigation remain plain text. The Reviewed status
+of the original editor-control rule does not finalize this broader extension.
 
 Reuse MarkdownEditor for sign meanings/instructions, achievement descriptions and
 question text; answer inputs accept inline syntax and use the shared question
@@ -338,6 +390,8 @@ Never use a center dot to separate interface information. Use a vertical bar
 dropdown labels and other inline information across the system. This is a text
 content rule; CSS alone does not replace separators in rendered strings.
 
+### Surfaces and corner geometry
+
 Use white panels, restrained pale blue fills, and quiet 1px borders.
 Use squircles instead of sharp squares for interface surfaces and controls.
 Squircle corners are the system-wide default for new and existing buttons, inputs,
@@ -347,11 +401,15 @@ Reuse `client/src/design-system.css`:
 `--radius-control` (12px) for controls, `--radius-panel` (20px) for larger containers,
 and `--radius-detail` (8px) for small nested details. Use `corner-shape: squircle`
 with these radii; browsers without support retain the rounded-square fallback.
+For inset cards, Nested card geometry owns the derived outer radius and takes
+precedence over a fixed panel radius.
 Preserve intentional circles (avatars, status dots, badge artwork), thin progress
 tracks, and structural flush edges. Do not turn everyday controls into pills.
 Do not introduce gradients, glass, glows, ornamental KPI tiles, or heavy shadows.
 The interface chrome stays blue and neutral; semantic badges may use their own
-documented category palette.
+documented category palette. Badge artwork and unlock celebrations follow their
+explicit finish/effect rules; functional footer fades and the import return
+control's shadow are scoped exceptions, not general decoration permissions.
 
 ## Layout and controls
 
@@ -367,7 +425,9 @@ documented category palette.
 - Gallery uses four columns above 1100px, two from 641–1100px, and one at 640px or
   less. Collection shelves use three desktop columns, two on tablets, one on phones.
 - Gallery and List share 12 results per page, a result range, page position, and
-  Previous/Next controls. Search/status changes reset the page; view changes keep it.
+  Previous/Next controls. Switching between Gallery and List preserves their shared
+  page. By type owns separate group pages; filter changes reset pagination as
+  specified under Catalog and visual editor refinements.
 - Pagination uses 44px squircle arrow and numbered buttons. Always expose first,
   current, and last pages; show immediate neighbors on desktop and more pages near
   either end. Show every page when there are five or fewer. Separate skipped ranges
@@ -402,7 +462,9 @@ documented category palette.
   future sliders so the course designer and newer screens remain consistent.
 - Keep keyboard focus visible, touch controls at least 44px tall (except the explicit
   inline question-video action exception in Course content editor), and disabled text
-  readable. Tabs support arrow keys. Provide loading, empty, retry, and error states.
+  readable. Controls with tablist semantics support arrow keys. The Write/Preview
+  pressed-button group uses native button keyboard behavior, not tablist semantics.
+  Provide loading, empty, retry, and error states.
 - Motion is brief feedback. Respect reduced-motion preferences. Never hide content
   behind an entrance animation.
 
@@ -488,7 +550,8 @@ published, archived and used lessons read only.
 Course status uses `CourseStatus` and shared `course-status-tag` styles with
 decorative SVG icons and visible labels (or accessible labels in compact cards).
 In the course content header, place the status above the title, aligned left.
-Use a responsive 26–34px title with natural wrapping; never leave the status
+Use a responsive 26–34px title with natural wrapping (a course-workspace exception
+to the general page-title scale); never leave the status
 floating to the right of a multiline title. Edit and lifecycle actions have
 decorative SVG icons beside their labels; Import remains an icon-only link.
 Group lesson title and XP on one compact desktop row, with the title taking
@@ -517,7 +580,9 @@ sign validation errors reopen it. Question headers place a separate soft red
 44px squircle trash button at the right; hide mutation controls in read-only mode.
 Use `danger-icon-button`: pale red #fff0f1, dark red #a52b38, darker hover and
 visible keyboard focus. Confirm question deletion with `AppDialog`.
-Expanded questions put the single-line prompt first, then an answer toolbar.
+Expanded questions put the MarkdownEditor prompt first, then an answer toolbar.
+Follow Markdown authoring for its Write/Preview control and safe prompt variant;
+text answer choices remain single-line inputs supporting inline Markdown syntax.
 The editor exposes four answer types: Multiple choice, True/false, Sign with camera,
 and Fingerspell a word. Legacy watch-and-choose and video-choice questions display
 as Multiple choice and retain their sign links. Each Multiple choice answer has
@@ -645,20 +710,11 @@ Failed previews stay blue and retryable. Save remains visible but disabled until
 a successful preview; editing source invalidates that preview. Import cards grow naturally with their content and use
 document scrolling only: do not apply height caps or overflow scrolling to either
 card or its preview content. Only the Paste your structure textarea retains its own
-scrollbar. Each action footer stays at the viewport bottom while its card is in
-view and stops at that card's boundaries. Align footer actions to the right and
-reserve the left for a downward arrow that appears only while more content remains
-below the visible area. Card cues track document content only: unread text inside
-the independently scrollable textarea must not keep the card arrow visible.
-Show the fade above the footer only while that cue is active, in one vertical
-direction: transparent at the top and white at the bottom. Extend it across the
-full card interior width, including the left and right padding;
-keep it pointer-transparent and leave space before the footer so final content is
-readable. Extend footers horizontally through card padding while preserving the
-action inset. Keep the bottom inset so neither the footer nor fade covers the
-bottom border or corners. Set both cards' margins, padding and heading
-metrics explicitly so inherited panel spacing cannot lower one card. This is
-an approved exception to the decorative-gradient restriction. The course editor outline also
+scrollbar. Apply Shared form action footers for sticky boundaries, action alignment,
+conditional arrows and the full-width fade. Card cues track document content only:
+unread text inside the independently scrollable textarea must not keep the card
+arrow visible. Set both cards' margins, padding and heading metrics explicitly so
+inherited panel spacing cannot lower one card. The course editor outline also
 sticks below the workspace header.
 
 At 1000px and below, the cards stack in source-then-preview order; the preview content
@@ -751,7 +807,8 @@ warning, not an award restriction.
 - Decoration: none, ribbon, wings, stars.
 - Finish: classic, deep (within the category palette).
 
-The 128 recipes per category/tier give 3,072 category/tier/recipe combinations.
+The 128 recipes per category/tier across six categories and ten tiers give
+7,680 category/tier/recipe combinations (128 × 6 × 10).
 Some choices are visually subtle, so this is a combination count, not a claim that
 every pair is perceptually distinct. Duplication compares canonical recipes,
 category, and tier. Validation rejects unknown versions, options, and extra keys.
@@ -935,7 +992,9 @@ for native focus containment, Escape, video teardown and restoring trigger focus
 Content modals additionally dismiss when the backdrop is clicked.
 
 An Eye icon button for Preview question sits immediately before the question
-trash action in the header, available even when the question is collapsed. Do not
+trash action in the header when the question is active and has no validation
+errors. It remains available when that valid question is collapsed. Hide it while
+errors remain, as specified under Question headers and dropdown indicators. Do not
 add a second preview action at the bottom. Use the whole-card hover border and
 focus outline alongside the header's idle/focus/error surface. Keep disclosure and action buttons separate.
 Preview actions share the trash button's 44px squircle geometry with a subtle 1px
@@ -1001,7 +1060,8 @@ rather than plain `"Loading…"` paragraphs.
 - **Visual rules**: Flat blue-tinted placeholders (`#e4ecf8` on white/pale-blue
   panels; `rgba(255, 255, 255, 0.16)` with `tone="navy"` inside dark `#18294c`
   surfaces such as the Achievement Hall), squircle corners matching
-  `--radius-panel` / `--radius-control` / `--radius-detail`, circular shapes for
+  `--radius-panel` / `--radius-control` / `--radius-detail` (or the actual derived
+  radius for nested cards), circular shapes for
   avatars and badge artwork, and a gentle opacity pulse (`1 → 0.48 → 1` with a
   `120ms` delay to prevent flashes on fast responses). No gradient shimmers,
   glows, or heavy shadows. Under `prefers-reduced-motion: reduce`, skeletons

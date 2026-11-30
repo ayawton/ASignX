@@ -6,7 +6,7 @@ export default function MarkdownEditor({ label, value, onChange, error, variant 
     const showingPreview = preview && !input['aria-invalid']
     return <div className="markdown-editor">
         <div className="markdown-editor-heading">
-            <label htmlFor={input.id}>{label}{input.required && <span className="field-required" role="img" aria-label="Required"> *</span>}</label>
+            <label htmlFor={input.id}><span className="field-label">{label}{input.required && <span className="field-required" role="img" aria-label="Required"> *</span>}</span></label>
             <div className="markdown-editor-actions" role="group" aria-label={`${label} view`}>
                 <button className="markdown-mode-button" type="button" aria-pressed={!showingPreview} onClick={() => setPreview(false)}>Write</button>
                 <button className="markdown-mode-button" type="button" aria-pressed={showingPreview} onClick={() => setPreview(true)}>Preview</button>

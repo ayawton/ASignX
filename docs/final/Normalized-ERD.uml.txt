@@ -125,6 +125,7 @@ entity "xp_awards" as xp_awards {
     * awarded_at : timestamptz
 }
 entity "practice_rounds" as practice_rounds {
+    invalidated_at : timestamptz
     * id : uuid <<PK>>
     * user_id : uuid <<FK>>
     completed_at : timestamptz

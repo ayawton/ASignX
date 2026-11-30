@@ -138,7 +138,7 @@ async function practiceView(tx:Tx,round:Record<string,any>){
 gamification.post('/practice/start',async(_req,res)=>{
  const result=await sql.begin(async tx=>{
   const user=res.locals.user.id,hearts=await heartState(tx,user);
-  const [active]=await tx`select * from practice_rounds where user_id=${user} and completed_at is null for update`;
+  const [active]=await tx`select * from practice_rounds where user_id=${user} and completed_at is null and invalidated_at is null for update`;
   if(active){const round=await practiceView(tx,active);if(round.question)return {status:200,body:{round,hearts}};await tx`update practice_rounds set completed_at=now() where id=${active.id}`;}
   const seen=await tx`select x.id from enrollments e join lesson_progress p on p.enrollment_id=e.id
   join lessons l on l.id=p.lesson_id and l.course_id=e.course_id join courses c on c.id=l.course_id
@@ -157,7 +157,7 @@ gamification.post('/practice/answer',async(req,res)=>{
  const result=await sql.begin(async tx=>{
   const user=res.locals.user.id,hearts=await heartState(tx,user);
   const [round]=await tx`select * from practice_rounds where id=${round_id} and user_id=${user} for update`;
-  if(!round)return {status:404,body:{error:'Practice round unavailable.'}};
+  if(!round || round.invalidated_at)return {status:404,body:{error:'Practice round unavailable. Start a new round.'}};
   const [previous]=await tx`select * from practice_submissions where id=${attempt_id}`;
   if(previous)return previous.round_id===round_id && previous.question_index===question_index && previous.selected_option_id===selected_option_id?{status:200,body:{correct:previous.is_correct,round:await practiceView(tx,round),hearts}}:{status:409,body:{error:'Submission ID already used.'}};
   if(round.completed_at)return {status:409,body:{error:'This practice round is finished.'}};

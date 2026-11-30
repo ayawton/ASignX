@@ -7,6 +7,15 @@ const metrics = ['completed_lessons', 'successful_practices', 'total_xp', 'strea
 const icons = ['lesson', 'practice', 'xp', 'streak', 'trophy'];
 const statuses = ['draft', 'published', 'retired'];
 export const achievementAdmin = Router();
+achievementAdmin.delete('/achievements/:id', async (req, res) => {
+ if (!validUuid(req.params.id)) { res.status(400).json({ error: 'Choose a valid achievement.' }); return; }
+ const deleted = await sql.begin(async tx => {
+  const [badge] = await tx`delete from achievements where id=${req.params.id as string} returning id`;
+  return badge;
+ });
+ if (!deleted) { res.status(404).json({ error: 'Achievement already deleted or unavailable. Reload the badge list.' }); return; }
+ res.json({ id: deleted.id, deleted: true });
+});
 
 achievementAdmin.get('/achievements', async (_req, res) => {
     res.json(await sql`select a.*, exists(select 1 from profile_achievements p where p.achievement_id=a.id) as requirement_locked

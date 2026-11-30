@@ -7,6 +7,48 @@ direction on 27 November 2026.
 
 ## Foundations
 
+### Admin deletion and nested card geometry
+
+Status: Pending consistency review | Added: 30 November 2026
+Source: user-approved ASignX samples and subsequent placement/radius corrections
+Scope: shared CourseCard, AdminCourses, Badge Inspector, nested authoring cards and AppDialog
+
+Course status belongs at the upper right above the full-width title. Keep View content or
+Manage content at the lower left. Group Edit then Delete at the lower right with
+an 8px gap and 44px squircle icon targets. Reuse the neutral edit styling and
+`danger-icon-button` for Delete; include accessible names and tooltips. This
+supersedes the former title-row Edit and footer status placements.
+
+**Pending consistency review — 30 November 2026; source: user's cramped-card screenshot.**
+Manage courses uses `auto-fit` columns with a 360px preferred minimum, shrinking
+to the available width on phones. Do not reserve empty grid columns. Status gets
+its own upper-right row so long titles retain the full card width. Show a four-line
+description preview in this admin collection; preserve the complete saved Markdown
+and its rendering in detail/edit views. This supersedes the 300px auto-fill grid
+and the status/title competition for the same line. It does not change learner
+course cards or the course graphic preview.
+
+Badge Inspector keeps Edit badge and the shared Delete icon together below its
+details. Published, archived and previously used content can be deleted by admins.
+Use AppDialog with Cancel first, the record name, the permanent effect, and a red
+Delete course/achievement action. Disable duplicate submission and cancellation
+while deleting; keep errors and the record visible on failure. Remove a record
+from the displayed list only after server success, announce the outcome, and
+move focus to the page heading if the original trigger was removed.
+
+For a squircle card containing another inset squircle card, use
+**outer radius = padding + inner radius**. Keep inset and inner radius in shared
+variables (`--nested-inset`, `--nested-inner-radius`) and derive the outer radius
+with `calc()`. CourseCard uses a 20px inset and 12px cover radius (32px outer);
+graphic layout choices use 12px inset and 8px inner radius (20px outer).
+Question cards and their containing outline/form surfaces derive their radii from
+the corresponding content inset. This revises fixed-radius nested containers;
+standalone buttons, circular badge art and edge-to-edge dialog sections retain
+their own geometry. New nested cards must follow the same relationship.
+
+This section remains pending until a compiled visual consistency review. Source,
+build and automated tests alone do not finalize it.
+
 ### Design rule changes and consistency review
 
 Status: Active process | Added: 30 November 2026 | Source: user instruction

@@ -1,3 +1,4 @@
+import MarkdownContent from '../components/MarkdownContent'
 import CourseCover from '../components/CourseCover'
 import { useEffect, useState } from 'react'
 import Link from '../components/WorkspaceLink'
@@ -5,6 +6,7 @@ import { ArrowUpRight, BookOpen, Camera, Gamepad2, Trophy, UserRound } from 'luc
 import { api, useAuth } from '../auth'
 import { CourseGridSkeleton, CourseListSkeleton, SkeletonGroup, SkeletonText } from '../components/Skeleton'
 import './Dashboard.css'
+import { showErrorDialog } from '../data/errorDialog'
 
 export default function Dashboard() {
  const { user } = useAuth()
@@ -15,7 +17,7 @@ export default function Dashboard() {
  const [message, setMessage] = useState('')
  useEffect(() => {
   let active = true
-  api('/me/dashboard').then(({resources,errors})=>{if(active){setResources(resources);setErrors(errors)}})
+  api('/me/dashboard').then(({resources,errors})=>{if(active){setResources(resources);setErrors(errors);if(Object.keys(errors).length)showErrorDialog({title:'Some dashboard information could not load',message:'Your saved records are safe. Try loading the dashboard information again.',onRetry:()=>setAttempt(value=>value+1)})}})
    .catch(error=>{if(active)setErrors(Object.fromEntries(['profile','progress','enrollments','courses'].map(key=>[key,error.message])))})
   return () => { active = false }
  }, [attempt, user?.id])
@@ -43,7 +45,7 @@ export default function Dashboard() {
      {!enrollments ? (errors.enrollments ? <p role="status">Your courses are unavailable. Try again above.</p> : <CourseListSkeleton count={2} label="Loading your courses…" />) : enrollments.length ? <div className="learner-course-list">{enrollments.map(course => <article key={course.course_id}><div className="learner-course-thumbnail" aria-hidden="true"><CourseCover course={course}/></div><div className="learner-course-copy"><h3>{course.title}</h3><div className={`overview-course-progress${course.total_lessons>0 && course.completed_lessons===course.total_lessons ? ' is-complete' : ''}`}><span>{course.total_lessons ? course.completed_lessons===course.total_lessons ? 'Completed' : `${course.completed_lessons} of ${course.total_lessons} lessons completed` : 'No published lessons'}</span>{course.total_lessons>0 && <progress aria-label={`Progress for ${course.title}`} value={course.completed_lessons} max={course.total_lessons}/>}</div></div>{course.is_published ? <Link className="text-link" to={`/learn/courses/${course.course_id}`}>{course.total_lessons>0 && course.completed_lessons===course.total_lessons ? 'Review' : course.started_lessons>0 || course.completed_lessons>0 ? 'Continue' : 'Start'} <ArrowUpRight size={16} /></Link> : <span className="learner-enrolled">Unavailable</span>}</article>)}</div> : <div className="learner-empty"><BookOpen size={28} /><h3>Your first course starts here.</h3><p>Enroll in an available course below. It will appear here whenever you return.</p></div>}
     </section>
     <section id="dashboard-courses" className="learner-section"><div className="learner-section-heading"><h2>Explore ASign Learn</h2></div>
-     {!courses ? (errors.courses ? <p role="status">Courses are unavailable. Try again above.</p> : <CourseGridSkeleton count={3} label="Loading available courses…" />) : available.length ? <div className="learner-catalog">{available.map(course => <article key={course.id}><CourseCover course={course} /><h3>{course.title}</h3><p>{course.description}</p><button className="btn" type="button" disabled={Boolean(busy) || !enrollments || Boolean(errors.enrollments)} onClick={() => enroll(course)}>{busy === course.id ? 'Enrolling…' : 'Enroll in course'}<ArrowUpRight size={16} /></button></article>)}</div> : <div className="learner-empty"><h3>{courses.length ? 'You’re enrolled in every available course.' : 'New courses are on the way.'}</h3><p>{courses.length ? 'Your courses are listed above.' : 'Published courses will appear here when they are ready.'}</p></div>}
+     {!courses ? (errors.courses ? <p role="status">Courses are unavailable. Try again above.</p> : <CourseGridSkeleton count={3} label="Loading available courses…" />) : available.length ? <div className="learner-catalog">{available.map(course => <article key={course.id}><CourseCover course={course} /><h3>{course.title}</h3><MarkdownContent>{course.description}</MarkdownContent><button className="btn" type="button" disabled={Boolean(busy) || !enrollments || Boolean(errors.enrollments)} onClick={() => enroll(course)}>{busy === course.id ? 'Enrolling…' : 'Enroll in course'}<ArrowUpRight size={16} /></button></article>)}</div> : <div className="learner-empty"><h3>{courses.length ? 'You’re enrolled in every available course.' : 'New courses are on the way.'}</h3><p>{courses.length ? 'Your courses are listed above.' : 'Published courses will appear here when they are ready.'}</p></div>}
      <Link className="text-link learner-practice-link" to="/learn">Browse all courses <ArrowUpRight size={16} /></Link>
     </section>
    </div><aside className="learner-details">

@@ -1,0 +1,74 @@
+<style>
+#asignx-samples{--ax-paper:light-dark(#fff,#172238);--ax-ink:light-dark(#18294c,#edf3ff);--ax-muted:light-dark(#5d6b82,#b3bfd3);--ax-line:light-dark(#e0e7f0,#3c4a60);--ax-soft:light-dark(#f4f8ff,#223451);--ax-blue:light-dark(#2962f5,#8aafff);font:15px/1.6 'DM Sans',sans-serif;color:var(--ax-ink)}
+#asignx-samples .stage{min-height:590px;padding:20px;box-sizing:border-box}
+#asignx-samples .window{max-width:710px;margin:auto;background:var(--ax-paper);border:1px solid var(--ax-line);border-radius:20px;overflow:hidden}
+#asignx-samples .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--ax-line)}
+#asignx-samples .brand{font:600 21px 'Outfit',sans-serif;letter-spacing:-1px;color:var(--ax-blue)}
+#asignx-samples .meta{font-size:13px;color:var(--ax-muted)}
+#asignx-samples .inside{padding:24px}#asignx-samples h2{font:600 24px/1.3 'Outfit',sans-serif;margin:0 0 20px}#asignx-samples h3{font:600 18px/1.4 'Outfit',sans-serif;margin:0 0 12px}
+#asignx-samples .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#asignx-samples .between{justify-content:space-between}#asignx-samples .gap{margin-top:20px}
+#asignx-samples button{font:600 14px/1.4 'DM Sans',sans-serif;min-height:44px;padding:10px 15px;border:1px solid var(--ax-line);border-radius:12px;background:var(--ax-paper);color:var(--ax-ink)}
+#asignx-samples button.primary,#asignx-samples button[aria-pressed=true]{background:var(--ax-blue);color:light-dark(#fff,#10213d);border-color:var(--ax-blue)}
+#asignx-samples button:disabled{opacity:.4}#asignx-samples button.link{border-color:transparent;color:var(--ax-blue);padding-left:0;background:transparent}
+#asignx-samples input,#asignx-samples textarea,#asignx-samples select{box-sizing:border-box;width:100%;padding:12px;font:400 15px/1.6 'DM Sans',sans-serif;border:1px solid var(--ax-line);border-radius:12px;background:var(--ax-paper);color:var(--ax-ink)}
+#asignx-samples textarea{min-height:175px;resize:vertical}#asignx-samples label{display:block;font-weight:600;font-size:14px;margin:14px 0 8px}
+#asignx-samples .preview{min-height:175px;padding:16px;background:var(--ax-soft);border-radius:12px;box-sizing:border-box}#asignx-samples .preview p{margin:6px 0}
+#asignx-samples .foot{padding:14px 24px;border-top:1px solid var(--ax-line);display:flex;justify-content:flex-end;gap:12px;align-items:center;flex-wrap:wrap}
+#asignx-samples .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#asignx-samples .choices button{text-align:left;padding:16px}#asignx-samples .choices small{display:block;color:var(--ax-muted);font-weight:400;margin-top:5px}
+#asignx-samples .lesson{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--ax-line)}#asignx-samples .lesson span:nth-child(2){flex:1}#asignx-samples .lesson button{padding:8px 12px}
+#asignx-samples .cover{height:155px;display:grid;place-items:center;border-radius:16px;background:var(--ax-soft);color:var(--ax-blue);font:600 35px/1.2 'Outfit',sans-serif;text-align:center;padding:18px;box-sizing:border-box}
+#asignx-samples [hidden]{display:none!important}#asignx-samples .settings{padding-top:12px}#asignx-samples .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:500px){#asignx-samples .stage{padding:8px;min-height:690px}#asignx-samples .inside{padding:18px}#asignx-samples .choices,#asignx-samples .settings-grid{grid-template-columns:1fr}#asignx-samples .bar{padding:14px 18px}#asignx-samples .lesson{gap:6px;font-size:14px}}
+</style>
+<div id="asignx-samples">
+<div class="viz-carousel viz-dotted-background" aria-label="Proposed course editor changes">
+<section class="stage" data-variant="Markdown authoring">
+ <div class="window"><div class="bar"><span class="brand">ASignX</span><span class="meta">Lesson editor | Proposed</span></div><div class="inside">
+ <h2>Recognizing letters</h2><div class="row between"><label for="ax-material">Written lesson material</label><div class="row"><button class="cursor-interaction" id="ax-write" aria-pressed="true">Write</button><button class="cursor-interaction" id="ax-preview" aria-pressed="false">Preview</button></div></div>
+ <textarea id="ax-material">## Meet A, B, and C
+
+Practice the **handshape** for each letter.
+
+- Keep your hand visible.
+- Use good lighting.</textarea><div id="ax-rendered" class="preview" hidden></div>
+ <div class="meta gap">Markdown supported | Material required before publishing</div></div><div class="foot"><span class="meta" id="ax-save-note">Unsaved changes</span><button id="ax-save" class="primary cursor-interaction">Save lesson</button></div></div>
+</section>
+<section class="stage" data-variant="Optional question video" hidden>
+ <div class="window"><div class="bar"><span class="brand">ASignX</span><span class="meta">Question editor | Proposed</span></div><div class="inside"><div class="row between"><h2>Question 1</h2><span class="meta">Multiple choice</span></div>
+ <label for="ax-prompt">Question</label><input id="ax-prompt" value="Which letter comes first in the alphabet?">
+ <button id="ax-video-toggle" class="link cursor-interaction gap" aria-expanded="false" aria-controls="ax-video-fields">+ Add question video</button>
+ <div id="ax-video-fields" hidden><label for="ax-sign">Question video</label><div class="row"><select id="ax-sign" aria-label="Published sign"><option>A | Letter A</option><option>B | Letter B</option></select></div><div class="row"><span class="meta">Use an existing published sign</span><button id="ax-video-remove" class="link cursor-interaction">Remove video</button></div></div>
+ <label for="ax-answer-a">Answer A</label><input id="ax-answer-a" value="A"><label for="ax-answer-b">Answer B</label><input id="ax-answer-b" value="B">
+ <div class="meta gap">Correct answer: A</div></div></div>
+</section>
+<section class="stage" data-variant="Choose question type" hidden>
+ <div class="window"><div class="bar"><span class="brand">ASignX</span><span class="meta">Knowledge check | Proposed</span></div><div class="inside"><h2>Knowledge check</h2>
+ <button id="ax-add" class="cursor-interaction" aria-expanded="true" aria-controls="ax-type-picker">+ Add question</button>
+ <div id="ax-type-picker" class="choices" aria-label="Question types">
+ <button class="cursor-interaction" data-type="Multiple choice">Multiple choice<small>Choose one text or video answer</small></button><button class="cursor-interaction" data-type="True / false">True / false<small>Judge a statement</small></button><button class="cursor-interaction" data-type="Sign with camera">Sign with camera<small>Perform a supported sign</small></button><button class="cursor-interaction" data-type="Fingerspell a word">Fingerspell a word<small>Sign a sequence of letters</small></button>
+ </div><div id="ax-new-question" class="gap" hidden><h3 id="ax-type-name"></h3><label for="ax-new-prompt">Question</label><input id="ax-new-prompt" placeholder="Write your question"><label id="ax-specific-label" for="ax-specific">Answer</label><input id="ax-specific"><button id="ax-change-type" class="link cursor-interaction gap">Change question type</button></div>
+ </div></div>
+</section>
+<section class="stage" data-variant="Reorder lessons" hidden>
+ <div class="window"><div class="bar"><span class="brand">ASignX</span><span class="meta">Course outline | Proposed</span></div><div class="inside"><h2>Alphabet Foundations</h2><div id="ax-lessons"></div><p class="meta gap" id="ax-order-status" aria-live="polite">Lesson order saved</p></div><div class="foot"><button id="ax-order-save" class="primary cursor-interaction" disabled>Save lesson order</button></div></div>
+</section>
+<section class="stage" data-variant="Graphic customization" hidden>
+ <div class="window"><div class="bar"><span class="brand">ASignX</span><span class="meta">Course details | Proposed</span></div><div class="inside"><label for="ax-course-title">Course title</label><input id="ax-course-title" value="Alphabet Foundations"><div class="row between gap"><h3>Course graphic</h3><button id="ax-customize" class="link cursor-interaction" aria-expanded="false" aria-controls="ax-graphic-settings">Customize graphic</button></div><div class="cover" id="ax-cover">Alphabet Foundations</div>
+ <div id="ax-graphic-settings" class="settings" hidden><div class="row"><button id="ax-undo" class="cursor-interaction" disabled>Undo</button><button id="ax-redo" class="cursor-interaction" disabled>Redo</button></div><div class="settings-grid"><div><label for="ax-layout">Layout</label><select id="ax-layout"><option value="center">Plain</option><option value="left">Corner</option></select></div><div><label for="ax-font">Font</label><select id="ax-font"><option value="outfit">Outfit</option><option value="serif">Serif</option><option value="mono">Mono</option></select></div></div></div>
+ </div><div class="foot"><span class="meta" id="ax-graphic-note">Generated graphic</span><button id="ax-course-save" class="primary cursor-interaction">Save course details</button></div></div>
+</section>
+</div></div>
+<script>
+(()=>{
+const root=document.getElementById('asignx-samples'),q=s=>root.querySelector(s);
+function renderMarkdown(){const out=q('#ax-rendered');out.replaceChildren();for(const line of q('#ax-material').value.split('\n')){if(!line.trim())continue;const heading=line.startsWith('## '),bullet=line.startsWith('- ');const el=document.createElement(heading?'h3':'p');const value=heading?line.slice(3):bullet?'• '+line.slice(2):line;value.split(/(\*\*.*?\*\*)/g).forEach(part=>{if(part.startsWith('**')&&part.endsWith('**')){const strong=document.createElement('strong');strong.textContent=part.slice(2,-2);el.append(strong)}else el.append(document.createTextNode(part))});out.append(el)}}
+function mode(preview){renderMarkdown();q('#ax-rendered').hidden=!preview;q('#ax-material').hidden=preview;q('#ax-write').setAttribute('aria-pressed',String(!preview));q('#ax-preview').setAttribute('aria-pressed',String(preview))}
+q('#ax-write').onclick=()=>mode(false);q('#ax-preview').onclick=()=>mode(true);q('#ax-material').oninput=()=>q('#ax-save-note').textContent='Unsaved changes';q('#ax-save').onclick=()=>q('#ax-save-note').textContent='Saved in sample';
+function video(open){q('#ax-video-fields').hidden=!open;q('#ax-video-toggle').hidden=open;q('#ax-video-toggle').setAttribute('aria-expanded',String(open))}q('#ax-video-toggle').onclick=()=>video(true);q('#ax-video-remove').onclick=()=>video(false);
+function picker(open){q('#ax-type-picker').hidden=!open;q('#ax-new-question').hidden=open;q('#ax-add').setAttribute('aria-expanded',String(open))}q('#ax-add').onclick=()=>picker(q('#ax-type-picker').hidden);q('#ax-change-type').onclick=()=>picker(true);
+root.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{const type=b.dataset.type;q('#ax-type-name').textContent='Question 1 | '+type;const label=type==='Sign with camera'?'Target sign':type==='Fingerspell a word'?'Target word':type==='True / false'?'Correct answer':'First answer';q('#ax-specific-label').textContent=label;q('#ax-specific').value=type==='True / false'?'True':type==='Sign with camera'?'A':type==='Fingerspell a word'?'CAT':'';picker(false);q('#ax-new-prompt').focus()});
+let lessons=['Recognizing letters','Handshape practice','Fingerspelling CAT'];function rows(){const list=q('#ax-lessons');list.replaceChildren();lessons.forEach((name,i)=>{const row=document.createElement('div');row.className='lesson';const n=document.createElement('span');n.textContent=String(i+1).padStart(2,'0');const title=document.createElement('span');title.textContent=name;row.append(n,title);[-1,1].forEach(delta=>{const b=document.createElement('button');b.className='cursor-interaction';b.textContent=delta<0?'↑':'↓';b.setAttribute('aria-label',`Move ${name} ${delta<0?'up':'down'}`);b.disabled=i+delta<0||i+delta>=lessons.length;b.onclick=()=>{[lessons[i],lessons[i+delta]]=[lessons[i+delta],lessons[i]];rows();q('#ax-order-save').disabled=false;q('#ax-order-status').textContent=`${name} moved to position ${i+delta+1} | Unsaved order`};row.append(b)});list.append(row)})}rows();q('#ax-order-save').onclick=()=>{q('#ax-order-save').disabled=true;q('#ax-order-status').textContent='Lesson order saved in sample'};
+q('#ax-customize').onclick=()=>{const open=q('#ax-graphic-settings').hidden;q('#ax-graphic-settings').hidden=!open;q('#ax-customize').textContent=open?'Hide customization':'Customize graphic';q('#ax-customize').setAttribute('aria-expanded',String(open))};
+let history=[{layout:'center',font:'outfit'}],at=0;function graphic(){const s=history[at];q('#ax-layout').value=s.layout;q('#ax-font').value=s.font;q('#ax-cover').style.textAlign=s.layout;q('#ax-cover').style.justifyItems=s.layout==='left'?'start':'center';q('#ax-cover').style.fontFamily=s.font==='serif'?'Georgia,serif':s.font==='mono'?'monospace':"'Outfit',sans-serif";q('#ax-undo').disabled=at===0;q('#ax-redo').disabled=at===history.length-1}function changeGraphic(){history=history.slice(0,at+1);history.push({layout:q('#ax-layout').value,font:q('#ax-font').value});at++;graphic();q('#ax-graphic-note').textContent='Unsaved changes'}q('#ax-layout').onchange=changeGraphic;q('#ax-font').onchange=changeGraphic;q('#ax-undo').onclick=()=>{at--;graphic()};q('#ax-redo').onclick=()=>{at++;graphic()};q('#ax-course-title').oninput=()=>q('#ax-cover').textContent=q('#ax-course-title').value||'Your course';q('#ax-course-save').onclick=()=>q('#ax-graphic-note').textContent='Saved in sample';
+})();
+</script>

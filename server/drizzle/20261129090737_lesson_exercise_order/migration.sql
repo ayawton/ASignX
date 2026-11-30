@@ -1,0 +1,2 @@
+ALTER TABLE "lessons" ADD COLUMN "exercise_order" varchar(6) DEFAULT 'random' NOT NULL;--> statement-breakpoint
+ALTER TABLE "lessons" ADD CONSTRAINT "lessons_exercise_order_valid" CHECK ("exercise_order" in ('random','fixed'));

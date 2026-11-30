@@ -1,3 +1,4 @@
+import { coverDefaults, coverConfigCheck } from '../../courseCover.js';
 import { sql } from 'drizzle-orm';
 import {
     boolean, check, foreignKey, index, integer, jsonb, pgPolicy, pgTable,
@@ -42,6 +43,8 @@ export const signs = pgTable('signs', {
 
 export const courses = pgTable('courses', {
     id: id(), title: varchar('title', { length: 150 }).notNull(), description: text('description'),
+    coverConfig: jsonb('cover_config').notNull().default(coverDefaults),
+    // Deprecated compatibility mirrors; retire after old deployments.
     coverSize: integer('cover_size').notNull().default(100),
     coverAngle: integer('cover_angle').notNull().default(-18),
     coverDensity: integer('cover_density').notNull().default(5),
@@ -52,6 +55,7 @@ export const courses = pgTable('courses', {
     coverTone: varchar('cover_tone', { length: 12 }).notNull().default('sky'),
     isPublished: boolean('is_published').notNull().default(false), createdAt: instant('created_at'),
 }, t => [
+    check('courses_cover_config_valid', sql.raw(coverConfigCheck)),
     check('courses_title_nonblank', sql`length(btrim(${t.title})) > 0`),
     pgPolicy('courses_read_published', { for: 'select', to: [anonRole, authenticatedRole], using: sql`${t.isPublished}` }),
 ]).enableRLS();
@@ -83,10 +87,12 @@ export const exercises = pgTable('exercises', {
     id: id(), lessonId: uuid('lesson_id').notNull().references(() => lessons.id, { onDelete: 'restrict' }),
     answerType: varchar('answer_type', { length: 16 }).notNull().default('choice'),
     prompt: text('prompt').notNull(), signId: uuid('sign_id').references(() => signs.id, { onDelete: 'restrict' }),
+    targetWord: varchar('target_word', { length: 20 }),
     sortOrder: integer('sort_order').notNull(),
 }, t => [
     unique('exercises_lesson_order_unique').on(t.lessonId, t.sortOrder), index('exercises_sign_idx').on(t.signId),
-    check('exercises_answer_type_valid', sql`${t.answerType} in ('choice','boolean','recognition')`),
+    check('exercises_answer_type_valid', sql`${t.answerType} in ('choice','boolean','recognition','fingerspelling','watch_choice','video_choice')`),
+    check('exercises_target_word_valid', sql`(${t.answerType} = 'fingerspelling' and ${t.targetWord} is not null and ${t.targetWord} ~ '^[A-IK-Y]{1,20}$' and ${t.signId} is null) or (${t.answerType} <> 'fingerspelling' and ${t.targetWord} is null)`),
     check('exercises_prompt_nonblank', sql`length(btrim(${t.prompt})) > 0`),
     check('exercises_sort_order_positive', sql`${t.sortOrder} > 0`),
     pgPolicy('exercises_read_published', { for: 'select', to: [anonRole, authenticatedRole], using: publishedLesson(t.lessonId) }),
@@ -96,6 +102,7 @@ export const exercises = pgTable('exercises', {
 export const exerciseOptions = pgTable('exercise_options', {
     id: id(), exerciseId: uuid('exercise_id').notNull().references(() => exercises.id, { onDelete: 'restrict' }),
     optionText: text('option_text').notNull(), isCorrect: boolean('is_correct').notNull().default(false),
+    signId: uuid('sign_id').references(() => signs.id, { onDelete: 'restrict' }),
     sortOrder: integer('sort_order').notNull(),
 }, t => [
     unique('exercise_options_order_unique').on(t.exerciseId, t.sortOrder),

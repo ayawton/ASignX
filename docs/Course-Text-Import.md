@@ -1,6 +1,8 @@
 # Course and lesson text imports
 
-Admins can paste structured text or choose a UTF-8 `.txt` file. Use **Manage courses → Import from text** to create a course, or **Import lessons from text** inside a draft course to append lessons. Preview is required in the UI before saving; changing text clears that preview. All saved content remains unpublished and editable through the existing course editor. Edit the course graphic there after importing.
+Admins can paste structured text or choose a UTF-8 `.txt` or `.md` file. Use **Manage courses → Import from text** to create a course, or **Import lessons from text** inside a draft course to append lessons. Download the template or this format guide from the importer. Preview is required before saving; changing text clears that preview. All saved content remains unpublished and editable through the existing course editor.
+
+New courses receive a generated graphic using the existing designer's layouts, palettes and fonts, with the course title as fallback text. The graphic stays the same across preview, save and retries for an unchanged import. Importing lessons preserves the existing course graphic. Edit graphics afterward in the course editor.
 
 ## Format
 
@@ -41,7 +43,7 @@ For imports into an existing course, omit `Course:` and `Description:` and begin
 - The recognition service must be running for imports containing camera questions. It must support each target's canonical sign label. Capabilities and publication are checked during preview and again during saving.
 - A lesson can omit questions and contain material only. The importer does not invent learning content, signs or demonstration videos.
 - Empty lines and lines beginning with `#` outside multiline blocks are ignored. Unknown fields, unsupported types, duplicate singleton fields and invalid answer sets produce line-numbered errors.
-- Windows CRLF line endings and an initial UTF-8 BOM are accepted. Text is rendered as plain text, never executed or interpreted as HTML.
+- Windows CRLF line endings and an initial UTF-8 BOM are accepted. Description and Content support Markdown headings, emphasis, lists, links, quotes and fenced code blocks. Indent every nonempty block line by two spaces, including Markdown headings and code fences. Unindented headings beginning with `#` are importer comments. Plain text remains supported; raw HTML and images are not rendered and unsafe link protocols are blocked.
 
 ## Limits and storage
 
@@ -69,3 +71,65 @@ Parse/reference errors return 400, unavailable recognition returns 503, and lock
 Parser and disposable-database tests cover all answer types, template compatibility, line errors, size/count limits, admin isolation, preview without writes, draft creation, ordered appends, locked/archived courses, missing signs, changed recognition capabilities, duplicate requests and rollback after an insert failure.
 
 From `server/`, run `npm run build` and `node scripts/check-course-import.mjs` with DATABASE_URL configured to exercise the actual PostgreSQL driver using transaction fixtures that always roll back. This verifies handler persistence and publication constraints, not browser interaction or live-camera accuracy.
+# Visual and word exercise additions
+
+The lesson editor groups `watch_choice` and `video_choice` under Multiple choice.
+Their text-import syntax below remains supported. After import, admins can choose
+Text or Video independently for each answer and optionally attach a question video.
+Mixed formats can also be imported with explicit `text:` and `video:` choices:
+
+```text
+Question: choice | Which letter is shown?
+Video: A
+* text: Letter A
+- text: Letter B
+
+Question: choice | Choose the sign for A.
+* video: A
+- text: Letter B
+- video: C
+
+Question: boolean | The video shows A.
+Video: A
+Answer: true
+```
+
+`Video:` optionally attaches a published sign's demonstration to choice or boolean
+questions. Video choices also use published sign labels, never video URLs.
+Missing clips do not block imports; linked clips become available when present.
+Questions retain their written order; learner attempts shuffle multiple-choice
+answers independently. Legacy `watch_choice` and `video_choice` remain accepted.
+
+## Correct-answer errors
+
+Exactly one choice must start with `* ` (asterisk followed by a space). All other
+choices start with `- `. Two starred choices or no starred choice reject the
+question with its source line number. `** A` is not a valid choice marker.
+Markdown bold such as `**important**` is valid inside an indented content block.
+Correct the text and preview again. Save repeats validation and rolls back the
+entire import on failure, so an invalid question never creates a partial course.
+
+The importer also accepts the following question structures. Video targets and
+video-choice labels resolve to existing published sign-library records. Media
+references do not automatically add Lesson signs; only explicit lesson signs and
+camera targets do. The correct choice is marked with `*`.
+
+```text
+Question: fingerspelling | Fingerspell CAT
+Target: CAT
+
+Question: watch_choice | Which letter is shown?
+Target: A
+* Letter A
+- Letter B
+
+Question: video_choice | Choose the video for letter A
+* A
+- B
+```
+
+Word targets contain 1–20 letters without spaces, J or Z. All letters must be
+supported by the running model. Camera questions have no answer choices. Video
+questions have 2–6 choices and exactly one correct answer. Use exact library glosses
+for video choices, not arbitrary video URLs. Video exercises do not require the
+recognition service; camera exercises do.

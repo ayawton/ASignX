@@ -1,7 +1,8 @@
 export const lessonsTemplate = `Lesson: Your first lesson
 XP: 10
 Content: |
-  Write the reviewed lesson material here.
+  ## Your lesson material
+  Write the **reviewed** lesson material here.
   Indent every line of a multiline block with two spaces.
 
 Question: choice | Which answer matches the lesson?
@@ -12,6 +13,19 @@ Question: choice | Which answer matches the lesson?
 Question: boolean | This statement matches the lesson.
 Answer: true
 
+Question: choice | Which letter is shown?
+Video: A
+* text: Letter A
+- text: Letter B
+
+Question: choice | Choose the sign for A.
+* video: A
+- text: Letter B
+
+Question: video_choice | Choose the video for A.
+* A
+- B
+
 Lesson: Camera practice
 XP: 20
 Signs: A
@@ -20,6 +34,9 @@ Content: |
 
 Question: recognition | Show the sign A.
 Target: A
+
+Question: fingerspelling | Fingerspell AB.
+Target: AB
 `
 export const courseTemplate = `Course: Your course title
 Description: |

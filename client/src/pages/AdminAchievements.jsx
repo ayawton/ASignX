@@ -1,3 +1,5 @@
+import { showErrorDialog } from '../data/errorDialog'
+import CustomSelect from '../components/CustomSelect'
 import { useEffect, useRef, useState } from 'react'
 import { Search, LayoutGrid, List, ArrowLeft, EyeOff, Plus, Layers } from 'lucide-react'
 import { achievementMetrics, BadgeCard, BadgeArt, statusLabels } from '../components/Achievements'
@@ -58,6 +60,7 @@ export default function AdminAchievements() {
   setFieldErrors(current => Object.fromEntries(Object.keys(current).filter(name => validation[name]).map(name => [name, validation[name]])))
  }
  function showErrors(errors) {
+  showErrorDialog({fields:errors})
   setFieldErrors(errors); const first = Object.keys(errors)[0]
   setEditorTab(['tier', 'badge_design'].includes(first) ? 'designer' : 'details')
   pendingFocus.current = first; setFocusVersion(value => value + 1)
@@ -111,15 +114,15 @@ export default function AdminAchievements() {
     <fieldset disabled={busy}><legend>{form.id ? 'Edit badge' : 'Draft details'}</legend>
      <label><span className="field-label">Name <span className="field-required" role="img" aria-label="Required">*</span></span><input {...invalid('name')} required maxLength={100} value={form.name} onChange={e => field('name', e.target.value)} />{fieldError('name')}</label>
      <label><span className="field-label">Description <span className="field-required" role="img" aria-label="Required">*</span></span><textarea {...invalid('description')} required maxLength={1000} rows={3} value={form.description} onChange={e => field('description', e.target.value)} />{fieldError('description')}</label>
-     <label><span className="field-label">Requirement <span className="field-required" role="img" aria-label="Required">*</span></span><select {...invalid('metric')} required disabled={form.requirement_locked} value={form.metric} onChange={e => field('metric', e.target.value)}>
-      {Object.entries(achievementMetrics).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>{fieldError('metric')}</label>
+     <label><span className="field-label">Requirement <span className="field-required" role="img" aria-label="Required">*</span></span><CustomSelect {...invalid('metric')} required disabled={form.requirement_locked} value={form.metric} onChange={e => field('metric', e.target.value)}>
+      {Object.entries(achievementMetrics).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</CustomSelect>{fieldError('metric')}</label>
      <label><span className="field-label">Target <span className="field-required" role="img" aria-label="Required">*</span></span><input {...invalid('threshold')} type="number" required min={1} max={2147483647} disabled={form.requirement_locked} value={form.threshold} onChange={e => field('threshold', e.target.valueAsNumber || '')} />{fieldError('threshold')}</label>
      {form.metric === 'perfect_lessons' && <p>Each different lesson counts once. A perfect replay counts toward this goal.</p>}
      {form.metric === 'completed_courses' && <p>A course counts when all of its published lessons are complete.</p>}
      {form.requirement_locked && <p>This badge has been earned. Its requirement is locked.</p>}
-     <label><span className="field-label">Achievement structure <span className="field-required" role="img" aria-label="Required">*</span></span><select required value={form.milestone_group === null ? 'standalone' : 'milestone'} onChange={e => field('milestone_group', e.target.value === 'standalone' ? null : '')}><option value="standalone">Standalone challenge</option><option value="milestone">Milestone series</option></select></label>
+     <label><span className="field-label">Achievement structure <span className="field-required" role="img" aria-label="Required">*</span></span><CustomSelect required value={form.milestone_group === null ? 'standalone' : 'milestone'} onChange={e => field('milestone_group', e.target.value === 'standalone' ? null : '')}><option value="standalone">Standalone challenge</option><option value="milestone">Milestone series</option></CustomSelect></label>
      {form.milestone_group !== null && <label><span className="field-label">Milestone group <span className="field-required" role="img" aria-label="Required">*</span></span><input {...invalid('milestone_group')} required maxLength={80} list="badge-milestone-groups" value={form.milestone_group} onChange={e => field('milestone_group', e.target.value)} /><datalist id="badge-milestone-groups">{[...new Set((badges || []).filter(b => b.metric === form.metric && b.milestone_group).map(b => b.milestone_group))].map(group => <option key={group} value={group} />)}</datalist>{fieldError('milestone_group')}</label>}
-     <label><span className="field-label">Visibility <span className="field-required" role="img" aria-label="Required">*</span></span><select required value={form.is_secret ? 'secret' : 'visible'} onChange={e => field('is_secret', e.target.value === 'secret')}><option value="visible">Visible to learners</option><option value="secret">Secret until earned</option></select></label>
+     <label><span className="field-label">Visibility <span className="field-required" role="img" aria-label="Required">*</span></span><CustomSelect required value={form.is_secret ? 'secret' : 'visible'} onChange={e => field('is_secret', e.target.value === 'secret')}><option value="visible">Visible to learners</option><option value="secret">Secret until earned</option></CustomSelect></label>
      {form.is_secret && <label>Hint <span className="field-requirement">Optional</span><input {...invalid('hint')} maxLength={250} value={form.hint} onChange={e => field('hint', e.target.value)} />{fieldError('hint')}</label>}
     </fieldset>
     </div>
@@ -134,7 +137,7 @@ export default function AdminAchievements() {
    <aside className="studio-progress-panel badge-preview"><h2>Learner preview</h2><div className="badge-filters" aria-label="Preview state">
     {[[false, 'Locked'], [true, 'Earned']].map(([value, label]) => <button key={label} aria-pressed={previewEarned === value} onClick={() => setPreviewEarned(value)}>{label}</button>)}</div>
     <ul className="collection-grid"><BadgeCard badge={preview} preview /></ul>
-    <div className="badge-size-preview"><h3>Artwork at every size</h3><div>{[[32, 'Small'], [64, 'Medium'], [112, 'Large']].map(([size, label]) => <figure key={size}><div style={{ width: size, height: size * 1.125 }}><BadgeArt badge={form} /></div><figcaption>{label}</figcaption></figure>)}</div><p>{badgeCategories[form.metric].label} · {badgeTiers[form.tier]} · SVG artwork</p></div>
+    <div className="badge-size-preview"><h3>Artwork at every size</h3><div>{[[32, 'Small'], [64, 'Medium'], [112, 'Large']].map(([size, label]) => <figure key={size}><div style={{ width: size, height: size * 1.125 }}><BadgeArt badge={form} /></div><figcaption>{label}</figcaption></figure>)}</div><p>{badgeCategories[form.metric].label} | {badgeTiers[form.tier]} | SVG artwork</p></div>
    </aside>
   </div> : selected ? <>
    <button className="text-link inspector-back" onClick={() => setSelected(null)}><ArrowLeft size={16} /> Back to badges</button>
@@ -147,15 +150,15 @@ export default function AdminAchievements() {
   </> : badges ? <>
    <div className={`badge-toolbar ${view === 'type' ? 'is-type-view' : ''}`}>
     <div className="badge-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="Search badges" placeholder="Search badges" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} /></div>
-    <select aria-label="Filter badge type" value={type} onChange={e => { setType(e.target.value); setPage(1) }}><option value="all">All types</option>{Object.entries(badgeCategories).map(([key, category]) => <option key={key} value={key}>{category.label}</option>)}</select>
-    {view !== 'type' && <select aria-label="Sort badges" value={sort} onChange={e => { setSort(e.target.value); setPage(1) }}><option value="name">Name</option><option value="target">Target (low to high)</option><option value="tier">Tier (low to high)</option></select>}
-    <select aria-label="Filter badge status" value={filter} onChange={e => { setFilter(e.target.value); setPage(1) }}>{Object.entries({ all: 'All statuses', ...statusLabels }).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+    <CustomSelect aria-label="Filter badge type" value={type} onChange={e => { setType(e.target.value); setPage(1) }}><option value="all">All types</option>{Object.entries(badgeCategories).map(([key, category]) => <option key={key} value={key}>{category.label}</option>)}</CustomSelect>
+    {view !== 'type' && <CustomSelect aria-label="Sort badges" value={sort} onChange={e => { setSort(e.target.value); setPage(1) }}><option value="name">Name</option><option value="target">Target (low to high)</option><option value="tier">Tier (low to high)</option></CustomSelect>}
+    <CustomSelect aria-label="Filter badge status" value={filter} onChange={e => { setFilter(e.target.value); setPage(1) }}>{Object.entries({ all: 'All statuses', ...statusLabels }).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</CustomSelect>
     <div className="badge-view-switch" role="group" aria-label="Catalog view">{views.map(([key, label, Icon]) => <button key={key} aria-pressed={view === key} onClick={() => changeView(key)}><Icon size={16} aria-hidden="true" />{label}</button>)}</div>
    </div>
-   <details className="badge-more-filters"><summary>More filters{visibility !== 'all' ? ' (1 active)' : ''}</summary><label>Badge visibility<select value={visibility} onChange={e => { setVisibility(e.target.value); setPage(1) }}><option value="all">All visibility</option><option value="visible">Visible</option><option value="secret">Secret</option></select></label></details>
+   <details className="badge-more-filters"><summary>More filters{visibility !== 'all' ? ' (1 active)' : ''}</summary><label>Badge visibility<CustomSelect value={visibility} onChange={e => { setVisibility(e.target.value); setPage(1) }}><option value="all">All visibility</option><option value="visible">Visible</option><option value="secret">Secret</option></CustomSelect></label></details>
    {!visible.length ? <p className="badge-empty" role="status">{badges.length ? 'No badges match your search or status filter.' : 'No badges yet. Create a new badge to get started.'}</p> : view === 'type' ? <BadgeTypeGroups key={filterKey} badges={visible} renderCard={card} /> : <>
     {view === 'gallery' ? <ul className="catalog-grid">{pageBadges.map(card)}</ul> :
-     <ul className="badge-list catalog-list">{pageBadges.map(b => <li key={b.id}><button onClick={() => setSelected(b)}><BadgeArt badge={b} /><span><strong>{b.name}</strong><small>{b.threshold} {achievementMetrics[b.metric]?.toLowerCase()} · {badgeTiers[b.tier || 'starter']}</small></span><span>{b.is_secret ? 'Secret' : 'Visible'}</span><span className={`badge-status status-${b.status}`}>{statusLabels[b.status]}</span></button></li>)}</ul>}
+     <ul className="badge-list catalog-list">{pageBadges.map(b => <li key={b.id}><button onClick={() => setSelected(b)}><BadgeArt badge={b} /><span><strong>{b.name}</strong><small>{b.threshold} {achievementMetrics[b.metric]?.toLowerCase()} | {badgeTiers[b.tier || 'starter']}</small></span><span>{b.is_secret ? 'Secret' : 'Visible'}</span><span className={`badge-status status-${b.status}`}>{statusLabels[b.status]}</span></button></li>)}</ul>}
     <footer className="badge-pagination">
      <p className="catalog-count" role="status">{start + 1}–{Math.min(start + pageSize, visible.length)} of {visible.length} {visible.length === 1 ? 'badge' : 'badges'}</p>
      <Pagination label="Badge pages" current={currentPage} total={pageCount} onChange={setPage} />

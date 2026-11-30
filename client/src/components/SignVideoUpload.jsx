@@ -1,9 +1,12 @@
 import { useRef, useState } from 'react'
 import { api, supabase } from '../auth'
 import SignVideo from './SignVideo'
+import AppDialog from './AppDialog'
+import { showErrorDialog } from '../data/errorDialog'
 
 export default function SignVideoUpload({sign,disabled,onBusy,onSaved}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[file,setFile]=useState(null)
+ const [confirmReplace,setConfirmReplace]=useState(false)
  const input=useRef(null)
  async function upload(){
   if(!file || busy)return
@@ -20,12 +23,12 @@ export default function SignVideoUpload({sign,disabled,onBusy,onSaved}){
    await api(`/admin/signs/${sign.id}/video`,{method:'POST',body:JSON.stringify({demo_path:path})})
    attached=true;onSaved(path);setFile(null);if(input.current)input.current.value=''
    if(sign.demo_path)await supabase.storage.from('learning-media').remove([sign.demo_path])
-  }catch(e){setError(e.message || 'Upload failed. Try again.');if(path&&!attached&&supabase)await supabase.storage.from('learning-media').remove([path])}
+  }catch(e){showErrorDialog({title:'Unable to upload video',message:e.message || 'Upload failed. Try again.'});setError(e.message || 'Upload failed. Try again.');if(path&&!attached&&supabase)await supabase.storage.from('learning-media').remove([path])}
   finally{setBusy(false);onBusy(false)}
  }
  return <section className="sign-video-upload"><h3>Demonstration video</h3><p>Optional MP4, up to 20 MB. Use a short clip with clear hand movements. Replacing it updates every lesson using this sign.</p><SignVideo key={sign.demo_path || sign.id} path={sign.demo_path} label={sign.gloss} />
   <label>Choose MP4<input ref={input} type="file" accept="video/mp4,.mp4" disabled={busy||disabled} onChange={e=>{setFile(e.target.files?.[0] || null);setError('')}} /></label>
-  <button className="btn btn-secondary" type="button" disabled={!file||busy||disabled} onClick={upload}>{busy?'Uploading…':sign.demo_path?'Replace video':'Upload video'}</button>
-  {error&&<p role="alert">{error}</p>}
+  <button className="btn btn-secondary" type="button" disabled={!file||busy||disabled} onClick={()=>sign.demo_path?setConfirmReplace(true):upload()}>{busy?'Uploading…':sign.demo_path?'Replace video':'Upload video'}</button>
+  {confirmReplace&&<AppDialog title="Replace saved video?" confirmLabel="Replace video" danger onCancel={()=>setConfirmReplace(false)} onConfirm={()=>{setConfirmReplace(false);upload()}}><p>The existing saved video will be replaced and removed after the new upload succeeds.</p></AppDialog>}{error&&<p role="alert">{error}</p>}
  </section>
 }

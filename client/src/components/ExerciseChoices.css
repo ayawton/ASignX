@@ -1,0 +1,15 @@
+.exercise-choices { display:grid; gap:20px; min-width:0; }
+.exercise-video-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.exercise-text-choices { display:grid; gap:12px; }
+.exercise-choice { min-width:0; }
+.exercise-choices .sign-video video { display:block; width:100%; max-height:300px; background:#18294c; border-radius:var(--radius-control); corner-shape:squircle; }
+.exercise-choice:has(.sign-video) { border:1px solid var(--line); border-radius:var(--radius-control); corner-shape:squircle; padding:12px; }
+.exercise-choice:has(input:checked) { border-color:var(--accent); }
+.exercise-choices .exercise-choice label { display:flex; align-items:center; gap:12px; cursor:pointer; padding:12px; margin:0; min-height:44px; }
+.exercise-choice input { flex:0 0 auto; accent-color:var(--accent); }
+.exercise-choice input:disabled + span { color:var(--muted); }
+.fingerspelling-progress { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0; }
+.fingerspelling-progress span { display:grid; place-items:center; width:40px; height:44px; border:1px solid var(--line); border-radius:var(--radius-detail); corner-shape:squircle; font-weight:600; }
+.fingerspelling-progress .is-captured { background:#edf6f0; color:#36734f; border-color:#36734f; }
+.fingerspelling-progress [aria-current=step] { border:2px solid var(--accent); color:var(--accent); }
+@media(max-width:600px) { .exercise-video-grid { grid-template-columns:1fr; } }

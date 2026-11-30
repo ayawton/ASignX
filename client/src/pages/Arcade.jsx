@@ -1,3 +1,4 @@
+import CustomSelect from '../components/CustomSelect'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Lock, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import Link from '../components/WorkspaceLink'

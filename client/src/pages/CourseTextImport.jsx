@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FileText, Download, ArrowLeft, ArrowDown, ArrowUp, CheckCircle2 } from 'lucide-react'
 import { api } from '../auth'
 import { courseTemplate, lessonsTemplate } from '../data/courseTemplate'
+import { FormPanelSkeleton } from '../components/Skeleton'
 import './Admin.css'
 import useImportCardLayout from '../useImportCardLayout'
 import { shouldShowPreviewReturn } from '../data/importLayout'
@@ -77,7 +78,7 @@ function TextImport({ id }) {
                 </p>
             </div>
         </header>
-        {loadError ? <p role="alert">{loadError}</p> : id && !course ? <p role="status">Loading course…</p> : unavailable ? <p role="alert">This course is published or archived. Create a draft copy before importing lessons.</p> : <>
+        {loadError ? <p role="alert">{loadError}</p> : id && !course ? <FormPanelSkeleton fields={3} label="Loading course…" /> : unavailable ? <p role="alert">This course is published or archived. Create a draft copy before importing lessons.</p> : <>
             <div className="course-import-grid">
                 <form ref={source} id="course-import-source" className="studio-progress-panel admin-form import-source" onSubmit={inspect} aria-busy={busy}>
                     <header className="import-card-header">

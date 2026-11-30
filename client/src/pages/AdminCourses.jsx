@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Pencil, FilePenLine, CheckCircle2, Archive, BookOpen, Trash2 } from 'lucide-react'
 import CourseCard from '../components/CourseCard'
 import CourseStatus from '../components/CourseStatus'
+import { CourseGridSkeleton } from '../components/Skeleton'
 import './Admin.css'
 
 function CourseCollection({ title, courses, onDelete, deleting, archived = false }) {
@@ -123,7 +124,7 @@ export default function AdminCourses() {
                 </button>
             </div> :
             !courses ?
-                <p role="status">Loading courses…</p> : courses.length ? <>
+                <CourseGridSkeleton count={3} className="studio-course-grid" label="Loading courses…" /> : courses.length ? <>
                     <CourseCollection title="Current courses" courses={current} onDelete={reviewDelete} deleting={deleting} />
                     {
                         archived.length > 0 &&

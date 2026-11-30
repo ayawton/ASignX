@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Link from '../components/WorkspaceLink'
 import { BadgeCollection } from '../components/Achievements'
+import { BadgeGridSkeleton, SkeletonGroup, StatRowSkeleton } from '../components/Skeleton'
 import { api, useAuth } from '../auth'
 
 export default function Progress() {
@@ -19,7 +20,7 @@ export default function Progress() {
  return <section className="container studio-section studio-page achievement-page">
   <header className="page-heading"><div><h1>Your progress</h1>{user?.role === 'guest' && <p>Guest badges and progress expire with this session.</p>}</div></header>
   {error ? <p role="alert">{error} <button className="text-link" onClick={() => { setError(''); setRetry(value => value + 1) }}>Retry</button></p> :
-   !data ? <p role="status">Loading your progress…</p> : <>
+   !data ? <SkeletonGroup label="Loading your progress…"><StatRowSkeleton count={4} /><BadgeGridSkeleton count={6} gridClass="collection-grid" label="Loading achievements…" /></SkeletonGroup> : <>
     <div className="studio-stats">
      <div className="studio-stat"><strong>{completed}</strong><span>Completed lessons</span></div>
      <div className="studio-stat"><strong>{data.xp}</strong><span>XP</span></div>

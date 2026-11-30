@@ -45,6 +45,11 @@ try {
   assert.ok(markup.includes('clipPath') && markup.includes('lucide-book-open'))
   assert.ok(!markup.includes('<script') && !markup.includes('NaN'))
  }
+ assert.equal(Object.keys(badgeTiers).length, 10, 'All 10 escalating badge tiers are defined')
+ const holoStatic = renderToStaticMarkup(h(BadgeArt, { badge: { ...badge, tier: 'grandmaster', badge_design: { ...defaultBadgeDesign } } }))
+ assert.ok(holoStatic.includes('is-tier-holo') && !holoStatic.includes('badge-holo-sweep'), 'Static T10 keeps holo foil without light-shine sweep')
+ const holoUnlock = renderToStaticMarkup(h(BadgeArt, { badge: { ...badge, tier: 'grandmaster', badge_design: { ...defaultBadgeDesign } }, showHoloShine: true }))
+ assert.ok(holoUnlock.includes('badge-holo-sweep'), 'Unlock T10 enables holo light-shine sweep')
  const pair = renderToStaticMarkup(h('div', null, h(BadgeArt, { badge }), h(BadgeArt, { badge })))
  const ids = [...pair.matchAll(/clipPath id="([^"]+)"/g)].map(match => match[1])
  assert.equal(new Set(ids).size, 2, 'Repeated SVGs must not share clipping IDs')

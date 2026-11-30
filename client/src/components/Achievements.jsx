@@ -14,9 +14,9 @@ export const achievementMetrics = {
 export const badgeIcons = { lesson: BookOpen, practice: ClipboardCheck, xp: Zap, streak: Flame, trophy: Trophy }
 export const statusLabels = { draft: 'Draft', published: 'Published', retired: 'Retired' }
 
-export function BadgeArt({ badge }) {
+export function BadgeArt({ badge, showHoloShine = false }) {
  const Icon = badge.hidden ? HelpCircle : badgeIcons[badge.icon] ?? Trophy
- if (!badge.hidden && badge.badge_design) return <span className="badge-art is-designed"><BadgeSvg badge={badge} /></span>
+ if (!badge.hidden && badge.badge_design) return <span className="badge-art is-designed"><BadgeSvg badge={badge} showHoloShine={showHoloShine} /></span>
  return <span className={`badge-art badge-art-${badge.hidden ? 'secret' : badge.icon || 'trophy'}`}><Icon size={44} strokeWidth={1.5} aria-hidden="true" /></span>
 }
 

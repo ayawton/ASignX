@@ -5,6 +5,7 @@ import { api } from '../auth'
 import { ArrowDown, ArrowLeft, ChevronDown, ChevronRight, Undo2, Redo2 } from 'lucide-react'
 import CourseCover from '../components/CourseCover'
 import CourseCard from '../components/CourseCard'
+import { FormPanelSkeleton } from '../components/Skeleton'
 import MarkdownEditor from '../components/MarkdownEditor'
 import './Admin.css'
 import { coverLayouts, coverPalettes } from '../components/coverOptions'
@@ -125,9 +126,7 @@ function CourseForm({ id }) {
             </p>
         }
         {loading ?
-            <p role="status">
-                Loading course…
-            </p> :
+            <FormPanelSkeleton fields={5} label="Loading course…" /> :
             <div className="course-design-grid">
                 <form ref={formRef} className="studio-progress-panel admin-form" onSubmit={save} noValidate>
                     {locked &&

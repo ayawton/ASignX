@@ -7,6 +7,7 @@ import { achievementMetrics, BadgeCard, BadgeArt, statusLabels } from '../compon
 import BadgeDesigner from '../components/BadgeDesigner'
 import BadgeTypeGroups from '../components/BadgeTypeGroups'
 import Pagination from '../components/Pagination'
+import { BadgeGridSkeleton } from '../components/Skeleton'
 import { badgeFieldErrors, filterBadges } from '../data/badge-catalog'
 import { badgeCategories, badgeTiers, defaultBadgeDesign, normalizeBadgeDesign } from '../data/badge-design'
 import { api } from '../auth'
@@ -181,6 +182,6 @@ export default function AdminAchievements() {
      <Pagination label="Badge pages" current={currentPage} total={pageCount} onChange={setPage} />
     </footer>
    </>}
-  </> : !error && <p role="status">Loading achievements…</p>}
+  </> : !error && <BadgeGridSkeleton count={8} gridClass="catalog-grid" label="Loading achievements…" />}
  </section>
 }

@@ -1154,6 +1154,8 @@
 @media(pointer:coarse) { .markdown-mode-button { min-height: 44px; } }
 .admin-form .markdown-editor-heading label { margin: 0; }
 .markdown-editor-preview { min-height: 150px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-control); corner-shape: squircle; overflow-wrap: anywhere; }
+.markdown-document,
+.markdown-editor-preview .markdown-content { font-weight: var(--weight-regular); }
 
 /* Concentric nested cards: outer radius = inset + inner radius. */
 .nested-squircle { --nested-inset: 20px; --nested-inner-radius: var(--radius-control); padding: var(--nested-inset); border-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); corner-shape: squircle; }
@@ -1161,11 +1163,9 @@
 .nested-squircle > .course-cover { border-radius: var(--nested-inner-radius); }
 .admin-form .cover-layout-choice { --nested-inset: 12px; --nested-inner-radius: var(--radius-detail); padding: var(--nested-inset); border-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); }
 .admin-form .cover-layout-choice > .course-cover { border-radius: var(--nested-inner-radius); }
-.course-content-editor .course-outline-panel { border-radius: calc(24px + var(--radius-control)); }
-.course-content-editor .course-lesson-form { border-radius: calc(var(--import-card-padding,24px) + 16px + var(--radius-control)); }
-.exercise-editor-disclosure { --nested-inset: 16px; --nested-inner-radius: var(--radius-control); border-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); }
-.exercise-editor-disclosure > .exercise-question-header { border-top-left-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); border-top-right-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); }
-.exercise-editor-disclosure:has(.exercise-question-toggle[aria-expanded=false]) > .exercise-question-header { border-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); }
+/* Workspace panels keep the shared radius; do not accumulate descendant insets. */
+.course-content-editor .course-outline-panel,
+.course-content-editor .course-lesson-form { border-radius: var(--radius-panel); }
 .markdown-content pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-content > :first-child { margin-top: 0; }
 .markdown-content > :last-child { margin-bottom: 0; }

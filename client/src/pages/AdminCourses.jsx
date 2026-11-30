@@ -124,13 +124,14 @@ export default function AdminCourses() {
                 </button>
             </div> :
             !courses ?
-                <CourseGridSkeleton count={3} className="studio-course-grid" label="Loading courses…" /> : courses.length ? <>
-                    <CourseCollection title="Current courses" courses={current} onDelete={reviewDelete} deleting={deleting} />
-                    {
-                        archived.length > 0 &&
-                        <CourseCollection title="Archived courses" courses={archived} onDelete={reviewDelete} deleting={deleting} archived />
-                    }
-                </> :
+                <CourseGridSkeleton count={3} className="studio-course-grid" label="Loading courses…" /> : courses.length ?
+                    <>
+                        <CourseCollection title="Current courses" courses={current} onDelete={reviewDelete} deleting={deleting} />
+                        {
+                            archived.length > 0 &&
+                            <CourseCollection title="Archived courses" courses={archived} onDelete={reviewDelete} deleting={deleting} archived />
+                        }
+                    </> :
                     <div className="studio-empty">
                         <h2>
                             No courses yet.

@@ -1,4 +1,7 @@
-export const badgeTiers = ['starter', 'growing', 'advanced', 'mastery'];
+export const badgeTiers = [
+    'starter', 'growing', 'steady', 'advanced', 'expert',
+    'veteran', 'elite', 'mastery', 'legend', 'grandmaster',
+];
 const options = {
     border: ['single', 'double', 'dotted', 'laurel'],
     pattern: ['solid', 'rays', 'stars', 'diamonds'],

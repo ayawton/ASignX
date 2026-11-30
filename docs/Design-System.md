@@ -641,12 +641,25 @@ one viewBox, rounded line joins, and a consistent icon stroke style.
 | `perfect_lessons` | Precision | Target | `#254168` |
 | `completed_courses` | Courses | Graduation cap | `#307044` |
 
-| Tier | Shape |
-| --- | --- |
-| Starter | Circle |
-| Growing | Shield |
-| Advanced | Hexagon |
-| Mastery | Ornate seal |
+| Tier | Shape | Finish upgrade |
+| --- | --- | --- |
+| Starter | Circle | Clean flat-enamel |
+| Growing | Shield | Clean flat-enamel |
+| Steady | Pentagon | Clean flat-enamel |
+| Advanced | Hexagon | Clean flat-enamel |
+| Expert | Octagon | Clean flat-enamel |
+| Veteran | Decagon | Clean flat-enamel + vertical rivets |
+| Elite | 12-Pt Seal | Ceremonial seal + top apex gem |
+| Mastery | 16-Pt Royal Seal | Vibrant saturated palette + 4 cardinal gold studs |
+| Legend | Tiara Starburst | Shiny metallic luster + diagonal gloss sweep & glints |
+| Grandmaster | Sovereign Seal | CS2-style prismatic holographic foil (holo light-shine sweep & glints reserved for unlock animation) |
+
+High-tier finishes (`Mastery` Vibrant, `Legend` Shiny, `Grandmaster` Holo) automatically propagate to `badge_design` decorations (`ribbon`, `wings`, `stars`), `laurel` borders, and background patterns (`rays`, `stars`, `diamonds`).
+
+### Achievement unlock celebrations
+
+- **Toast Banner** (top-right, non-blocking, auto-dismisses): Used for `T1–T5` (`starter` through `expert`) or whenever an achievement is earned mid-activity (lesson attempt / practice answer) so active signing is never blocked.
+- **Center Reveal Modal** (full-focus with escalating shockwave rings, starburst rays, particles, and Web Audio chime): Used for `T6–T10` (`veteran` through `grandmaster`) and Secret Discovery unlocks at natural completion points. Grandmaster (`T10`) activates its prismatic holo light-shine sweep and animated holo border during reveal. Respects `prefers-reduced-motion: reduce`.
 
 Tier means challenge difficulty, not measured population rarity. Standalone badges
 can use any tier. A milestone group is optional, and milestone order only produces
@@ -917,3 +930,30 @@ Details (with on-demand editing) and Learning Summary on the left, and Minigame
 Highscores (ASignStrike personal bests saved in the browser across Alphabet
 Patrol, Timed Word Defense, and Endless Word Defense) on the right, without
 introducing gradients, glows, or heavy shadows.
+
+## Skeleton loading — 29 November 2026
+
+All initial page and panel loading states use the shared skeleton primitives in
+`client/src/components/Skeleton.jsx` and `client/src/components/Skeleton.css`
+rather than plain `"Loading…"` paragraphs.
+
+- **Visual rules**: Flat blue-tinted placeholders (`#e4ecf8` on white/pale-blue
+  panels; `rgba(255, 255, 255, 0.16)` with `tone="navy"` inside dark `#18294c`
+  surfaces such as the Achievement Hall), squircle corners matching
+  `--radius-panel` / `--radius-control` / `--radius-detail`, circular shapes for
+  avatars and badge artwork, and a gentle opacity pulse (`1 → 0.48 → 1` with a
+  `120ms` delay to prevent flashes on fast responses). No gradient shimmers,
+  glows, or heavy shadows. Under `prefers-reduced-motion: reduce`, skeletons
+  render as static blocks.
+- **Accessibility**: Wrap placeholder groups in `SkeletonGroup` (which provides
+  `role="status"`, `aria-busy="true"`, and a scoped `.skeleton-sr` label) while
+  keeping visual placeholder shapes `aria-hidden="true"`. Preserve existing
+  `role="alert"` error and retry UI.
+- **Future pages & updates**: New screens and layout revisions must reuse the
+  shared primitives (`SkeletonGroup`, `SkeletonBlock`, `SkeletonText`) or
+  pattern components (`WorkspaceShellSkeleton`, `CourseListSkeleton`,
+  `CourseGridSkeleton`, `BadgeGridSkeleton`, `LessonSkeleton`, `VideoSkeleton`,
+  `FormPanelSkeleton`, `StatRowSkeleton`) and mirror the screen's real CSS grid
+  classes so there is no layout shift when data resolves. Show skeletons on
+  initial load (`data === null && !error`) without blanking out already-loaded
+  content during background refreshes.

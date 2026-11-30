@@ -13,6 +13,12 @@ const words = [
   'NEBULA', 'PEBBLE', 'PLANET', 'ROCKET', 'SHIELD', 'STREAM', 'THRUST', 'VALLEY',
   'CAPTAIN', 'COMETARY', 'CRATER', 'ECLIPSE', 'FALLOUT', 'FIREFLY', 'GRAVITY',
   'LANTERN', 'OUTPOST', 'PHOTON', 'SIGNALS', 'STARDUST', 'THUNDER', 'WILLOW',
+  // 9-13 letter words reserved for Mothership main boss encounters
+  'ASTRONOMY', 'BLACKHOLE', 'CATACLYSM', 'CELESTIAL', 'COMMANDER', 'CONSTELLATION',
+  'DESTROYER', 'DIMENSION', 'DOMINION', 'DREADNOUGHT', 'HYPERDRIVE', 'INTERSTELLAR',
+  'LEVIATHAN', 'METEORITE', 'MOTHERSHIP', 'NIGHTFALL', 'OBLITERATE', 'OVERDRIVE',
+  'PLANETARY', 'SENTINELS', 'SINGULARITY', 'STARLIGHT', 'STRATOSPHERE', 'SUPERNOVA',
+  'TELEMETRY', 'VANGUARDS',
 ].filter(word => /^[A-IK-Y]+$/.test(word))
 
 export const ASL_HINTS = {
@@ -62,7 +68,9 @@ const bossHoverY = 17
 const bossWarningDuration = 2.25
 const bossFireDuration = 0.75
 const bossBeamHalfWidth = 8.5
+const spawnAlertDuration = 2.25
 const empDuration = 5
+const splitDuration = 8
 
 export function isMiniBossWave(wave) {
   return wave > 0 && wave % 10 === 5
@@ -127,13 +135,17 @@ function chooseSpecialKind(state) {
   const roll = nextRandom(state.seed)
   const hasRepair = state.targets.some(t => t.kind === 'repair')
   const hasEmp = state.targets.some(t => t.kind === 'emp')
-  if (state.shields < settings.shields && !hasRepair && roll.value < 0.18) {
+  const hasSplit = state.targets.some(t => t.kind === 'split')
+  if (state.shields < settings.shields && !hasRepair && roll.value < 0.16) {
     return { kind: 'repair', seed: roll.seed }
   }
-  if ((state.wave >= 2 || state.elapsed >= 15) && !hasEmp && state.empRemaining <= 0 && roll.value >= 0.18 && roll.value < 0.31) {
+  if ((state.wave >= 2 || state.elapsed >= 15) && !hasEmp && state.empRemaining <= 0 && roll.value >= 0.16 && roll.value < 0.28) {
     return { kind: 'emp', seed: roll.seed }
   }
-  if ((state.wave >= 2 || state.elapsed >= 12) && roll.value >= 0.31 && roll.value < 0.46) {
+  if (!hasSplit && (state.splitRemaining ?? 0) <= 0 && roll.value >= 0.28 && roll.value < 0.42) {
+    return { kind: 'split', seed: roll.seed }
+  }
+  if ((state.wave >= 2 || state.elapsed >= 12) && roll.value >= 0.42 && roll.value < 0.56) {
     return { kind: 'dart', seed: roll.seed }
   }
   return { kind: 'normal', seed: roll.seed }
@@ -148,13 +160,13 @@ function spawn(state, { y, lane, carrier = false, boss = false, kind, deployed =
     workingState = { ...state, seed: picked.seed }
   }
   const [min, max] = workingState.mode === 'letters' ? [1, 1]
-    : boss ? [6, 8]
+    : boss ? [9, 13]
       : carrier ? [workingState.wave >= 10 || workingState.pace === 'challenge' ? 7 : 6, 8]
         : resolvedKind === 'dart' ? [3, 3]
           : [3, workingState.mode === 'endless' && workingState.wave === 1 ? 3 : 4]
   const { word, bag, seed } = drawWord(workingState, min, max)
   const chosenLane = boss ? 50 : (lane ?? chooseLane(workingState.targets, workingState.nextId))
-  const hp = boss ? 3 : 1
+  const hp = boss ? 4 : carrier ? 2 : 1
   const target = {
     ...makeTarget(workingState.nextId, word, y, chosenLane),
     kind: resolvedKind,
@@ -179,10 +191,10 @@ export function initialGame({ mode = 'words', pace = 'relaxed' } = {}) {
   return {
     phase: 'ready', mode, pace, targets: [], nextId: 1, elapsed: 0, spawnClock: 0,
     score: 0, combo: 0, bestCombo: 0, shots: 0, hits: 0, cleared: 0, shields: PACES[pace].shields,
-    lockedId: null, laser: null, feedback: null, lastLetter: null, wave: 1, remaining: 0,
+    lockedId: null, laser: null, lasers: [], feedback: null, lastLetter: null, wave: 1, remaining: 0,
     bag: [], seed: 0, lastWord: null, countdown: 0, audio: null, carrierSent: false,
     effects: [], impactAt: null, playerX: 50, bossLaser: null,
-    empRemaining: 0, lastInputAt: 0,
+    empRemaining: 0, splitRemaining: 0, lastInputAt: 0, spawnAlert: null, pendingBoss: null,
   }
 }
 
@@ -197,15 +209,31 @@ function soundWithMeta(state, meta, ...cues) {
 function beginFlight(state) {
   const boss = state.mode === 'endless' && isMainBossWave(state.wave)
   const carrier = state.mode === 'endless' && isMiniBossWave(state.wave)
+  if (boss || carrier) {
+    const spawnAlert = boss
+      ? { kind: 'boss', title: '! DANGER !', subtitle: 'MOTHERSHIP DETECTED', at: state.elapsed }
+      : { kind: 'miniboss', title: '! WARNING !', subtitle: 'CARRIER INCOMING', at: state.elapsed }
+    return sound({
+      ...state,
+      phase: 'playing',
+      countdown: 0,
+      bossLaser: null,
+      spawnAlert,
+      pendingBoss: { boss, carrier },
+      lastInputAt: state.elapsed,
+      remaining: boss ? 1 : state.remaining,
+    }, 'warn')
+  }
   const base = {
     ...state,
     phase: 'playing',
     countdown: 0,
     bossLaser: null,
+    spawnAlert: null,
+    pendingBoss: null,
     lastInputAt: state.elapsed,
-    remaining: boss ? 1 : state.remaining,
   }
-  const first = spawn(base, { y: boss ? 10 : 18, carrier, boss, kind: boss ? 'boss' : carrier ? 'carrier' : 'normal' })
+  const first = spawn(base, { y: 18, carrier: false, boss: false, kind: 'normal' })
   return sound(first, 'launch')
 }
 
@@ -215,92 +243,148 @@ function acceptLetter(state, letter, fromX = state.playerX ?? 50) {
   const playerX = state.playerX ?? 50
   const eligible = state.targets.filter(target => target.y >= spawnY && target.y < defenseLine)
   const locked = eligible.find(target => target.id === state.lockedId)
-  // Always prioritize the eligible enemy closest to the player whose next needed letter matches.
-  const target = eligible
+  const matching = eligible
     .filter(ship => ship.word[ship.typed] === letter)
-    .sort((a, b) => (b.y - a.y) || (Math.abs(a.x - playerX) - Math.abs(b.x - playerX)) || (a.id - b.id))[0]
+    .sort((a, b) => (b.y - a.y) || (Math.abs(a.x - playerX) - Math.abs(b.x - playerX)) || (a.id - b.id))
+  const maxHits = (state.splitRemaining ?? 0) > 0 ? 2 : 1
+  const hitTargets = matching.slice(0, maxHits)
   const input = { ...state, lastLetter: letter, shots: state.shots + 1, lastInputAt: state.elapsed }
-  if (!target) {
+  if (!hitTargets.length) {
     return {
       ...input, combo: 0,
       feedback: { tone: 'miss', text: locked ? 'Wrong letter' : 'No matching ship', targetId: locked?.id, at: state.elapsed },
     }
   }
-  const wordDone = target.typed + 1 === target.word.length
-  const remainingHp = wordDone ? (target.hp ?? 1) - 1 : (target.hp ?? 1)
-  const destroyed = wordDone && remainingHp <= 0
-  const combo = state.combo + Number(wordDone)
-  const overdriveBonus = wordDone && combo >= 5 ? 50 : 0
-  const points = (destroyed
-    ? (target.boss ? 600 : 100) * Math.min(combo, 5)
-    : wordDone ? 250 * Math.min(combo, 5) : 25) + overdriveBonus
-
-  const cues = locked ? ['shot'] : ['lock', 'shot']
-  if (wordDone) cues.push('clear')
 
   const settings = PACES[state.pace]
   let shields = state.shields
   let empRemaining = state.empRemaining ?? 0
-  let feedback = destroyed
-    ? { tone: 'hit', text: target.boss ? 'Mothership destroyed!' : target.word + ' cleared', at: state.elapsed }
-    : wordDone && target.boss
-      ? { tone: 'hit', text: `Mothership hull ${remainingHp}/${target.maxHp}`, at: state.elapsed }
-      : null
-
-  if (destroyed && target.kind === 'repair') {
-    if (shields < settings.shields) {
-      shields += 1
-      feedback = { tone: 'hit', text: 'Shield restored +1!', at: state.elapsed }
-    }
-    cues.push('powerup')
-  } else if (destroyed && target.kind === 'emp') {
-    empRemaining = empDuration
-    feedback = { tone: 'hit', text: 'EMP active — enemies slowed!', at: state.elapsed }
-    cues.push('emp')
-  }
-
+  let splitRemaining = state.splitRemaining ?? 0
+  let combo = state.combo
+  let bestCombo = state.bestCombo
+  let totalPoints = 0
+  let clearedCount = 0
+  let nextTargets = [...state.targets]
   let nextBag = state.bag
   let nextSeed = state.seed
   let nextLastWord = state.lastWord
-  let nextTargets
-  if (destroyed) {
-    nextTargets = state.targets.filter(ship => ship.id !== target.id)
-  } else if (wordDone && target.boss) {
-    const drawn = drawWord(state, 6, 8)
-    nextBag = drawn.bag
-    nextSeed = drawn.seed
-    nextLastWord = drawn.word
-    nextTargets = state.targets.map(ship => ship.id === target.id
-      ? { ...ship, word: drawn.word, typed: 0, hp: remainingHp }
-      : ship)
-  } else {
-    nextTargets = state.targets.map(ship => ship.id === target.id ? { ...ship, typed: ship.typed + 1 } : ship)
-  }
+  let bossLaser = state.bossLaser
+  let effects = [...(state.effects ?? [])]
+  let feedback = null
+  const cues = locked ? ['shot'] : ['lock', 'shot']
+  let anyWordDone = false
+  let anyCarrierOrBoss = false
+  let nextLockedId = state.lockedId
 
-  let effects = state.effects ?? []
-  if (destroyed && target.boss) {
-    effects = [
-      ...effects,
-      { id: `b-${input.shots}-L`, kind: 'burst', x: 24, y: target.y, carrier: true, boss: true, delay: 0, points: null, combo, at: state.elapsed },
-      { id: `b-${input.shots}-C`, kind: 'burst', x: 50, y: target.y + 2, carrier: true, boss: true, delay: 140, points, combo, at: state.elapsed },
-      { id: `b-${input.shots}-R`, kind: 'burst', x: 76, y: target.y, carrier: true, boss: true, delay: 280, points: null, combo, at: state.elapsed },
-    ]
-  } else if (wordDone) {
-    effects = [
-      ...effects,
-      {
+  for (const target of hitTargets) {
+    const wordDone = target.typed + 1 === target.word.length
+    const remainingHp = wordDone ? (target.hp ?? 1) - 1 : (target.hp ?? 1)
+    const destroyed = wordDone && remainingHp <= 0
+    if (wordDone) {
+      combo += 1
+      bestCombo = Math.max(bestCombo, combo)
+      anyWordDone = true
+    }
+    if (target.carrier || target.boss) anyCarrierOrBoss = true
+    const overdriveBonus = wordDone && combo >= 5 ? 50 : 0
+    const points = (destroyed
+      ? (target.boss ? 600 : 100) * Math.min(combo, 5)
+      : wordDone ? 250 * Math.min(combo, 5) : 25) + overdriveBonus
+    totalPoints += points
+    if (destroyed) clearedCount += 1
+
+    if (destroyed) {
+      nextTargets = nextTargets.filter(ship => ship.id !== target.id)
+      if (target.boss) bossLaser = null
+    } else if (wordDone && (target.boss || target.carrier)) {
+      const [minLen, maxLen] = target.boss ? [9, 13] : [state.wave >= 10 || state.pace === 'challenge' ? 7 : 6, 8]
+      const drawn = drawWord({ ...state, targets: nextTargets, bag: nextBag, seed: nextSeed, lastWord: nextLastWord }, minLen, maxLen)
+      nextBag = drawn.bag
+      nextSeed = drawn.seed
+      nextLastWord = drawn.word
+      nextTargets = nextTargets.map(ship => ship.id === target.id
+        ? { ...ship, word: drawn.word, typed: 0, hp: remainingHp }
+        : ship)
+    } else {
+      nextTargets = nextTargets.map(ship => ship.id === target.id ? { ...ship, typed: ship.typed + 1 } : ship)
+    }
+
+    if (destroyed && target.kind === 'repair') {
+      if (shields < settings.shields) {
+        shields += 1
+        feedback = { tone: 'hit', text: 'Shield restored +1!', at: state.elapsed }
+      }
+      if (!cues.includes('powerup')) cues.push('powerup')
+    } else if (destroyed && target.kind === 'emp') {
+      empRemaining = empDuration
+      feedback = { tone: 'hit', text: 'EMP active — enemies slowed!', at: state.elapsed }
+      if (!cues.includes('emp')) cues.push('emp')
+    } else if (destroyed && target.kind === 'split') {
+      splitRemaining = splitDuration
+      feedback = { tone: 'hit', text: 'Twin Shot active — hit 2 ships!', at: state.elapsed }
+      if (!cues.includes('powerup')) cues.push('powerup')
+    } else if (destroyed) {
+      feedback = { tone: 'hit', text: target.boss ? 'Mothership destroyed!' : target.carrier ? 'Carrier destroyed!' : target.word + ' cleared', at: state.elapsed }
+    } else if (wordDone && target.boss) {
+      feedback = { tone: 'hit', text: `Mothership hull ${remainingHp}/${target.maxHp}`, at: state.elapsed }
+    } else if (wordDone && target.carrier) {
+      feedback = { tone: 'hit', text: `Carrier hull ${remainingHp}/${target.maxHp}`, at: state.elapsed }
+    }
+
+    if (destroyed && target.boss) {
+      effects.push(
+        { id: `d-${input.shots}-boss`, kind: 'death', x: 50, y: target.y, boss: true, carrier: false, shipKind: 'boss', at: state.elapsed },
+        { id: `b-${input.shots}-1`, kind: 'burst', x: 14, y: target.y + 1, carrier: true, boss: true, delay: 0, points: null, combo, at: state.elapsed },
+        { id: `b-${input.shots}-2`, kind: 'burst', x: 32, y: target.y - 1, carrier: true, boss: true, delay: 140, points: null, combo, at: state.elapsed },
+        { id: `b-${input.shots}-3`, kind: 'burst', x: 50, y: target.y + 2, carrier: true, boss: true, delay: 280, points, combo, at: state.elapsed },
+        { id: `b-${input.shots}-4`, kind: 'burst', x: 68, y: target.y - 1, carrier: true, boss: true, delay: 420, points: null, combo, at: state.elapsed },
+        { id: `b-${input.shots}-5`, kind: 'burst', x: 86, y: target.y + 1, carrier: true, boss: true, delay: 560, points: null, combo, at: state.elapsed },
+      )
+    } else if (destroyed) {
+      effects.push(
+        { id: `d-${input.shots}-${target.id}`, kind: 'death', x: target.x, y: target.y, boss: false, carrier: Boolean(target.carrier), shipKind: target.kind || 'normal', at: state.elapsed },
+        {
+          id: `b-${input.shots}-${target.id}`,
+          kind: 'burst',
+          x: target.x,
+          y: target.y,
+          carrier: Boolean(target.carrier),
+          special: target.kind === 'repair' ? 'repair' : target.kind === 'emp' ? 'emp' : target.kind === 'split' ? 'split' : null,
+          points,
+          combo,
+          at: state.elapsed,
+        },
+      )
+    } else if (wordDone) {
+      effects.push({
         id: `b-${input.shots}-${target.id}`,
         kind: 'burst',
         x: target.x,
         y: target.y,
         carrier: Boolean(target.carrier || target.boss),
-        special: target.kind === 'repair' ? 'repair' : target.kind === 'emp' ? 'emp' : null,
         points,
         combo,
         at: state.elapsed,
-      },
-    ]
+      })
+    }
   }
+
+  if (anyWordDone) cues.push('clear')
+  const primary = hitTargets[0]
+  const primaryDone = primary.typed + 1 === primary.word.length
+  nextLockedId = primaryDone ? null : primary.id
+  if (nextLockedId && !nextTargets.some(s => s.id === nextLockedId)) nextLockedId = null
+
+  const lasers = hitTargets.map((target, index) => ({
+    id: `${input.shots}-${index}`,
+    fromX,
+    x: target.x,
+    y: target.y,
+    targetId: target.id,
+    overdrive: combo >= 5,
+    split: hitTargets.length > 1,
+    at: state.elapsed,
+  }))
 
   return soundWithMeta({
     ...input,
@@ -310,21 +394,23 @@ function acceptLetter(state, letter, fromX = state.playerX ?? 50) {
     targets: nextTargets,
     shields,
     empRemaining,
-    lockedId: wordDone ? null : target.id,
-    bossLaser: destroyed && target.boss ? null : state.bossLaser,
+    splitRemaining,
+    lockedId: nextLockedId,
+    bossLaser,
     hits: state.hits + 1,
-    cleared: state.cleared + Number(destroyed),
+    cleared: state.cleared + clearedCount,
     combo,
-    bestCombo: Math.max(state.bestCombo, combo),
-    score: state.score + points,
-    laser: { id: input.shots, fromX, x: target.x, y: target.y, targetId: target.id, overdrive: combo >= 5, at: state.elapsed },
+    bestCombo,
+    score: state.score + totalPoints,
+    laser: lasers[0],
+    lasers,
     feedback,
     effects,
-  }, { step: target.typed, length: target.word.length, combo, carrier: Boolean(target.carrier || target.boss) }, ...cues)
+  }, { step: primary.typed, length: primary.word.length, combo, carrier: anyCarrierOrBoss }, ...cues)
 }
 
 function finish(state, ...cues) {
-  return sound({ ...state, phase: 'complete', laser: null, bossLaser: null, empRemaining: 0 }, ...cues, 'end')
+  return sound({ ...state, phase: 'complete', laser: null, lasers: [], bossLaser: null, empRemaining: 0, splitRemaining: 0 }, ...cues, 'end')
 }
 
 function advanceFlight(state, incomingPlayerX) {
@@ -338,6 +424,7 @@ function advanceFlight(state, incomingPlayerX) {
   if (!endless && elapsed >= settings.duration) return finish({ ...state, playerX, elapsed: settings.duration })
   const level = endless ? state.wave - 1 : Math.floor(elapsed / 20)
   const empRemaining = Math.max(0, (state.empRemaining ?? 0) - dt)
+  const splitRemaining = Math.max(0, (state.splitRemaining ?? 0) - dt)
   const empFactor = empRemaining > 0 ? 0.4 : 1
   const speed = Math.min(4.1, settings.speed + level * .28) * empFactor
   const chaseSpeed = Math.min(9.5, 4.8 + level * .35) * empFactor
@@ -396,10 +483,11 @@ function advanceFlight(state, incomingPlayerX) {
     } else {
       bossLaser = { ...bossLaser, timer: remainingTime, sourceX: boss.x, sourceY: boss.y + 6 }
     }
-  } else if (boss.y >= bossHoverY && boss.laserClock >= (boss.hp === 1 ? 4.5 : state.pace === 'challenge' ? 5.2 : 6.5)) {
+  } else if (boss.y >= bossHoverY && boss.laserClock >= (boss.hp === 1 ? 3.5 : state.pace === 'challenge' ? 4.2 : 5.2)) {
     boss.laserClock = 0
     const primaryBeam = Math.max(16, Math.min(84, playerX))
-    const beams = boss.hp === 1
+    const twinBeams = boss.hp === 1 || (boss.hp <= 2 && state.pace === 'challenge')
+    const beams = twinBeams
       ? [primaryBeam, primaryBeam > 50 ? Math.max(18, primaryBeam - 30) : Math.min(82, primaryBeam + 30)]
       : [primaryBeam]
     bossLaser = {
@@ -412,26 +500,44 @@ function advanceFlight(state, incomingPlayerX) {
       timer: bossWarningDuration,
     }
     extraCues.push('warn')
-    bossFeedback = { tone: 'miss', text: boss.hp === 1 ? 'Twin laser incoming!' : 'Laser incoming!', at: elapsed }
+    bossFeedback = { tone: 'miss', text: twinBeams ? 'Twin laser incoming!' : 'Laser incoming!', at: elapsed }
   }
 
   const activeFeedback = bossFeedback ?? (state.feedback && (state.feedback.at == null || elapsed - state.feedback.at < feedbackLifetime) ? state.feedback : null)
+  const activeSpawnAlert = state.spawnAlert && elapsed - state.spawnAlert.at < spawnAlertDuration ? state.spawnAlert : null
   const activeEffects = [
-    ...(state.effects ?? []).filter(effect => elapsed - effect.at < (effect.boss ? 1.05 : 0.75)),
+    ...(state.effects ?? []).filter(effect => elapsed - effect.at < (effect.boss ? 1.45 : effect.carrier ? 0.9 : 0.75)),
     ...breached.map(ship => ({ id: `i-${ship.id}-${Math.round(elapsed * 100)}`, kind: 'breach', x: ship.x, y: defenseLine, at: elapsed })),
     ...extraEffects,
   ]
 
+  const activeLasers = (state.lasers ?? []).filter(l => elapsed - l.at < .4)
   let next = {
     ...state, playerX, targets, elapsed, spawnClock: state.spawnClock + dt,
     shields: Math.max(0, state.shields - lost), combo: lost ? 0 : state.combo,
     lockedId: targets.some(target => target.id === state.lockedId) ? state.lockedId : null,
     laser: state.laser && elapsed - state.laser.at < .4 ? state.laser : null,
+    lasers: activeLasers,
     feedback: activeFeedback,
+    spawnAlert: activeSpawnAlert,
     effects: activeEffects,
     bossLaser,
     empRemaining,
-    impactAt: lost ? elapsed : (state.impactAt !== null && elapsed - state.impactAt < 0.45 ? state.impactAt : null),
+    splitRemaining,
+    impactAt: lost ? elapsed : (state.impactAt !== null && elapsed - state.impactAt < 0.65 ? state.impactAt : null),
+  }
+
+  // Wait for the boss/mini-boss warning alert to finish before spawning it into the arena.
+  if (state.pendingBoss) {
+    if (activeSpawnAlert) return next
+    const { boss: isBoss, carrier: isCarrier } = state.pendingBoss
+    const spawned = spawn({ ...next, pendingBoss: null }, {
+      y: isBoss ? 10 : 18,
+      carrier: isCarrier,
+      boss: isBoss,
+      kind: isBoss ? 'boss' : 'carrier',
+    })
+    return sound(spawned, 'launch')
   }
 
   if (!next.shields) return finish(next, 'impact')
@@ -442,7 +548,7 @@ function advanceFlight(state, incomingPlayerX) {
     next = sound(next, ...extraCues)
   }
 
-  if (endless && !targets.length && !next.remaining) {
+  if (endless && !targets.length && !next.remaining && !next.pendingBoss && !next.effects.some(e => e.kind === 'death' && e.boss)) {
     const nextWave = state.wave + 1
     return sound({
       ...next,
@@ -459,7 +565,7 @@ function advanceFlight(state, incomingPlayerX) {
   }
 
   // Mothership periodically summons minion scouts from its hangar bays.
-  if (boss && boss.y >= bossHoverY && boss.summonClock >= (state.pace === 'challenge' ? 5.5 : 7) && targets.length < settings.maxTargets) {
+  if (boss && boss.y >= bossHoverY && boss.summonClock >= (state.pace === 'challenge' ? 3.8 : 4.5) && targets.length < settings.maxTargets + 1) {
     const side = boss.scoutsLaunched % 2 === 0 ? -1 : 1
     next = {
       ...next,
@@ -520,23 +626,70 @@ export const SHIP_SKINS = [
   { id: 'nova', name: 'Nova Sovereign', minScore: 20000, bossUnlock: true, requirement: 'Beat Mothership or 20,000 pts' },
 ]
 
-export function readHighestArcadeScore() {
+function isGuestUser(user) {
+  return !user || user.role === 'guest'
+}
+
+function storageScope(user) {
+  try {
+    if (isGuestUser(user)) {
+      return {
+        store: globalThis.sessionStorage ?? null,
+        prefix: `guest:${user?.id || 'anon'}:`,
+        legacyFallback: false,
+      }
+    }
+    return {
+      store: globalThis.localStorage ?? null,
+      prefix: `user:${user.id}:`,
+      legacyFallback: true,
+    }
+  } catch {
+    return { store: null, prefix: '', legacyFallback: false }
+  }
+}
+
+function readScoped(baseKey, user) {
+  const { store, prefix, legacyFallback } = storageScope(user)
+  if (!store) return null
+  try {
+    const scoped = store.getItem(`${prefix}${baseKey}`)
+    if (scoped !== null) return scoped
+    return legacyFallback ? store.getItem(baseKey) : null
+  } catch {
+    return null
+  }
+}
+
+function writeScoped(baseKey, value, user) {
+  const { store, prefix } = storageScope(user)
+  if (!store) return
+  try {
+    store.setItem(`${prefix}${baseKey}`, String(value))
+  } catch { /* Storage is optional. */ }
+}
+
+export function readHighestArcadeScore(user) {
   let highest = 0
   for (const mode of Object.keys(GAME_MODES)) {
     for (const pace of Object.keys(PACES)) {
       for (const input of ['camera', 'keyboard']) {
-        highest = Math.max(highest, readArcadeBest(mode, pace, input))
+        highest = Math.max(highest, readArcadeBest(mode, pace, input, user))
       }
     }
   }
   return highest
 }
 
-export function readMothershipDefeated() {
-  try { return localStorage.getItem('asignx-arcade-boss-defeated') === 'true' } catch { return false }
+export function readMothershipDefeated(user) {
+  return readScoped('asignx-arcade-boss-defeated', user) === 'true'
 }
 
-export function unlockedShipSkins(highestScore = readHighestArcadeScore(), bossDefeated = readMothershipDefeated()) {
+export function saveMothershipDefeated(user) {
+  writeScoped('asignx-arcade-boss-defeated', 'true', user)
+}
+
+export function unlockedShipSkins(highestScore = 0, bossDefeated = false) {
   return SHIP_SKINS.filter(skin =>
     skin.minScore === 0
     || highestScore >= skin.minScore
@@ -544,18 +697,18 @@ export function unlockedShipSkins(highestScore = readHighestArcadeScore(), bossD
   ).map(skin => skin.id)
 }
 
-export function readSelectedShipSkin(unlocked = unlockedShipSkins()) {
-  try {
-    const saved = localStorage.getItem('asignx-arcade-skin')
-    return saved && unlocked.includes(saved) ? saved : 'classic'
-  } catch {
-    return 'classic'
-  }
+export function readSelectedShipSkin(unlocked = ['classic'], user) {
+  const saved = readScoped('asignx-arcade-skin', user)
+  return saved && unlocked.includes(saved) ? saved : 'classic'
 }
 
-export function readFeaturedShipSkins(unlocked = unlockedShipSkins()) {
+export function saveSelectedShipSkin(skinId, user) {
+  writeScoped('asignx-arcade-skin', skinId, user)
+}
+
+export function readFeaturedShipSkins(unlocked = ['classic'], user) {
   try {
-    const raw = JSON.parse(localStorage.getItem('asignx-arcade-hall-ships') || '[]')
+    const raw = JSON.parse(readScoped('asignx-arcade-hall-ships', user) || '[]')
     if (Array.isArray(raw)) {
       const valid = [...new Set(raw)].filter(id => unlocked.includes(id)).slice(0, 5)
       if (valid.length) return valid
@@ -564,9 +717,9 @@ export function readFeaturedShipSkins(unlocked = unlockedShipSkins()) {
   return unlocked.slice(0, 5)
 }
 
-export function saveFeaturedShipSkins(ids, unlocked = unlockedShipSkins()) {
+export function saveFeaturedShipSkins(ids, unlocked = ['classic'], user) {
   const valid = [...new Set(Array.isArray(ids) ? ids : [])].filter(id => unlocked.includes(id)).slice(0, 5)
-  try { localStorage.setItem('asignx-arcade-hall-ships', JSON.stringify(valid)) } catch { /* Storage is optional. */ }
+  writeScoped('asignx-arcade-hall-ships', JSON.stringify(valid), user)
   return valid
 }
 
@@ -576,6 +729,10 @@ export function arcadeAccuracy(state) {
 export function arcadeBestKey(mode, pace, input) {
   return input === 'keyboard' ? `asignx-arcade-best-${mode}-${pace}` : `asignx-arcade-best-${mode}-${pace}-camera`
 }
-export function readArcadeBest(mode, pace, input) {
-  try { const n = Number(localStorage.getItem(arcadeBestKey(mode, pace, input))); return Number.isFinite(n) && n > 0 ? n : 0 } catch { return 0 }
+export function readArcadeBest(mode, pace, input, user) {
+  const n = Number(readScoped(arcadeBestKey(mode, pace, input), user))
+  return Number.isFinite(n) && n > 0 ? n : 0
+}
+export function saveArcadeBest(mode, pace, input, score, user) {
+  writeScoped(arcadeBestKey(mode, pace, input), score, user)
 }

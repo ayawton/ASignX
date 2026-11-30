@@ -10,6 +10,7 @@ import ExerciseChoices from '../components/ExerciseChoices'
 import { coursePath } from '../data/learningPath'
 import { withChoiceOrder } from '../data/choiceOrder'
 import LessonJourney from '../components/LessonJourney'
+import { LessonSkeleton } from '../components/Skeleton'
 import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 
 export default function AccountLesson(){const {id}=useParams();return <LessonContent key={id} id={id}/>}
@@ -60,7 +61,7 @@ function LessonContent({id}){
  }
  function resume(){api('/me/hearts').then(value=>{setHearts(value);updateHearts(value);setMessage(value.hearts?'You can resume your attempt.':'No hearts yet. Practice or wait for regeneration.')}).catch(e=>setMessage(e.message))}
  return <section className="container studio-section studio-page lesson-experience account-lesson">
-  {error?<><h1>Lesson unavailable</h1><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></>:!lesson?<><h1>Your lesson</h1><p role="status">Loading lesson…</p></>:<>
+  {error?<><h1>Lesson unavailable</h1><p role="alert">{error}</p><button className="btn" onClick={()=>setRetry(v=>v+1)}>Try again</button></>:!lesson?<LessonSkeleton label="Loading lesson…" />:<>
    <Link className="text-link" to={`/learn/courses/${lesson.course_id}`}>Back to {lesson.course_title}</Link>
    <div className="page-heading"><div><span className="text-label">{lesson.course_title}</span><h1>{lesson.title}</h1><p>Up to {lesson.xp_reward} first-time XP. Perfect-run replays earn 25% of the score’s XP.</p></div></div>
    <LessonJourney stage={results?2:showQuestions?1:0}/>

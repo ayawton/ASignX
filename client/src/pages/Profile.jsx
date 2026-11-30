@@ -6,7 +6,11 @@ import { api, useAuth } from '../auth'
 import { BadgeArt } from '../components/Achievements'
 import BadgeTypeGroups from '../components/BadgeTypeGroups'
 import PlayerShipSvg from '../components/PlayerShipSvg'
-import { readFeaturedShipSkins, saveFeaturedShipSkins, SHIP_SKINS, unlockedShipSkins } from '../data/arcade'
+import { SkeletonBlock, SkeletonGroup, SkeletonText } from '../components/Skeleton'
+import {
+  readFeaturedShipSkins, readHighestArcadeScore, readMothershipDefeated,
+  saveFeaturedShipSkins, SHIP_SKINS, unlockedShipSkins,
+} from '../data/arcade'
 import { badgeTiers } from '../data/badge-design'
 import { DEFAULT_AVATAR, PRESET_AVATARS, levelFromXp, normalizeAvatar, readMinigameHighscores, resolveFeaturedBadges } from '../data/profile'
 import './Profile.css'
@@ -47,10 +51,13 @@ export default function Profile() {
   const [progress, setProgress] = useState(null)
   const [progressError, setProgressError] = useState('')
   const [progressRetry, setProgressRetry] = useState(0)
-  const [highscores] = useState(() => readMinigameHighscores())
-  const [unlockedSkins] = useState(() => unlockedShipSkins())
-  const [featuredShipIds, setFeaturedShipIds] = useState(() => readFeaturedShipSkins())
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
+  const [highscores] = useState(() => readMinigameHighscores(user))
+  const [unlockedSkins] = useState(() => unlockedShipSkins(readHighestArcadeScore(user), readMothershipDefeated(user)))
+  const [featuredShipIds, setFeaturedShipIds] = useState(() => readFeaturedShipSkins(
+    unlockedShipSkins(readHighestArcadeScore(user), readMothershipDefeated(user)),
+    user,
+  ))
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -158,7 +165,7 @@ export default function Profile() {
   }
 
   function saveShipHall() {
-    const saved = saveFeaturedShipSkins(draftShips, unlockedSkins)
+    const saved = saveFeaturedShipSkins(draftShips, unlockedSkins, user)
     setFeaturedShipIds(saved)
     setCustomizingShips(false)
     setMessage('Your Ship Hangar is updated.')
@@ -232,7 +239,60 @@ export default function Profile() {
       {error && <p className="badge-feedback is-error" role="alert">{error}</p>}
 
       {!profile ? (
-        !error && <p role="status">Loading your profile…</p>
+        !error && (
+          <SkeletonGroup label="Loading your profile…">
+            <div className="profile-top-row" aria-hidden="true">
+              <section className="profile-panel profile-identity-card">
+                <SkeletonBlock width={96} height={96} radius="circle" />
+                <div className="profile-identity">
+                  <SkeletonBlock width="144px" height={24} />
+                  <SkeletonBlock width="72px" height={22} />
+                </div>
+                <div className="profile-level-compact">
+                  <div className="profile-level-top">
+                    <SkeletonBlock width="96px" height={18} />
+                    <SkeletonBlock width="68px" height={14} />
+                  </div>
+                  <SkeletonBlock width="100%" height={7} radius="pill" />
+                  <div className="profile-level-bottom">
+                    <SkeletonBlock width="84px" height={12} />
+                    <SkeletonBlock width="56px" height={12} />
+                  </div>
+                </div>
+              </section>
+              <section className="profile-panel profile-hall-section">
+                <div className="profile-section-head">
+                  <div className="skeleton-text">
+                    <SkeletonBlock width="170px" height={22} />
+                    <SkeletonBlock width="210px" height={13} />
+                  </div>
+                  <SkeletonBlock width="124px" height={38} radius="control" />
+                </div>
+                <div className="achievement-hall-frame">
+                  <ul className="achievement-hall-grid">
+                    {[0, 1, 2].map(slot => (
+                      <li key={slot} className="hall-slot">
+                        <SkeletonBlock width={72} height={72} radius="circle" tone="navy" />
+                        <SkeletonBlock width="78%" height={14} tone="navy" />
+                        <SkeletonBlock width="48%" height={12} tone="navy" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            </div>
+            <div className="profile-lower-grid" aria-hidden="true">
+              <div className="profile-panel">
+                <SkeletonBlock width="140px" height={22} style={{ marginBottom: 14 }} />
+                <SkeletonText lines={4} lastWidth="62%" />
+              </div>
+              <div className="profile-panel">
+                <SkeletonBlock width="170px" height={22} style={{ marginBottom: 14 }} />
+                <SkeletonText lines={4} lastWidth="70%" />
+              </div>
+            </div>
+          </SkeletonGroup>
+        )
       ) : (
         <>
           {/* Top Row: Profile Picture & Core Summary (Left) + Achievement Hall (Right) */}
@@ -296,7 +356,17 @@ export default function Profile() {
                       </button>
                     </p>
                   ) : !progress ? (
-                    <p role="status">Loading level…</p>
+                    <SkeletonGroup label="Loading level…">
+                      <div className="profile-level-top" aria-hidden="true">
+                        <SkeletonBlock width="96px" height={18} />
+                        <SkeletonBlock width="68px" height={14} />
+                      </div>
+                      <SkeletonBlock width="100%" height={7} radius="pill" />
+                      <div className="profile-level-bottom" aria-hidden="true">
+                        <SkeletonBlock width="84px" height={12} />
+                        <SkeletonBlock width="56px" height={12} />
+                      </div>
+                    </SkeletonGroup>
                   ) : (
                     <>
                       <div className="profile-level-top">
@@ -359,7 +429,19 @@ export default function Profile() {
                     </button>
                   </p>
                 ) : !progress ? (
-                  <p role="status">Loading your Achievement Hall…</p>
+                  <SkeletonGroup label="Loading your Achievement Hall…">
+                    <div className="achievement-hall-frame" aria-hidden="true">
+                      <ul className="achievement-hall-grid">
+                        {[0, 1, 2].map(slot => (
+                          <li key={slot} className="hall-slot">
+                            <SkeletonBlock width={72} height={72} radius="circle" tone="navy" />
+                            <SkeletonBlock width="78%" height={14} tone="navy" />
+                            <SkeletonBlock width="48%" height={12} tone="navy" />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </SkeletonGroup>
                 ) : (
                   <div className="achievement-hall-frame">
                     {featuredBadges.length ? (

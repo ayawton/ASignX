@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ArrowLeft, BookOpen, Plus, CheckCircle2, ChevronDown, ChevronRight, Import, Pencil } from 'lucide-react'
 import { api, useAuth } from '../auth'
 import CourseLifecycle from '../components/CourseLifecycle'
+import { FormPanelSkeleton } from '../components/Skeleton'
 import CourseStatus from '../components/CourseStatus'
 import AppDialog from '../components/AppDialog'
 import ExerciseEditor from '../components/ExerciseEditor'
@@ -27,7 +28,6 @@ const blankQuestion = (type = 'choice') => withQuestionEditorKey(
         ]
     }
 )
-
 
 export default function AdminCourse() {
     const { id } = useParams(), { user } = useAuth()
@@ -248,9 +248,7 @@ function CourseEditor({ id }) {
                     <h1>
                         Course editor
                     </h1>
-                    <p role="status">
-                        Loading course.
-                    </p>
+                    <FormPanelSkeleton fields={4} label="Loading course…" />
                 </>
                 : <>
                     <header className="page-heading course-content-heading">

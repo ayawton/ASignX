@@ -65,11 +65,11 @@ export function resolveFeaturedBadges(earnedBadges = [], featuredIds = []) {
   return earnedBadges.slice(0, 3)
 }
 
-function bestForInput(mode, input) {
+function bestForInput(mode, input, user) {
   let bestScore = 0
   let bestPace = null
   for (const [paceKey, pace] of Object.entries(PACES)) {
-    const score = readArcadeBest(mode, paceKey, input)
+    const score = readArcadeBest(mode, paceKey, input, user)
     if (score > bestScore) {
       bestScore = score
       bestPace = pace.label
@@ -78,11 +78,11 @@ function bestForInput(mode, input) {
   return { score: bestScore, pace: bestPace }
 }
 
-export function readMinigameHighscores() {
+export function readMinigameHighscores(user) {
   return Object.entries(GAME_MODES).map(([key, mode]) => ({
     key,
     title: mode.title,
-    camera: bestForInput(key, 'camera'),
-    keyboard: bestForInput(key, 'keyboard'),
+    camera: bestForInput(key, 'camera', user),
+    keyboard: bestForInput(key, 'keyboard', user),
   }))
 }

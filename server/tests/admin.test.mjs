@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
@@ -12,13 +13,14 @@ test('admin checks current database roles and permits only validated draft write
   await db.exec(`create table profiles(id text, role text); insert into profiles values ('admin','admin'),('learner','learner');
    create table courses(id uuid primary key default gen_random_uuid(),title text,description text,cover_size int default 100,cover_angle int default -18,cover_density int default 5,cover_weight text default '600',cover_font text default 'outfit',cover_text varchar(32) default '',cover_style text default 'plain',cover_tone text default 'sky',is_published boolean,created_at timestamptz default now());
    create table lessons(id uuid primary key default gen_random_uuid(),course_id uuid,title text,content text,sort_order int,xp_reward int,is_published boolean default false,unique(course_id,sort_order));
-   create table exercises(id uuid primary key default gen_random_uuid(),lesson_id uuid,prompt text,sort_order int,sign_id uuid,answer_type text default 'choice');
-   create table exercise_options(id uuid default gen_random_uuid(),exercise_id uuid,option_text text,is_correct boolean,sort_order int);
+   create table exercises(id uuid primary key default gen_random_uuid(),lesson_id uuid,prompt text,sort_order int,sign_id uuid,target_word varchar(20),answer_type text default 'choice');
+   create table exercise_options(id uuid default gen_random_uuid(),exercise_id uuid,option_text text,is_correct boolean,sort_order int,sign_id uuid);
    create table lesson_progress(lesson_id uuid,completed_at timestamptz);
    create table exercise_attempts(exercise_id uuid);`);
   await db.exec('create table enrollments(id uuid);');
   await db.exec(`create table signs(id uuid primary key default gen_random_uuid(),gloss text unique,meaning text,category text,instructions text,is_published boolean default false,demo_path text);
    create table lesson_signs(lesson_id uuid,sign_id uuid,sort_order int);`);
+  await db.exec(await readFile(new URL('../drizzle/20261130091606_course_cover_config/migration.sql',import.meta.url),'utf8'));
   await db.exec('create schema storage; create table storage.objects(bucket_id text,name text,metadata jsonb);');
   const bundle = await build({ entryPoints: ['src/admin.ts'], bundle: true, write: false, platform: 'node', format: 'esm', packages: 'external', plugins: [{ name: 'test-db', setup(builder) {
    builder.onResolve({ filter: /^\.\/db\/index\.js$/ }, () => ({ path: 'db', namespace: 'test' }));
@@ -110,6 +112,7 @@ test('admin checks current database roles and permits only validated draft write
   assert.ok(!JSON.stringify(overview.body).includes('email'), 'Overview exposes aggregates, not account details');
   const copy=await call('post','/courses/:id/copy',{},id);assert.equal(copy.code,201);assert.notEqual(copy.body.id,id);
   const copied=await call('get','/courses/:id',{},copy.body.id);
+  assert.deepEqual((await db.query('select cover_config from courses where id=$1',[copy.body.id])).rows[0],(await db.query('select cover_config from courses where id=$1',[id])).rows[0],'Draft copy preserves the JSONB graphic');
   assert.equal(copied.body.is_published,false);assert.equal(copied.body.lessons[0].is_published,false);
   assert.notEqual(copied.body.lessons[0].id,saved.body.id);
   assert.equal(copied.body.lessons[0].exercises[0].options[0].is_correct,true);
@@ -123,11 +126,37 @@ test('admin checks current database roles and permits only validated draft write
    const authored=(await call('get','/courses/:id',{},temp.body.id)).body;
    assert.deepEqual(authored.lessons[0].exercises.map(q=>q.answer_type),['boolean','recognition']);
    assert.equal((await call('post','/courses/:id/lessons',{...mixed,sort_order:2,sign_ids:[]},temp.body.id)).code,400);
+   const mediaQuestion={prompt:'Choose A',answer_type:'choice',sign_id:newSign.body.id,options:[{option_text:'Text answer',is_correct:false},{option_text:'Video 2',sign_id:newSign.body.id,is_correct:true}]};
+   assert.equal((await call('post','/courses/:id/lessons',{...lesson,sort_order:2,exercises:[mediaQuestion]},temp.body.id)).code,200,'Mixed text/video multiple choice saves');
+   const reloaded=(await call('get','/courses/:id',{},temp.body.id)).body.lessons.find(l=>l.sort_order===2).exercises[0];
+   assert.equal(reloaded.sign_id,newSign.body.id,'Optional question video survives saving');
+   assert.equal(reloaded.options[0].sign_id,null);
+   assert.equal(reloaded.options[1].sign_id,newSign.body.id,'Per-choice video survives saving');
+   assert.equal((await call('post','/courses/:id/lessons',{...lesson,sort_order:3,sign_ids:[],exercises:[mediaQuestion]},temp.body.id)).code,200,'Published library videos need not belong to the lesson');
+   const unlinked=(await call('get','/courses/:id',{},temp.body.id)).body.lessons.find(l=>l.sort_order===3);
+   assert.deepEqual(unlinked.sign_ids,[],'Video choices do not add Lesson signs');
    await db.query('delete from exercise_options where exercise_id in (select x.id from exercises x join lessons l on l.id=x.lesson_id where l.course_id=$1)',[temp.body.id]);
    await db.query('delete from exercises where lesson_id in (select id from lessons where course_id=$1)',[temp.body.id]);
    await db.query('delete from lesson_signs where lesson_id in (select id from lessons where course_id=$1)',[temp.body.id]);
    await db.query('delete from lessons where course_id=$1',[temp.body.id]);await db.query('delete from courses where id=$1',[temp.body.id]);
   }finally{globalThis.fetch=testFetch;if(testToken===undefined)delete process.env.RECOGNITION_INTERNAL_TOKEN;else process.env.RECOGNITION_INTERNAL_TOKEN=testToken;}
+  const orderCourse=await call('post','/courses',{title:'Order test'});
+  const orderId=orderCourse.body.id;
+  await call('post','/courses/:id/lessons',{...lesson,sort_order:1},orderId);
+  await call('post','/courses/:id/lessons',{...lesson,sort_order:2},orderId);
+  const beforeOrder=(await call('get','/courses/:id',{},orderId)).body.lessons.map(l=>l.id);
+  const orderBody={lesson_ids:[...beforeOrder].reverse(),expected_ids:beforeOrder};
+  assert.equal((await call('patch','/courses/:id/lessons/order',orderBody,orderId)).code,200);
+  const afterOrder=(await call('get','/courses/:id',{},orderId)).body.lessons;
+  assert.deepEqual(afterOrder.map(l=>l.id),orderBody.lesson_ids,'Order save preserves IDs and swaps unique positions atomically');
+  assert.deepEqual(afterOrder.map(l=>l.sort_order),[1,2]);
+  assert.equal((await call('patch','/courses/:id/lessons/order',orderBody,orderId)).code,409,'Stale outlines cannot overwrite a newer order');
+  assert.equal((await call('patch','/courses/:id/lessons/order',{lesson_ids:[beforeOrder[0],beforeOrder[0]],expected_ids:beforeOrder},orderId)).code,400);
+  assert.equal((await call('patch','/courses/:id/lessons/order',{lesson_ids:[id],expected_ids:orderBody.lesson_ids},orderId)).code,409,'Foreign or incomplete ID sets fail');
+  await db.query('insert into lesson_progress(lesson_id,completed_at) values ($1,now())',[beforeOrder[0]]);
+  assert.equal((await call('patch','/courses/:id/lessons/order',{lesson_ids:beforeOrder,expected_ids:orderBody.lesson_ids},orderId)).code,409,'Used lessons remain locked');
+  await db.query('update courses set is_published=true where id=$1',[orderId]);
+  assert.equal((await call('patch','/courses/:id/lessons/order',{lesson_ids:beforeOrder,expected_ids:orderBody.lesson_ids},orderId)).code,409,'Published courses remain locked');
   const originalAttempts=(await db.query('select count(*)::int as count from exercise_attempts')).rows[0].count;
   assert.equal((await call('post','/courses/:id/archive',{},id)).code,200);
   const archived=await call('get','/courses/:id',{},id);assert.equal(archived.body.is_archived,true);

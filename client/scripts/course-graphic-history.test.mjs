@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+import { createGraphicHistory, beginGraphicChange, endGraphicChange, changeGraphic, undoGraphic, redoGraphic } from '../src/data/courseGraphicHistory.js'
+
+const initial = { title:'Original title', description:'Original description', cover_text:'ASL', cover_style:'plain', cover_size:100 }
+let state=createGraphicHistory(initial)
+state=changeGraphic(state,{cover_style:'pattern',cover_size:120})
+state=changeGraphic(state,{cover_style:'frame',cover_size:140})
+state=changeGraphic(state,{title:'New title',description:'New description'})
+assert.equal(state.past.length,2,'Course details do not enter graphic history')
+state=undoGraphic(state)
+assert.equal(state.value.cover_style,'pattern')
+assert.equal(state.value.title,'New title')
+state=undoGraphic(state)
+assert.equal(state.value.cover_style,'plain')
+state=redoGraphic(state)
+assert.equal(state.value.cover_style,'pattern')
+state=changeGraphic(state,{cover_text:'Hello'})
+assert.equal(state.future.length,0,'Editing after undo discards redo')
+const count=state.past.length
+state=beginGraphicChange(state)
+for(const size of [110,120,130,140,150])state=changeGraphic(state,{cover_size:size})
+assert.equal(state.past.length,count,'Drag movement does not add intermediate entries')
+state=endGraphicChange(state)
+assert.equal(state.past.length,count+1)
+state=undoGraphic(state)
+assert.equal(state.value.cover_size,120,'Undo restores the whole drag')
+state=redoGraphic(state)
+assert.equal(state.value.cover_size,150)
+const unchanged=state.past.length
+state=endGraphicChange(beginGraphicChange(state))
+assert.equal(state.past.length,unchanged,'Focus without editing does not add history')
+for(let i=0;i<30;i++)state=changeGraphic(state,{cover_size:i})
+assert.equal(state.past.length,20,'History is bounded')
+assert.deepEqual(createGraphicHistory(initial).past,[],'Loading starts a new history')
+console.log('PASS graphic Undo/Redo, course detail isolation, grouped edits, branching, no-op edits and history limit')

@@ -49,9 +49,9 @@ personal.get('/lessons/:id', async (req, res) => {
         sql`select s.id, s.gloss, s.meaning, s.instructions, s.demo_path
         from lesson_signs ls join signs s on s.id = ls.sign_id
         where ls.lesson_id = ${lessonId} and s.is_published order by ls.sort_order`,
-        sql`select x.id, x.prompt, x.sort_order, x.answer_type, s.gloss as target_sign from exercises x left join signs s on s.id=x.sign_id where x.lesson_id = ${lessonId} order by x.sort_order`,
-        sql`select o.id, o.exercise_id, o.option_text, o.sort_order
-        from exercise_options o join exercises e on e.id = o.exercise_id
+        sql`select x.id, x.prompt, x.sort_order, x.answer_type, (x.sign_id is not null and x.answer_type not in ('recognition','fingerspelling')) as has_video, x.target_word, case when x.answer_type='recognition' then s.gloss end as target_sign, case when x.answer_type not in ('recognition','fingerspelling') and s.is_published then s.demo_path end as video_path from exercises x left join signs s on s.id=x.sign_id where x.lesson_id = ${lessonId} order by x.sort_order`,
+        sql`select o.id, o.exercise_id, (o.sign_id is not null) as is_video, case when o.sign_id is not null then 'Video ' || o.sort_order else o.option_text end as option_text, o.sort_order, case when s.is_published then s.demo_path end as video_path
+        from exercise_options o join exercises e on e.id = o.exercise_id left join signs s on s.id=o.sign_id
         where e.lesson_id = ${lessonId} order by o.sort_order`,
         sql`select lp.* from lesson_progress lp join enrollments e on e.id=lp.enrollment_id where lp.lesson_id=${lessonId} and e.user_id=${res.locals.user.id}`,
         sql`select distinct on (a.exercise_id) a.exercise_id,a.selected_option_id,a.response_text,a.recognition_confidence,a.is_correct
@@ -62,14 +62,14 @@ personal.get('/lessons/:id', async (req, res) => {
     const run=await sql.begin(tx=>activeRun(tx,lessonId,res.locals.user.id));
     res.json({ ...lesson, run, signs, progress: progress ?? null, exercises: exercises.map(exercise => {
         const saved = savedAnswers.find(row => row.exercise_id===exercise.id);
-        return { ...exercise, solved: saved?.is_correct ?? false, response_text: saved?.response_text ?? null, recognition_confidence: saved?.recognition_confidence ?? null, selected_option_id: exercise.answer_type==='recognition' ? null : saved?.selected_option_id ?? null, options: exercise.answer_type==='recognition' ? [] : options.filter(option => option.exercise_id === exercise.id) };
+        return { ...exercise, solved: saved?.is_correct ?? false, response_text: saved?.response_text ?? null, recognition_confidence: saved?.recognition_confidence ?? null, selected_option_id: ['recognition','fingerspelling'].includes(exercise.answer_type) ? null : saved?.selected_option_id ?? null, options: ['recognition','fingerspelling'].includes(exercise.answer_type) ? [] : options.filter(option => option.exercise_id === exercise.id) };
     }) });
 });
 personal.get('/courses/:id', async (req, res) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id as string)) {
         res.status(400).json({ error: 'Choose a valid course.' }); return;
     }
-    const [course] = await sql`select c.id, c.title, c.description, c.cover_text, c.cover_style, c.cover_tone, c.cover_font, c.cover_weight, c.cover_size, c.cover_density, c.cover_angle, e.id as enrollment_id
+    const [course] = await sql`select c.id, c.title, c.description, c.cover_config->>'text' as cover_text, c.cover_config->>'style' as cover_style, c.cover_config->>'tone' as cover_tone, c.cover_config->>'font' as cover_font, c.cover_config->>'weight' as cover_weight, (c.cover_config->>'size')::int as cover_size, (c.cover_config->>'density')::int as cover_density, (c.cover_config->>'angle')::int as cover_angle, e.id as enrollment_id
         from courses c join enrollments e on e.course_id = c.id
         where c.id = ${req.params.id as string} and c.is_published and e.user_id = ${res.locals.user.id}`;
     if (!course) { res.status(404).json({ error: 'Course unavailable. Open a published course you are enrolled in.' }); return; }
@@ -83,28 +83,37 @@ personal.get('/courses/:id', async (req, res) => {
     res.json({ ...details, lessons });
 });
 
+const PRESET_AVATARS = new Set(['wave', 'love', 'owl', 'fox', 'star', 'rocket', 'sprout', 'compass']);
+
 async function readProfile(user: { id: string; email?: string }) {
- const [profile] = await sql`select id, display_name, role, timezone from profiles where id = ${user.id}`;
+ const [profile] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, created_at from profiles where id = ${user.id}`;
  if (!profile) throw new Error('Your account profile is not ready.');
  return { ...profile, role: guestConnection.getStore() ? 'guest' : profile.role, email: user.email };
 }
 async function readProgress(userId: string) {
-    const [lessons, achievements, [streak]] = await Promise.all([
+    const [lessons, badges, [activity]] = await Promise.all([
         sql`select lp.lesson_id, l.title, lp.completed_at, lp.perfected_at, (select coalesce(sum(a.amount),0) from xp_awards a where a.enrollment_id=lp.enrollment_id and a.lesson_id=lp.lesson_id)::int as xp_earned from lesson_progress lp join enrollments e on e.id = lp.enrollment_id join lessons l on l.id = lp.lesson_id where e.user_id = ${userId}`,
-        sql`select a.id, a.name, a.description, ua.unlocked_at from user_achievements ua join achievements a on a.id = ua.achievement_id where ua.user_id = ${userId}`,
-        sql`select asignx_private.current_streak(${userId}::uuid) as days`
+        sql`select a.id, a.name, a.description, a.metric, a.threshold, a.icon, a.status, a.is_secret, a.hint, a.tier, a.milestone_group, a.badge_design, pa.unlocked_at
+            from achievements a left join profile_achievements pa on pa.achievement_id=a.id and pa.user_id=${userId}
+            where a.status='published' or pa.unlocked_at is not null
+            order by pa.unlocked_at desc nulls last, a.name, a.id`,
+        sql`select asignx_private.achievement_metrics(${userId}::uuid) as metrics`
     ]);
- return { lessons, achievements, streak: streak?.days ?? 0, xp: lessons.reduce((sum, row) => sum + row.xp_earned, 0) };
+ const metrics = activity?.metrics ?? {};
+ return { lessons, badges: badges.map(badge => badge.is_secret && !badge.unlocked_at
+    ? { id: badge.id, name: 'Secret badge', description: badge.hint || 'Keep learning to discover this badge.', is_secret: true, hidden: true }
+    : { ...badge, progress: metrics[badge.metric] ?? 0 }),
+    achievements: badges.filter(badge => badge.unlocked_at), streak: metrics.streak_days ?? 0, xp: metrics.total_xp ?? 0 };
 }
 async function readEnrollments(userId: string) {
- const rows = await sql`select e.id, e.course_id, e.enrolled_at, c.title, c.description, c.cover_text, c.cover_style, c.cover_tone, c.cover_font, c.cover_weight, c.cover_density, c.cover_angle, c.cover_size, c.is_published,
+ const rows = await sql`select e.id, e.course_id, e.enrolled_at, c.title, c.description, c.cover_config->>'text' as cover_text, c.cover_config->>'style' as cover_style, c.cover_config->>'tone' as cover_tone, c.cover_config->>'font' as cover_font, c.cover_config->>'weight' as cover_weight, (c.cover_config->>'density')::int as cover_density, (c.cover_config->>'angle')::int as cover_angle, (c.cover_config->>'size')::int as cover_size, c.is_published,
  (select count(*)::int from lessons l where l.course_id=c.id and l.is_published) as total_lessons,
  (select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id=e.id and lp.started_at is not null and l.course_id=c.id and l.is_published) as started_lessons,
  (select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id=e.id and lp.completed_at is not null and l.course_id=c.id and l.is_published) as completed_lessons
  from enrollments e join courses c on c.id = e.course_id where e.user_id = ${userId} order by e.enrolled_at desc`;
  return rows;
 }
-async function readCourses() { return sql`select id,title,description,cover_text,cover_size,cover_angle,cover_density,cover_weight,cover_font,cover_style,cover_tone from courses where is_published order by title`; }
+async function readCourses() { return sql`select id,title,description,cover_config->>'text' as cover_text,(cover_config->>'size')::int as cover_size,(cover_config->>'angle')::int as cover_angle,(cover_config->>'density')::int as cover_density,cover_config->>'weight' as cover_weight,cover_config->>'font' as cover_font,cover_config->>'style' as cover_style,cover_config->>'tone' as cover_tone from courses where is_published order by title`; }
 
 
 personal.get('/dashboard', async (_req,res) => {
@@ -118,21 +127,43 @@ personal.get('/dashboard', async (_req,res) => {
  res.json({resources,errors});
 });
 personal.get('/profile', async (_req, res) => {
-    const [profile] = await sql`select id, display_name, role, timezone from profiles where id = ${res.locals.user.id}`;
+    const [profile] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, created_at from profiles where id = ${res.locals.user.id}`;
     if (!profile) { res.status(503).json({ error: 'Your account profile is not ready. Contact the project administrator.' }); return; }
     res.json({ ...profile, role: res.locals.user.role === 'guest' ? 'guest' : profile.role, email: res.locals.user.email });
 });
 personal.patch('/profile', async (req, res) => {
-    const { display_name, timezone } = req.body;
-    if (typeof display_name !== 'string' || !display_name.trim() || display_name.trim().length > 100 || typeof timezone !== 'string' || timezone.length > 64) { res.status(400).json({ error: 'Enter a name and valid time zone.' }); return; }
+    const body = req.body ?? {};
+    const [current] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, created_at from profiles where id = ${res.locals.user.id}`;
+    if (!current) { res.status(404).json({ error: 'Profile not found.' }); return; }
+    const displayName = body.display_name === undefined ? current.display_name : body.display_name;
+    const timezone = body.timezone === undefined ? current.timezone : body.timezone;
+    const avatar = body.avatar === undefined ? current.avatar : body.avatar;
+    const featuredInput = body.featured_achievements === undefined ? current.featured_achievements : body.featured_achievements;
+    if (typeof displayName !== 'string' || !displayName.trim() || displayName.trim().length > 100 || typeof timezone !== 'string' || timezone.length > 64) {
+        res.status(400).json({ error: 'Enter a name and valid time zone.' }); return;
+    }
     try { new Intl.DateTimeFormat('en', { timeZone: timezone }); } catch { res.status(400).json({ error: 'Choose a valid IANA time zone.' }); return; }
-    const [profile] = await sql`update profiles set display_name = ${display_name.trim()}, timezone = ${timezone}, updated_at = now() where id = ${res.locals.user.id} returning id, display_name, role, timezone`;
+    if (typeof avatar !== 'string' || !PRESET_AVATARS.has(avatar)) {
+        res.status(400).json({ error: 'Choose a valid preset avatar.' }); return;
+    }
+    if (!Array.isArray(featuredInput) || featuredInput.length > 3 || featuredInput.some(id => !uuid(id))) {
+        res.status(400).json({ error: 'Choose up to 3 earned badges for your Achievement Hall.' }); return;
+    }
+    const featured: string[] = [...new Set(featuredInput)];
+    if (featured.length) {
+        const unlocked = await sql`select achievement_id from profile_achievements where user_id = ${res.locals.user.id}`;
+        const owned = new Set(unlocked.map(row => row.achievement_id));
+        if (featured.some(id => !owned.has(id))) {
+            res.status(400).json({ error: 'Only earned badges can be showcased in your Achievement Hall.' }); return;
+        }
+    }
+    const [profile] = await sql`update profiles set display_name = ${displayName.trim()}, timezone = ${timezone}, avatar = ${avatar}, featured_achievements = ${sql.json(featured)}::jsonb, updated_at = now() where id = ${res.locals.user.id} returning id, display_name, role, timezone, avatar, featured_achievements, created_at`;
     if (!profile) { res.status(404).json({ error: 'Profile not found.' }); return; }
     res.json({ ...profile, role: res.locals.user.role === 'guest' ? 'guest' : profile.role, email: res.locals.user.email });
 });
 personal.get('/progress', async (_req, res) => { res.json(await readProgress(res.locals.user.id)); });
 personal.get('/enrollments', async (_req, res) => {
-    const rows = await sql`select e.id, e.course_id, e.enrolled_at, c.title, c.description, c.cover_text, c.cover_style, c.cover_tone, c.cover_font, c.cover_weight, c.cover_density, c.cover_angle, c.cover_size, c.is_published,
+    const rows = await sql`select e.id, e.course_id, e.enrolled_at, c.title, c.description, c.cover_config->>'text' as cover_text, c.cover_config->>'style' as cover_style, c.cover_config->>'tone' as cover_tone, c.cover_config->>'font' as cover_font, c.cover_config->>'weight' as cover_weight, (c.cover_config->>'density')::int as cover_density, (c.cover_config->>'angle')::int as cover_angle, (c.cover_config->>'size')::int as cover_size, c.is_published,
  (select count(*)::int from lessons l where l.course_id=c.id and l.is_published) as total_lessons,
  (select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id=e.id and lp.started_at is not null and l.course_id=c.id and l.is_published) as started_lessons,
  (select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id=e.id and lp.completed_at is not null and l.course_id=c.id and l.is_published) as completed_lessons

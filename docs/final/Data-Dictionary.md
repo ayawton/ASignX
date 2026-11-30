@@ -35,7 +35,7 @@ This dictionary documents the current ASignX application schema: 19 tables, 111 
 - recognition_sessions — Schema support for saved recognition sessions.
 - recognition_results — Schema support for ordered predictions within a recognition session.
 - achievements — Achievement definitions and threshold metrics.
-- user_achievements — Association recording an achievement unlocked by a learner.
+- profile_achievements — Association recording an achievement unlocked by a learner.
 
 ## profiles
 
@@ -47,6 +47,8 @@ Application profile and authorization role linked to a Supabase identity.
 | display_name | varchar(100) | — | No | — | Name displayed in the application. |
 | role | varchar(10) | — | No | 'learner' | ASignX authorization role: learner or admin. Separate from Supabase Auth database roles. |
 | timezone | varchar(64) | — | No | 'UTC' | Valid IANA time zone used when deriving learning streaks. |
+| avatar | varchar(24) | — | No | 'wave' | Preset avatar identifier chosen for the profile header. |
+| featured_achievements | jsonb | — | No | '[]'::jsonb | Ordered JSON array of up to 3 unlocked achievement UUIDs showcased in the Achievement Hall. |
 | created_at | timestamp with time zone | — | No | now() | Profile creation time. |
 | updated_at | timestamp with time zone | — | No | now() | Profile modification time; refreshed by the validation trigger on UPDATE. |
 
@@ -56,6 +58,8 @@ Application profile and authorization role linked to a Supabase identity.
 - FK (id) → auth.users (id); delete CASCADE.
 - Check: length(btrim(display_name)) > 0.
 - Check: role in ('learner', 'admin').
+- Check: avatar in ('wave','love','owl','fox','star','rocket','sprout','compass').
+- Check: jsonb_typeof(featured_achievements) = 'array' and jsonb_array_length(featured_achievements) <= 3.
 
 ### Trigger and application rules
 
@@ -89,6 +93,12 @@ Publication and ownership are checked through application services and database 
 
 ## courses
 
+Admin deletion cascades through this course's lessons, question/option definitions,
+enrollments, progress, attempts, runs and XP awards. Accounts, shared signs, storage
+videos, other courses and previously earned achievements remain. Referencing
+practice questions/submissions are removed; mixed rounds retain other questions
+but receive invalidated_at and cannot resume. Empty affected rounds are removed.
+
 Course metadata, publication state and configurable cover graphics.
 
 | Field | PostgreSQL type | Key | Nullable | Default | Description |
@@ -96,6 +106,7 @@ Course metadata, publication state and configurable cover graphics.
 | id | uuid | PK | No | gen_random_uuid() | Unique course identifier. |
 | title | varchar(150) | — | No | — | Course title. |
 | description | text | — | Yes | — | Course overview. |
+| cover_config | jsonb | — | No | See recipe below | Canonical course graphic configuration. |
 | cover_size | integer | — | No | 100 | Main cover text size setting. |
 | cover_angle | integer | — | No | -18 | Pattern angle in degrees. |
 | cover_density | integer | — | No | 5 | Pattern scale and density setting. |
@@ -114,7 +125,27 @@ Course metadata, publication state and configurable cover graphics.
 
 ### Trigger and application rules
 
-Cover options are validated by the admin API. Draft and archived collections are application workflows; there is no separate archived status column.
+The canonical graphic is `cover_config` with exactly these keys:
+
+```json
+{"text":"","font":"outfit","weight":"600","size":100,"angle":-18,"density":5,"style":"plain","tone":"sky"}
+```
+
+The database CHECK rejects missing/unknown keys, JSON nulls, invalid enums and wrong
+types. Text is at most 32 characters; size is an integer from 60–180, angle from
+-45–45 and density from 1–5. Weight is a string (400, 600 or 700). Font, style and
+tone retain the editor's existing allowed values.
+
+The eight individual `cover_*` columns above are deprecated compatibility mirrors,
+not independent settings. A BEFORE trigger synchronizes old-client writes into
+JSONB and JSONB writes into those columns; a changed JSONB document wins if both
+are changed. New runtime writes use JSONB and API responses project the established
+flat fields for existing clients. Remove the mirrors and trigger only in a later
+migration after old deployments retire. Existing graphics are backfilled without
+changing course IDs or publication state.
+
+Cover options are also validated by the admin API. Draft and archived collections
+are application workflows; there is no separate archived status column.
 
 ## lessons
 
@@ -134,7 +165,7 @@ Ordered learning material and configured maximum first-time XP.
 
 - Primary key: (id).
 - Unique: (course_id, sort_order).
-- FK (course_id) → courses (id); delete RESTRICT.
+- FK (course_id) → courses (id); delete CASCADE.
 - Check: length(btrim(title)) > 0.
 - Check: sort_order > 0.
 - Check: xp_reward >= 0.
@@ -184,7 +215,7 @@ Ordered choice, true or false, and camera recognition questions.
 
 - Primary key: (id).
 - Unique: (lesson_id, sort_order).
-- FK (lesson_id) → lessons (id); delete RESTRICT.
+- FK (lesson_id) → lessons (id); delete CASCADE.
 - FK (sign_id) → signs (id); delete RESTRICT.
 - Check: answer_type in ('choice','boolean','recognition').
 - Check: length(btrim(prompt)) > 0.
@@ -214,7 +245,7 @@ Options and server-only correctness for choice and true or false questions.
 - Unique: (exercise_id, sort_order).
 - Unique: (exercise_id, id).
 - Unique index: (exercise_id) WHERE is_correct.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
 - Check: length(btrim(option_text)) > 0.
 - Check: sort_order > 0.
 
@@ -238,7 +269,7 @@ A learner membership in a course.
 - Primary key: (id).
 - Unique: (user_id, course_id).
 - FK (user_id) → profiles (id); delete CASCADE.
-- FK (course_id) → courses (id); delete RESTRICT.
+- FK (course_id) → courses (id); delete CASCADE.
 
 ### Trigger and application rules
 
@@ -262,7 +293,7 @@ Lesson milestones within an enrollment, without a duplicated XP balance.
 
 - Primary key: (enrollment_id, lesson_id).
 - FK (enrollment_id) → enrollments (id); delete CASCADE.
-- FK (lesson_id) → lessons (id); delete RESTRICT.
+- FK (lesson_id) → lessons (id); delete CASCADE.
 - Check: completed_at is null or completed_at >= started_at.
 
 ### Trigger and application rules
@@ -291,8 +322,8 @@ Immutable graded exercise responses, including optional recognition evidence.
 
 - Primary key: (id).
 - FK (enrollment_id) → enrollments (id); delete CASCADE.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
-- FK (exercise_id, selected_option_id) → exercise_options (exercise_id, id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
+- FK (exercise_id, selected_option_id) → exercise_options (exercise_id, id); delete CASCADE.
 
 ### Trigger and application rules
 
@@ -339,7 +370,7 @@ Individual lesson attempts, including reduced-XP replays.
 - Primary key: (id).
 - Unique index: (enrollment_id, lesson_id) WHERE completed_at is null.
 - FK (enrollment_id) → enrollments (id); delete CASCADE.
-- FK (lesson_id) → lessons (id); delete RESTRICT.
+- FK (lesson_id) → lessons (id); delete CASCADE.
 
 ### Trigger and application rules
 
@@ -362,7 +393,7 @@ Question order, allocated XP and submitted attempt for a particular run.
 - Primary key: (run_id, exercise_id).
 - Unique: (run_id, sort_order).
 - FK (run_id) → lesson_runs (id); delete CASCADE.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
 - FK (attempt_id) → exercise_attempts (id); delete CASCADE.
 - Check: xp_value>=0.
 
@@ -391,9 +422,9 @@ Append-only XP ledger used to derive learner and course totals.
 - Unique index: (enrollment_id, exercise_id) WHERE source in ('claim','first_question').
 - Unique index: (run_id) WHERE source in ('run_import','replay','material').
 - FK (enrollment_id) → enrollments (id); delete CASCADE.
-- FK (lesson_id) → lessons (id); delete RESTRICT.
+- FK (lesson_id) → lessons (id); delete CASCADE.
 - FK (run_id) → lesson_runs (id); delete CASCADE.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
 - Check: amount>=0.
 - Check: source in ('legacy','claim','run_import','first_question','replay','material').
 
@@ -411,6 +442,7 @@ Three-question review rounds using exercises from completed lessons.
 |---|---|---|---|---|---|
 | id | uuid | PK | No | gen_random_uuid() | Unique record identifier. |
 | user_id | uuid | FK | No | — | Profile owning this record. |
+| invalidated_at | timestamp with time zone | — | Yes | — | Course deletion invalidated this round; it cannot resume. |
 | completed_at | timestamp with time zone | — | Yes | — | Completion time; NULL while incomplete. |
 | created_at | timestamp with time zone | — | No | now() | Record creation time. |
 | heart_restored | boolean | - | No | false | Whether completing the round restored a heart. |
@@ -439,7 +471,7 @@ Three ordered questions assigned to a practice round.
 
 - Primary key: (round_id, question_index).
 - FK (round_id) → practice_rounds (id); delete CASCADE.
-- FK (exercise_id) → exercises (id); delete RESTRICT.
+- FK (exercise_id) → exercises (id); delete CASCADE.
 - Check: question_index between 0 and 2.
 
 ### Trigger and application rules
@@ -463,7 +495,7 @@ Graded answer submissions for the questions in a practice round.
 
 - Primary key: (id).
 - Unique index: (round_id, question_index) WHERE is_correct.
-- FK (selected_option_id) → exercise_options (id); delete RESTRICT.
+- FK (selected_option_id) → exercise_options (id); delete CASCADE.
 - FK (round_id, question_index) → practice_round_questions (round_id, question_index); delete CASCADE.
 
 ### Trigger and application rules
@@ -471,6 +503,10 @@ Graded answer submissions for the questions in a practice round.
 Database grading verifies the selected option against the assigned question. The composite FK identifies that question. At most one correct submission is stored per round question; updates are rejected.
 
 ## achievements
+
+Admin deletion cascades to earned profile_achievements rows and removes the UUID
+from profiles.featured_achievements, preserving other featured selections. Catalog
+deletion uses the same advisory lock as automatic awarding.
 
 Achievement definitions and threshold metrics.
 
@@ -480,8 +516,15 @@ Achievement definitions and threshold metrics.
 | code | varchar(50) | UK | No | — | Unique stable badge code, such as FIRST_LESSON. |
 | name | varchar(100) | — | No | — | Badge name displayed to learners. |
 | description | text | — | No | — | Description of how to earn the badge. |
-| metric | varchar(25) | — | No | — | One of completed_lessons, successful_practices, total_xp, or streak_days. |
+| metric | varchar(25) | — | No | — | One of completed_lessons, successful_practices, total_xp, streak_days, perfect_lessons, or completed_courses. |
 | threshold | integer | — | No | — | Positive target value for the selected metric. |
+| status | varchar(10) | - | No | published | Draft, published, or retired. |
+| icon | varchar(10) | - | No | trophy | Lesson, practice, xp, streak, or trophy icon key. |
+| is_secret | boolean | - | No | false | Hide the badge identity and requirement until earned. |
+| hint | varchar(250) | - | No | empty | Optional teaser for a locked secret badge. |
+| tier | varchar(20) | - | No | starter | Difficulty tier: starter, growing, steady, advanced, expert, veteran, elite, mastery, legend, or grandmaster; determines SVG silhouette and high-tier finish. |
+| milestone_group | varchar(80) | - | Yes | NULL | Optional milestone series label; NULL means standalone. |
+| badge_design | jsonb | - | Yes | NULL | Validated version-1 SVG recipe; NULL retains legacy artwork. |
 
 ### Keys and database constraints
 
@@ -490,14 +533,14 @@ Achievement definitions and threshold metrics.
 - Check: length(btrim(code)) > 0.
 - Check: length(btrim(name)) > 0.
 - Check: length(btrim(description)) > 0.
-- Check: metric in ('completed_lessons', 'successful_practices', 'total_xp', 'streak_days').
+- Check: metric in ('completed_lessons', 'successful_practices', 'total_xp', 'streak_days', 'perfect_lessons', 'completed_courses').
 - Check: threshold > 0.
 
 ### Trigger and application rules
 
-Metrics are limited to completed_lessons, successful_practices, total_xp and streak_days. Automatic awarding is not implemented end to end.
+Published badges are awarded automatically for verified lesson completions, successful Practice rounds, XP, and learning streaks. Publication also checks existing progress. The metric and threshold become immutable once an award exists. Retired badges remain visible to their recipients. Guest awards are stored in the temporary guest database and are cleared when the session ends.
 
-## user_achievements
+## profile_achievements
 
 Association recording an achievement unlocked by a learner.
 
@@ -511,11 +554,11 @@ Association recording an achievement unlocked by a learner.
 
 - Primary key: (user_id, achievement_id).
 - FK (user_id) → profiles (id); delete CASCADE.
-- FK (achievement_id) → achievements (id); delete RESTRICT.
+- FK (achievement_id) → achievements (id); delete CASCADE.
 
 ### Trigger and application rules
 
-Database eligibility validation checks achievement thresholds. Awards are immutable; automatic awarding is not implemented end to end.
+Database eligibility validation checks achievement thresholds. Awards are immutable and issued automatically from verified activity. Cosmetic badge edits do not remove earned awards.
 
 Supporting indexes: (achievement_id).
 
@@ -526,3 +569,26 @@ XP is derived from xp_awards, not stored as a profile balance or duplicated in l
 The service currently allocates lesson XP by answer type with weights of choice 30%, boolean 20% and recognition 50%, renormalized when a type is absent. Unclaimed first-time question XP can be recovered on a retry. Replays after perfection award reduced XP based on correct answers. Hearts are shared across lessons and regenerate one every 30 minutes, up to three. These are service policies, not column defaults.
 
 Related artifacts: [ERD PNG](ER-Schema.png), [ERD SVG](ER-Schema.svg), [editable ERD](Normalized-ERD.uml.txt).
+## Visual exercise schema extension — 27 November 2026
+
+### Choice order correction - 29 November 2026
+
+Migration `20261129123920_choice_order_correction` removes `lessons.exercise_order`
+and its check constraint, superseding the earlier exercise-order extension.
+Exercises follow authoring positions for new attempts. Existing active attempts
+retain `lesson_run_questions.sort_order` and their XP assignments. Choice order
+is derived from the attempt ID and choice IDs and returned as `option_ids` in
+run responses. It requires no extra table or column. True/false stays ordered;
+multiple-choice text/video answers use the stable permutation. Correctness is
+always checked against the stored choice ID, never its displayed position.
+
+| Table / column | Type | Purpose |
+| --- | --- | --- |
+| exercises.target_word | varchar(20), nullable | Required uppercase target for fingerspelling only; excludes J/Z and spaces |
+| exercises.answer_type | varchar(16) | choice, boolean, recognition, fingerspelling, watch_choice, video_choice |
+| exercises.sign_id | uuid, nullable FK signs.id | Single-sign recognition target or optional question video for choice/boolean questions; legacy watch-choice prompt video |
+| exercise_options.sign_id | uuid, nullable FK signs.id | Sign-library video for an individual multiple-choice answer; null for a text answer; also used by legacy video-choice answers |
+
+Existing attempts, runs, XP and guest storage are reused. See
+[Visual-And-Fingerspelling-Exercises.md](Visual-And-Fingerspelling-Exercises.md) for
+grading, publication and deployment details.

@@ -1,6 +1,6 @@
 # ASignX Current ER Schema
 
-The updated application schema has **19 tables, 111 fields and 31 foreign keys**. The diagram includes the external Supabase Auth identity separately.
+The updated application schema has **19 tables, 113 fields and 31 foreign keys**. The diagram includes the external Supabase Auth identity separately. The additional course field is the canonical JSONB cover recipe; the eight original cover columns remain temporary compatibility mirrors.
 
 [Mermaid source](ER-Schema.mmd) · [PlantUML source](Normalized-ERD.uml.txt) · [Data dictionary](Data-Dictionary.md)
 
@@ -42,14 +42,15 @@ erDiagram
         uuid id PK "required"
         varchar(150) title "required"
         text description "optional"
-        integer cover_size "required"
-        integer cover_angle "required"
-        integer cover_density "required"
-        varchar(3) cover_weight "required"
-        varchar(12) cover_font "required"
-        varchar(32) cover_text "required"
-        varchar(12) cover_style "required"
-        varchar(12) cover_tone "required"
+        jsonb cover_config "required; canonical graphic"
+        integer cover_size "required; deprecated mirror"
+        integer cover_angle "required; deprecated mirror"
+        integer cover_density "required; deprecated mirror"
+        varchar(3) cover_weight "required; deprecated mirror"
+        varchar(12) cover_font "required; deprecated mirror"
+        varchar(32) cover_text "required; deprecated mirror"
+        varchar(12) cover_style "required; deprecated mirror"
+        varchar(12) cover_tone "required; deprecated mirror"
         boolean is_published "required"
         timestamptz created_at "required"
     }
@@ -138,6 +139,7 @@ erDiagram
         timestamptz awarded_at "required"
     }
     practice_rounds {
+        timestamptz invalidated_at "optional; deleted source content"
         uuid id PK "required"
         uuid user_id FK "required"
         timestamptz completed_at "optional"
@@ -164,8 +166,15 @@ erDiagram
         text description "required"
         varchar(25) metric "required"
         integer threshold "required"
+        varchar(10) status
+        varchar(10) icon
+        boolean is_secret
+        varchar(250) hint
+        varchar(10) tier
+        varchar(80) milestone_group
+        jsonb badge_design
     }
-    user_achievements {
+    profile_achievements {
         uuid user_id PK,FK "required"
         uuid achievement_id PK,FK "required"
         timestamptz unlocked_at "required"
@@ -199,6 +208,6 @@ erDiagram
     exercises ||--o{ practice_round_questions : "exercise_id"
     exercise_options ||--o{ practice_submissions : "selected_option_id"
     practice_round_questions ||--o{ practice_submissions : "round_id_question_index"
-    profiles ||--o{ user_achievements : "user_id"
-    achievements ||--o{ user_achievements : "achievement_id"
+    profiles ||--o{ profile_achievements : "user_id"
+    achievements ||--o{ profile_achievements : "achievement_id"
 ```

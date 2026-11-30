@@ -19,8 +19,11 @@ const attempt = (option = correct, claimed = false) => `INSERT INTO exercise_att
     (enrollment_id,exercise_id,selected_option_id,is_correct) VALUES ('${enrollment}','${exercise}','${option}',${claimed})`;
 const complete = () => `UPDATE lesson_progress SET completed_at=now() WHERE enrollment_id='${enrollment}'`;
 test('temporary guest sessions grade lessons independently and logout invalidates only that guest', async () => {
+    const artwork = { version: 1, border: 'laurel', pattern: 'stars', decoration: 'ribbon', finish: 'deep' };
+    await db.query("update achievements set badge_design=$1, tier='mastery', milestone_group='Learning' where code='FIRST_LESSON' or is_secret", [JSON.stringify(artwork)]);
     const sourceProfiles = await scalar('SELECT count(*)::int FROM profiles');
     const sourceAttempts = await scalar('SELECT count(*)::int FROM exercise_attempts');
+    const sourceBadges = await scalar('SELECT count(*)::int FROM profile_achievements');
     const catalog = {
         async begin(mode, fn) {
             assert.match(mode, /read only/i);
@@ -63,12 +66,34 @@ test('temporary guest sessions grade lessons independently and logout invalidate
         const question = await request('/me/lessons/' + l1, 'GET', first);
         assert.ok(question.data.exercises[0].options.every(option => !('is_correct' in option)));
         assert.equal((await request('/me/practice/start', 'POST', first)).status, 404);
+        const discovery = (await request('/me/progress', 'GET', first)).data.badges.find(badge => badge.hidden);
+        assert.ok(discovery);
+        assert.equal(discovery.name, 'Secret badge');
+        assert.equal(discovery.metric, undefined);
+        assert.equal(discovery.threshold, undefined);
+        assert.equal(discovery.icon, undefined);
+        assert.equal(discovery.badge_design, undefined);
+        assert.equal(discovery.tier, undefined);
+        assert.equal(discovery.milestone_group, undefined);
         const graded = await request('/me/lessons/' + l1 + '/attempt', 'POST', first, {
             run_id: runId, attempt_id: uid(541), exercise_id: exercise, selected_option_id: correct,
         });
         assert.equal(graded.status, 200);
         assert.equal(graded.data.correct, true);
         assert.equal((await request('/me/progress', 'GET', first)).data.xp, 10);
+        assert.ok((await request('/me/progress', 'GET', first)).data.achievements.some(badge => badge.name === 'First Lesson'));
+        const earnedDesign = (await request('/me/progress', 'GET', first)).data.achievements.find(badge => badge.name === 'First Lesson');
+        assert.deepEqual(earnedDesign.badge_design, artwork);
+        assert.equal(earnedDesign.tier, 'mastery');
+        assert.equal((await request('/me/profile', 'PATCH', first, { avatar: 'initials' })).status, 400);
+        assert.equal((await request('/me/profile', 'PATCH', first, { featured_achievements: [uid(999)] })).status, 400);
+        const savedHall = await request('/me/profile', 'PATCH', first, { avatar: 'owl', featured_achievements: [earnedDesign.id] });
+        assert.equal(savedHall.status, 200);
+        assert.equal(savedHall.data.avatar, 'owl');
+        assert.deepEqual(savedHall.data.featured_achievements, [earnedDesign.id]);
+        const secondProfile = await request('/me/profile', 'GET', second);
+        assert.equal(secondProfile.data.avatar, 'wave');
+        assert.deepEqual(secondProfile.data.featured_achievements, []);
         const practice = await request('/me/practice/start', 'POST', first);
         assert.equal(practice.status, 200);
         assert.equal(practice.data.hearts.hearts, 3);
@@ -84,13 +109,75 @@ test('temporary guest sessions grade lessons independently and logout invalidate
         const fresh = await request('/guest', 'POST');
         assert.notEqual(fresh.data.user.id, a.data.user.id);
         assert.equal((await request('/me/progress', 'GET', fresh.data.token)).data.xp, 0);
+        assert.deepEqual((await request('/me/progress', 'GET', fresh.data.token)).data.achievements, []);
         assert.equal(await scalar('SELECT count(*)::int FROM profiles'), sourceProfiles);
         assert.equal(await scalar('SELECT count(*)::int FROM exercise_attempts'), sourceAttempts);
+        assert.equal(await scalar('SELECT count(*)::int FROM profile_achievements'), sourceBadges);
     } finally {
         await new Promise(resolve => server.close(resolve));
         await close();
     }
 });
+test('badge designer recipes round-trip through admin writes and preserve old-client edits', async () => {
+ globalThis.__badgeSql = Object.assign(async (parts, ...values) =>
+  (await db.query(parts.reduce((text, part, i) => text + (i ? `$${i}` : '') + part, ''), values)).rows,
+ { json: value => JSON.stringify(value) });
+ try {
+  const bundle = await build({ entryPoints: ['src/achievementAdmin.ts'], bundle: true, write: false, platform: 'node', format: 'esm', packages: 'external', plugins: [{ name: 'badge-test-db', setup(builder) {
+   builder.onResolve({ filter: /^\.\/db\/index\.js$/ }, () => ({ path: 'db', namespace: 'badge-test' }));
+   builder.onLoad({ filter: /.*/, namespace: 'badge-test' }, () => ({ contents: 'export const connection = globalThis.__badgeSql' }));
+  } }] });
+  const source = bundle.outputFiles[0].text.replaceAll('from "express"', `from ${JSON.stringify(import.meta.resolve('express'))}`);
+  const { achievementAdmin } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+  async function call(method, path, body, id) {
+   const res = { code: 200, status(code) { this.code = code; return this; }, json(value) { this.body = value; } };
+   const route = achievementAdmin.stack.find(layer => layer.route?.path === path && layer.route.methods[method]);
+   await route.route.stack[0].handle({ body, params: { id } }, res); return res;
+  }
+  const design = { version: 1, border: 'double', pattern: 'rays', decoration: 'stars', finish: 'deep' };
+  const details = { name: 'Designed badge', description: 'A standalone challenge', metric: 'total_xp', threshold: 99999, icon: 'lesson', tier: 'mastery', milestone_group: null, badge_design: design };
+  const created = await call('post', '/achievements', details);
+  assert.equal(created.code, 201);
+  const stored = (await db.query('select * from achievements where id=$1', [created.body.id])).rows[0];
+  assert.equal(stored.icon, 'xp', 'Designed badges derive the compatible legacy icon from the metric');
+  assert.equal(stored.tier, 'mastery'); assert.equal(stored.status, 'draft'); assert.equal(stored.milestone_group, null);
+  assert.deepEqual(stored.badge_design, design);
+  const invalidFields = await call('post', '/achievements', { ...details, name: ' ', description: '', threshold: 0 });
+  assert.equal(invalidFields.code, 400);
+  assert.deepEqual(Object.keys(invalidFields.body.fields), ['name', 'description', 'threshold']);
+  const legacySoft = await call('patch', '/achievements/:id', { ...details, status: 'draft', badge_design: { ...design, finish: 'soft' } }, created.body.id);
+  assert.equal(legacySoft.code, 200);
+  assert.equal((await db.query('select badge_design from achievements where id=$1', [created.body.id])).rows[0].badge_design.finish, 'classic');
+  await call('patch', '/achievements/:id', { ...details, status: 'draft' }, created.body.id);
+  for (const changes of [{ tier: 'legendary' }, { milestone_group: ' ' }, { milestone_group: 'x'.repeat(81) },
+   { badge_design: { ...design, version: 2 } }, { badge_design: { ...design, svg: '<script />' } },
+   { badge_design: { ...design, border: 'url(https://example.test)' } }, { badge_design: [] }]) {
+   assert.equal((await call('patch', '/achievements/:id', { ...details, ...changes, status: 'draft' }, created.body.id)).code, 400);
+  }
+  const oldClient = { name: 'Updated name', description: details.description, metric: details.metric, threshold: details.threshold, icon: 'xp', status: 'draft' };
+  assert.equal((await call('patch', '/achievements/:id', oldClient, created.body.id)).code, 200);
+  const preserved = (await db.query('select tier,badge_design from achievements where id=$1', [created.body.id])).rows[0];
+  assert.equal(preserved.tier, 'mastery'); assert.deepEqual(preserved.badge_design, design);
+ } finally { delete globalThis.__badgeSql; }
+});
+
+test('database independently validates badge recipes and preserves earned awards during cosmetic changes', async () => {
+ const design = { version: 1, border: 'laurel', pattern: 'diamonds', decoration: 'wings', finish: 'soft' };
+ await db.query('update achievements set badge_design=$1, tier=$2, milestone_group=$3 where id=$4', [JSON.stringify(design), 'advanced', 'Learning milestones', badge]);
+ await rejects(`update achievements set tier='invented' where id='${badge}'`, /achievements_tier_valid/);
+ for (const invalid of [{}, { ...design, border: 'unknown' }, { ...design, decoration: null }, { ...design, version: '1' }, { ...design, extra: true }, []]) {
+  await rejects(`update achievements set badge_design='${JSON.stringify(invalid)}'::jsonb where id='${badge}'`, /achievements_badge_design_valid/);
+ }
+ await rejects(`update achievements set milestone_group=' ' where id='${badge}'`, /achievements_milestone_group_nonblank/);
+ await db.exec(attempt());
+ await db.exec(`insert into lesson_runs(enrollment_id,lesson_id,completed_at) values ('${enrollment}','${l1}',now())`);
+ await db.exec(complete());
+ const before = (await db.query('select * from profile_achievements where achievement_id=$1', [badge])).rows;
+ await db.query('update achievements set badge_design=$1, tier=$2 where id=$3', [JSON.stringify({ ...design, pattern: 'stars' }), 'mastery', badge]);
+ const after = (await db.query('select * from profile_achievements where achievement_id=$1', [badge])).rows;
+ assert.ok(before.length); assert.deepEqual(after, before);
+});
+
 test('media policies restrict uploads to admins and expose only published linked videos',async()=>{
  await db.exec(`create schema storage;
   create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -205,17 +292,55 @@ test('hearts, remaining question XP, perfect-run replays and heart practice are 
 
  } finally {delete globalThis.__lessonSql}
 });
+test('attempts keep lesson order and stable randomized choice identities',async()=>{
+ globalThis.__orderSql=async(parts,...values)=>(await db.query(parts.reduce((s,p,i)=>s+(i?`$${i}`:'')+p,''),values)).rows;
+ globalThis.__orderSql.begin=callback=>callback(globalThis.__orderSql);
+ try{
+  const bundle=await build({entryPoints:['src/gamification.ts'],bundle:true,write:false,platform:'node',format:'esm',packages:'external',plugins:[{name:'order-db',setup(b){b.onResolve({filter:/^\.\/db\/index\.js$/},()=>({path:'db',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const connection=Object.assign((...args)=>globalThis.__orderSql(...args),{begin:fn=>globalThis.__orderSql.begin(fn)})'}));}}]});
+  const source=bundle.outputFiles[0].text.replaceAll('from "express"',`from ${JSON.stringify(import.meta.resolve('express'))}`);
+  const {lessonAction}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+  for(const offset of [800,900]){
+   const lesson=uid(offset);
+   await db.query('insert into lessons(id,course_id,title,content,sort_order) values($1,$2,$3,$4,$5)',[lesson,c1,'Order','Material',offset]);
+   for(let i=1;i<=4;i++)await db.query(`insert into exercises(id,lesson_id,prompt,sort_order) values($1,$2,$3,$4);`,[uid(offset+i),lesson,'Question '+i,i]);
+   for(let i=1;i<=4;i++)for(let j=1;j<=2;j++)await db.query('insert into exercise_options(exercise_id,option_text,is_correct,sort_order) values($1,$2,$3,$4)',[uid(offset+i),'Choice '+j,j===1,j]);
+   await db.query('update lessons set is_published=true where id=$1',[lesson]);
+   const start=await lessonAction(u1,lesson,'start',{start_id:uid(offset+10)});
+   assert.equal(start.status,200);
+   const order=start.body.run.questions.map(q=>q.exercise_id);
+   assert.deepEqual([...order].sort(),[1,2,3,4].map(i=>uid(offset+i)));
+   assert.deepEqual(order,[1,2,3,4].map(i=>uid(offset+i)));
+   for(const question of start.body.run.questions){
+    const options=(await db.query('select id from exercise_options where exercise_id=$1 order by md5($2::text || id::text),sort_order,id',[question.exercise_id,start.body.run.id])).rows;
+    assert.deepEqual(question.option_ids,options.map(o=>o.id),'Choice order is derived from the attempt and preserves IDs');
+   }
+   const retry=await lessonAction(u1,lesson,'start',{start_id:uid(offset+10)});
+   const resume=await lessonAction(u1,lesson,'start',{start_id:uid(offset+11)});
+   assert.deepEqual(retry.body.run.questions,start.body.run.questions);
+   assert.deepEqual(resume.body.run.questions,start.body.run.questions);
+   assert.equal(resume.body.run.id,start.body.run.id);
+  }
+  assert.equal(await scalar(`select count(*) from information_schema.columns where table_schema='public' and table_name='lessons' and column_name='exercise_order'`),0);
+ }finally{delete globalThis.__orderSql;}
+});
+
 test('mixed answer types grade on server, keep keys private and save only trusted camera results',async()=>{
  const originalFetch=globalThis.fetch, token=process.env.RECOGNITION_INTERNAL_TOKEN;
  globalThis.__lessonSql=async(parts,...values)=>(await db.query(parts.reduce((s,p,i)=>s+(i?`$${i}`:'')+p,''),values)).rows;
  globalThis.__lessonSql.begin=callback=>callback(globalThis.__lessonSql);
  try{
-  const lesson=uid(400),boolean=uid(402),camera=uid(403);
+  const lesson=uid(400),boolean=uid(402),camera=uid(403),word=uid(404),watch=uid(405),videos=uid(406);
   await db.exec(`insert into lessons(id,course_id,title,content,sort_order) values ('${lesson}','${c1}','Mixed','Study',2);
    insert into lesson_signs values ('${lesson}','${sign}',1);
    insert into exercises(id,lesson_id,prompt,sort_order,answer_type,sign_id) values ('${boolean}','${lesson}','True?',2,'boolean',null),('${camera}','${lesson}','Sign A',3,'recognition','${sign}');
    insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order) values
    ('${uid(412)}','${boolean}','True',true,1),('${uid(413)}','${boolean}','False',false,2);
+   update signs set is_published=true,demo_path='signs/' || id || '/demo.mp4' where id in ('${sign}','${otherSign}');
+   insert into exercises(id,lesson_id,prompt,sort_order,answer_type,target_word) values ('${word}','${lesson}','Spell AA',4,'fingerspelling','AA');
+   insert into exercises(id,lesson_id,prompt,sort_order,answer_type,sign_id) values ('${watch}','${lesson}','Watch the video',5,'watch_choice','${otherSign}'),('${videos}','${lesson}','Choose a video',6,'video_choice',null);
+   insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order,sign_id) values
+    ('${uid(415)}','${watch}','A',true,1,null),('${uid(416)}','${watch}','B',false,2,null),
+    ('${uid(417)}','${videos}','Do not expose this answer label',true,1,'${sign}'),('${uid(418)}','${videos}','Another hidden label',false,2,'${otherSign}');
    update lessons set is_published=true where id='${lesson}';`);
   const bundle=await build({entryPoints:['src/personal.ts'],bundle:true,write:false,platform:'node',format:'esm',packages:'external',plugins:[{name:'mixed-db',setup(b){b.onResolve({filter:/^\.\/db\/index\.js$/},()=>({path:'db',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const connection=Object.assign((...args)=>globalThis.__lessonSql(...args),{begin:fn=>globalThis.__lessonSql.begin(fn)})'}));}}]});
   const source=bundle.outputFiles[0].text.replaceAll('from "express"',`from ${JSON.stringify(import.meta.resolve('express'))}`);
@@ -230,8 +355,11 @@ test('mixed answer types grade on server, keep keys private and save only truste
   assert.equal((await action('complete',{})).code,409);
   const get=response();await personal.stack.find(l=>l.route?.path==='/lessons/:id').route.stack[0].handle({params:{id:lesson}},get);
   assert.deepEqual(get.body.exercises.find(q=>q.answer_type==='recognition').options,[]);assert.ok(!JSON.stringify(get.body).includes('Not recognized'));
-  process.env.RECOGNITION_INTERNAL_TOKEN='internal-test';let detected='B';
-  globalThis.fetch=async(url,options)=>{assert.equal(options.headers['X-Recognition-Key'],'internal-test');if(url.endsWith('/capabilities'))return Response.json({labels:['A','B'],model:'model-test',threshold:.8});if(url.endsWith('/sessions'))return Response.json({session_id:'a'.repeat(43)});if(url.endsWith('/frames'))return Response.json({emissions:[{label:detected,confidence:.95}]});return new Response(null,{status:204});};
+  assert.ok(get.body.exercises.find(q=>q.id===watch).video_path);
+  assert.equal(get.body.exercises.find(q=>q.id===videos).options[0].option_text,'Video 1');
+  assert.ok(!JSON.stringify(get.body).includes('Do not expose this answer label'));
+  process.env.RECOGNITION_INTERNAL_TOKEN='internal-test';let detected='B',hands=[{}];
+  globalThis.fetch=async(url,options)=>{assert.equal(options.headers['X-Recognition-Key'],'internal-test');if(url.endsWith('/capabilities'))return Response.json({labels:['A','B'],model:'model-test',threshold:.8});if(url.endsWith('/sessions'))return Response.json({session_id:'a'.repeat(43)});if(url.endsWith('/frames'))return Response.json({hands,emissions:detected?[{label:detected,confidence:.95}]:[]});return new Response(null,{status:204});};
   const router=personal.stack.find(l=>l.handle?.stack?.some(r=>r.route?.path==='/lessons/:id/recognition')).handle;
   const create=router.stack.find(l=>l.route?.path==='/lessons/:id/recognition').route.stack[0].handle;
   const denied=response(u2);await create({params:{id:lesson},body:{exercise_id:camera,run_id:runId}},denied);assert.equal(denied.code,404);
@@ -241,6 +369,20 @@ test('mixed answer types grade on server, keep keys private and save only truste
   async function frame(){const res=response();await sessionMiddleware({params:{session:started.body.session_id}},res,()=>{});await router.stack.find(l=>l.route?.path==='/lesson-recognition/:session/frames').route.stack.at(-1).handle({body:Buffer.from('test JPEG forwarded to trusted mock'),is:()=>true,get:()=> '1000'},res);return res;}
   assert.equal((await frame()).body.correct,false);detected='A';assert.equal((await frame()).body.correct,true);
   assert.equal(await scalar(`select response_text from exercise_attempts where exercise_id='${camera}' and is_correct`),'A');
+  assert.equal((await action('attempt',{attempt_id:uid(424),exercise_id:word,response_text:'AA',recognition_confidence:1})).code,400,'Browser spelling cannot grade itself');
+  const wordSession=response();await create({params:{id:lesson},body:{exercise_id:word,run_id:runId}},wordSession);started.body.session_id=wordSession.body.session_id;
+  assert.equal((await frame()).body.spelling,'A');
+  assert.equal((await frame()).body.spelling,'A','Repeated frames must not fill a repeated letter');
+  const submit=async()=>{const res=response();await sessionMiddleware({params:{session:wordSession.body.session_id}},res,()=>{});await router.stack.find(l=>l.route?.path==='/lesson-recognition/:session/submit').route.stack[0].handle({},res);return res;};
+  assert.equal((await submit()).code,400);
+  detected=null;hands=[];await frame();await frame();detected='A';hands=[{}];
+  assert.equal((await frame()).body.complete,true);
+  assert.equal(await scalar(`select count(*)::int from exercise_attempts where exercise_id='${word}'`),0,'Capture does not grade before submission');
+  assert.equal((await submit()).body.correct,true);
+  assert.equal((await submit()).body.correct,true,'Submission retry returns the saved result');
+  assert.equal(await scalar(`select count(*)::int from exercise_attempts where exercise_id='${word}'`),1);
+  assert.equal((await action('attempt',{attempt_id:uid(425),exercise_id:watch,selected_option_id:uid(415)})).body.correct,true);
+  assert.equal((await action('attempt',{attempt_id:uid(426),exercise_id:videos,selected_option_id:uid(417)})).body.correct,true);
   assert.equal((await action('complete',{})).code,200);
  }finally{globalThis.fetch=originalFetch;if(token===undefined)delete process.env.RECOGNITION_INTERNAL_TOKEN;else process.env.RECOGNITION_INTERNAL_TOKEN=token;delete globalThis.__lessonSql;}
 });
@@ -295,6 +437,57 @@ before(async () => {
 after(async () => { await db.close(); });
 beforeEach(async () => { await db.exec('BEGIN'); });
 afterEach(async () => { await db.exec('ROLLBACK'); });
+
+test('course deletion cascades used content while preserving shared signs, other courses and mixed practice questions', async () => {
+ const x2=uid(801),o2=uid(802),mixed=uid(803),only=uid(804);
+ await db.exec(`update lessons set is_published=false where id='${l2}';
+ insert into exercises(id,lesson_id,prompt,sort_order) values('${x2}','${l2}','Other course',1);
+ insert into exercise_options(id,exercise_id,option_text,is_correct,sort_order) values('${o2}','${x2}','Other',true,1),('${uid(805)}','${x2}','Wrong',false,2);
+ update lessons set is_published=true where id='${l2}';`);
+ await db.exec(attempt());
+ await db.exec(`insert into lesson_runs(id,enrollment_id,lesson_id,completed_at) values('${uid(806)}','${enrollment}','${l1}',now());`);
+ await db.exec(complete());
+ await db.exec(`insert into practice_rounds(id,user_id) values('${mixed}','${u1}');
+ insert into practice_rounds(id,user_id,completed_at) values('${only}','${u2}',now());
+ insert into practice_round_questions values('${mixed}',0,'${exercise}'),('${mixed}',1,'${x2}'),('${mixed}',2,'${exercise}'),('${only}',0,'${exercise}');
+ insert into practice_submissions(id,round_id,question_index,selected_option_id,is_correct) values('${uid(807)}','${mixed}',0,'${correct}',false),('${uid(808)}','${mixed}',1,'${o2}',false);
+ delete from courses where id='${c1}';`);
+ for(const table of ['enrollments','lesson_progress','exercise_attempts','lesson_runs','lesson_run_questions','xp_awards','lesson_signs']) assert.equal(await scalar(`select count(*) from ${table}`),0,table);
+ assert.equal(await scalar('select count(*) from courses'),1);
+ assert.equal(await scalar('select count(*) from lessons'),1);
+ assert.equal(await scalar('select count(*) from exercises'),1);
+ assert.equal(await scalar('select count(*) from signs'),2);
+ assert.equal(await scalar('select count(*) from profiles'),2);
+ assert.equal(await scalar(`select count(*) from practice_rounds where id='${only}'`),0);
+ assert.ok(await scalar(`select invalidated_at from practice_rounds where id='${mixed}'`));
+ assert.equal(await scalar('select count(*) from practice_round_questions'),1);
+ assert.equal(await scalar('select count(*) from practice_submissions'),1);
+ assert.equal(await scalar(`select exercise_id from practice_round_questions where round_id='${mixed}'`),x2);
+ assert.equal(await scalar(`select count(*) from profile_achievements where achievement_id='${badge}'`),1,'Course deletion does not revoke other earned awards');
+});
+
+test('failed course deletion rolls back all cascading changes', async () => {
+ await db.exec(`create function public.fail_test_delete() returns trigger language plpgsql as $$ begin raise exception 'Forced delete failure'; end $$;
+ create trigger zz_fail_test_delete after delete on courses for each row execute function public.fail_test_delete();`);
+ await rejects(`delete from courses where id='${c1}'`,/Forced delete failure/);
+ assert.equal(await scalar(`select count(*) from courses where id='${c1}'`),1);
+ assert.equal(await scalar(`select count(*) from lessons where id='${l1}'`),1);
+ assert.equal(await scalar(`select count(*) from exercises where id='${exercise}'`),1);
+ assert.equal(await scalar(`select count(*) from enrollments where id='${enrollment}'`),1);
+});
+
+test('achievement deletion removes earned and featured references but preserves other awards and accounts', async () => {
+ await db.exec(attempt());
+ await db.exec(`insert into lesson_runs(enrollment_id,lesson_id,completed_at) values('${enrollment}','${l1}',now())`);
+ await db.exec(complete());
+ await db.exec(`insert into achievements(id,code,name,description,metric,threshold) values('${uid(820)}','OTHER_DELETE_TEST','Other award','Other','completed_lessons',1);
+ update profiles set featured_achievements='["${badge}","${uid(820)}"]' where id='${u1}';
+ delete from achievements where id='${badge}';`);
+ assert.equal(await scalar(`select count(*) from profile_achievements where achievement_id='${badge}'`),0);
+ assert.equal(await scalar(`select count(*) from profile_achievements where achievement_id='${uid(820)}'`),1);
+ assert.deepEqual(await scalar(`select featured_achievements from profiles where id='${u1}'`),[uid(820)]);
+ assert.equal(await scalar('select count(*) from profiles'),2);
+});
 
 test('migration replaces both practice tables with exactly 19 RLS-protected application tables', async () => {
     const { rows } = await db.query("SELECT relname,relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND relkind='r'");
@@ -364,11 +557,35 @@ test('only one option per exercise can be correct', async () => {
     await rejects(`UPDATE exercise_options SET is_correct=true WHERE id='${wrong}'`, /duplicate key/);
 });
 test('achievement awards require eligibility and cannot be duplicated or redefined', async () => {
-    await rejects(`INSERT INTO user_achievements(user_id,achievement_id) VALUES ('${u1}','${badge}')`, /threshold has not been met/);
+    await rejects(`INSERT INTO profile_achievements(user_id,achievement_id) VALUES ('${u1}','${badge}')`, /threshold has not been met/);
     await db.exec(attempt()); await db.exec(`insert into lesson_runs(enrollment_id,lesson_id,completed_at) values ('${enrollment}','${l1}',now())`); await db.exec(complete());
-    await db.exec(`INSERT INTO user_achievements(user_id,achievement_id) VALUES ('${u1}','${badge}')`);
-    await rejects(`INSERT INTO user_achievements(user_id,achievement_id) VALUES ('${u1}','${badge}')`, /duplicate key/);
+    assert.equal(await scalar(`SELECT count(*)::int FROM profile_achievements WHERE user_id='${u1}' AND achievement_id='${badge}'`), 1);
+    await rejects(`INSERT INTO profile_achievements(user_id,achievement_id) VALUES ('${u1}','${badge}')`, /duplicate key/);
     await rejects("UPDATE achievements SET threshold=2", /immutable/);
+    await db.exec(`UPDATE achievements SET status='retired', name='Retired badge' WHERE id='${badge}'`);
+    assert.equal(await scalar(`SELECT count(*)::int FROM profile_achievements WHERE achievement_id='${badge}'`), 1);
+    await db.exec(`INSERT INTO achievements(code,name,description,metric,threshold,status)
+        VALUES ('BACKFILL','Backfill','Complete a lesson','completed_lessons',1,'draft')`);
+    assert.equal(await scalar("SELECT count(*)::int FROM profile_achievements p JOIN achievements a ON a.id=p.achievement_id WHERE a.code='BACKFILL'"), 0);
+    await db.exec("UPDATE achievements SET status='published' WHERE code='BACKFILL'");
+    assert.equal(await scalar("SELECT count(*)::int FROM profile_achievements p JOIN achievements a ON a.id=p.achievement_id WHERE a.code='BACKFILL'"), 1);
+});
+test('challenge metrics count different perfect lessons and hide secret catalogs', async () => {
+    await db.exec(attempt());
+    const run = uid(950);
+    await db.exec(`INSERT INTO lesson_runs(id,enrollment_id,lesson_id) VALUES ('${run}','${enrollment}','${l1}')`);
+    await db.exec(`UPDATE lesson_runs SET perfect=true, completed_at=now() WHERE id='${run}'`);
+    await db.exec(complete());
+    assert.equal(await scalar(`SELECT (asignx_private.achievement_metrics('${u1}')->>'perfect_lessons')::int`), 1);
+    assert.equal(await scalar(`SELECT (asignx_private.achievement_metrics('${u1}')->>'completed_courses')::int`), 1);
+    await db.exec(`INSERT INTO achievements(code,name,description,metric,threshold,status,is_secret)
+        VALUES ('SECRET_TEST','Hidden challenge','A secret requirement','perfect_lessons',1,'published',true)`);
+    assert.equal(await scalar("SELECT count(*)::int FROM profile_achievements p JOIN achievements a ON a.id=p.achievement_id WHERE a.code='SECRET_TEST'"), 1);
+    await asUser(u2);
+    assert.equal(await scalar("SELECT count(*)::int FROM achievements WHERE is_secret"), 0);
+    await db.exec('reset role');
+    await db.exec(`INSERT INTO lesson_runs(enrollment_id,lesson_id,perfect,completed_at) VALUES ('${enrollment}','${l1}',true,now())`);
+    assert.equal(await scalar(`SELECT (asignx_private.achievement_metrics('${u1}')->>'perfect_lessons')::int`), 1);
 });
 test('streak combines local dates, counts a date once and resets after a gap', async () => {
     await addPractice('now()'); await addPractice('now()');
@@ -447,7 +664,7 @@ test('upgrade removes empty pending profiles, preserves confirmed profiles, and 
             GRANT USAGE ON SCHEMA auth TO anon,authenticated,service_role;
             GRANT EXECUTE ON FUNCTION auth.uid() TO anon,authenticated,service_role;`);
         const folders = (await readdir(new URL('../drizzle/', import.meta.url))).sort();
-        for (const folder of folders.filter(name => !name.endsWith('_confirmed_profiles') && !name.endsWith('_guest_profiles') && !name.endsWith('_simplify_practice'))) {
+        for (const folder of folders.filter(name => !name.endsWith('_confirmed_profiles') && name < '20261123203000_guest_profiles')) {
             await upgradeDb.exec(await readFile(new URL(`../drizzle/${folder}/migration.sql`, import.meta.url), 'utf8'));
         }
         const pending = uid(310), confirmed = uid(311), activePending = uid(312);

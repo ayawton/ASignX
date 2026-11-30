@@ -1,0 +1,84 @@
+<div id="delete-placement-sample">
+  <style>
+    #delete-placement-sample { display:grid; gap:calc(var(--font-size-base) * 1.5); color:var(--foreground); }
+    #delete-placement-sample .sample-section { display:grid; gap:var(--font-size-base); }
+    #delete-placement-sample .sample-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--font-size-base); }
+    #delete-placement-sample .sample-copy { display:grid; gap:calc(var(--font-size-base) * .5); }
+    #delete-placement-sample .sample-actions { display:flex; align-items:center; flex-wrap:wrap; gap:calc(var(--font-size-base) * .5); }
+    #delete-placement-sample .sample-actions .push { margin-left:auto; }
+    #delete-placement-sample .danger-label { display:inline-flex; align-items:center; gap:calc(var(--font-size-base) * .4); color:var(--destructive); }
+    #delete-placement-sample .metadata { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:calc(var(--font-size-base) * .5) var(--font-size-base); }
+    #delete-placement-sample .metadata dt { color:var(--muted-foreground); }
+    #delete-placement-sample .metadata dd { margin:0; }
+    #delete-placement-sample .card { display:grid; gap:var(--font-size-base); }
+    #delete-placement-sample [hidden] { display:none; }
+  </style>
+
+  <section class="sample-section" aria-labelledby="course-placement-title">
+    <div class="sample-heading"><h2 id="course-placement-title">Course · Manage courses</h2><span class="text-small text-muted">Proposed placement</span></div>
+    <article class="card">
+      <div class="sample-heading"><h3>Fingerspelling Foundations</h3><span class="viz-badge">Published</span></div>
+      <p class="text-small">Learn to recognize ASL letters and fingerspell short words.</p>
+      <p class="text-small">5 lessons</p>
+      <hr>
+      <div class="sample-actions">
+        <button class="btn" type="button"><i data-lucide="book-open" aria-hidden="true"></i>View content</button>
+        <button class="btn btn-ghost push" type="button" data-delete-sample="course"><span class="danger-label"><i data-lucide="trash-2" aria-hidden="true"></i>Delete course</span></button>
+      </div>
+    </article>
+  </section>
+
+  <section class="sample-section" aria-labelledby="badge-placement-title">
+    <div class="sample-heading"><h2 id="badge-placement-title">Achievement · Badge Inspector</h2><span class="text-small text-muted">After selecting a badge</span></div>
+    <article class="card">
+      <div class="sample-heading"><h3><i data-lucide="award" aria-hidden="true"></i> First Lesson</h3><span class="viz-badge">Published</span></div>
+      <p>Complete your first lesson.</p>
+      <dl class="metadata"><dt>Requirement</dt><dd>1 completed lesson</dd><dt>Tier</dt><dd>Starter</dd><dt>Visibility</dt><dd>Visible</dd></dl>
+      <hr>
+      <div class="sample-actions">
+        <button class="btn btn-primary" type="button"><i data-lucide="pencil" aria-hidden="true"></i>Edit badge</button>
+        <button class="btn btn-ghost push" type="button" data-delete-sample="achievement"><span class="danger-label"><i data-lucide="trash-2" aria-hidden="true"></i>Delete achievement</span></button>
+      </div>
+    </article>
+  </section>
+
+  <section id="delete-confirmation-sample" class="sample-section" hidden aria-labelledby="delete-sample-title">
+    <h2>Confirmation preview</h2>
+    <div class="card">
+      <h3 id="delete-sample-title"></h3>
+      <p id="delete-sample-name"></p>
+      <p id="delete-sample-impact"></p>
+      <p>This cannot be undone.</p>
+      <div class="sample-actions">
+        <button class="btn push" type="button" id="delete-sample-cancel">Cancel</button>
+        <button class="btn" type="button" id="delete-sample-confirm"><span class="danger-label"><i data-lucide="trash-2" aria-hidden="true"></i><span id="delete-sample-action"></span></span></button>
+      </div>
+    </div>
+  </section>
+  <p id="delete-sample-status" role="status" aria-live="polite" hidden></p>
+</div>
+<script>
+(() => {
+ const root=document.getElementById('delete-placement-sample');
+ const panel=root.querySelector('#delete-confirmation-sample');
+ const status=root.querySelector('#delete-sample-status');
+ let trigger;
+ const examples={
+  course:{title:'Delete this course?',name:'Fingerspelling Foundations',impact:'Permanently removes its lessons, questions, enrollments, progress, attempts, XP awards and related practice records.',action:'Delete course'},
+  achievement:{title:'Delete this achievement?',name:'First Lesson',impact:'Permanently removes this achievement, its earned awards and its references in featured profile badges.',action:'Delete achievement'}
+ };
+ root.querySelectorAll('[data-delete-sample]').forEach(button=>button.addEventListener('click',()=>{
+  const example=examples[button.dataset.deleteSample];trigger=button;
+  root.querySelector('#delete-sample-title').textContent=example.title;
+  root.querySelector('#delete-sample-name').textContent=example.name;
+  root.querySelector('#delete-sample-impact').textContent=example.impact;
+  root.querySelector('#delete-sample-action').textContent=example.action;
+  panel.hidden=false;status.hidden=true;
+  root.querySelector('#delete-sample-cancel').focus();
+ }));
+ root.querySelector('#delete-sample-cancel').addEventListener('click',()=>{panel.hidden=true;trigger?.focus();});
+ root.querySelector('#delete-sample-confirm').addEventListener('click',()=>{
+  panel.hidden=true;status.hidden=false;status.textContent='Sample confirmation completed. No real records were deleted.';trigger?.focus();
+ });
+})();
+</script>

@@ -28,14 +28,15 @@ entity "courses" as courses {
     * id : uuid <<PK>>
     * title : varchar(150)
     description : text
-    * cover_size : integer
-    * cover_angle : integer
-    * cover_density : integer
-    * cover_weight : varchar(3)
-    * cover_font : varchar(12)
-    * cover_text : varchar(32)
-    * cover_style : varchar(12)
-    * cover_tone : varchar(12)
+    * cover_config : jsonb <<canonical>>
+    * cover_size : integer <<deprecated mirror>>
+    * cover_angle : integer <<deprecated mirror>>
+    * cover_density : integer <<deprecated mirror>>
+    * cover_weight : varchar(3) <<deprecated mirror>>
+    * cover_font : varchar(12) <<deprecated mirror>>
+    * cover_text : varchar(32) <<deprecated mirror>>
+    * cover_style : varchar(12) <<deprecated mirror>>
+    * cover_tone : varchar(12) <<deprecated mirror>>
     * is_published : boolean
     * created_at : timestamptz
 }
@@ -124,6 +125,7 @@ entity "xp_awards" as xp_awards {
     * awarded_at : timestamptz
 }
 entity "practice_rounds" as practice_rounds {
+    invalidated_at : timestamptz
     * id : uuid <<PK>>
     * user_id : uuid <<FK>>
     completed_at : timestamptz
@@ -150,8 +152,15 @@ entity "achievements" as achievements {
     * description : text
     * metric : varchar(25)
     * threshold : integer
+    *status : varchar(10)
+    *icon : varchar(10)
+    *is_secret : boolean
+    *hint : varchar(250)
+    *tier : varchar(10)
+    milestone_group : varchar(80)
+    badge_design : jsonb
 }
-entity "user_achievements" as user_achievements {
+entity "profile_achievements" as profile_achievements {
     * user_id : uuid <<PK,FK>>
     * achievement_id : uuid <<PK,FK>>
     * unlocked_at : timestamptz
@@ -185,8 +194,8 @@ practice_rounds ||--o{ practice_round_questions : round_id
 exercises ||--o{ practice_round_questions : exercise_id
 exercise_options ||--o{ practice_submissions : selected_option_id
 practice_round_questions ||--o{ practice_submissions : round_id, question_index
-profiles ||--o{ user_achievements : user_id
-achievements ||--o{ user_achievements : achievement_id
+profiles ||--o{ profile_achievements : user_id
+achievements ||--o{ profile_achievements : achievement_id
 
 legend bottom
 PK primary key | FK foreign key | UK single-column unique

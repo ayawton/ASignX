@@ -1,8 +1,10 @@
+import MarkdownContent from '../components/MarkdownContent'
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Link from '../components/WorkspaceLink'
 import { api } from '../auth'
 import { updateHearts } from '../data/hearts'
+import ExerciseChoices from '../components/ExerciseChoices'
 
 export default function Practice() {
  const [search] = useSearchParams()
@@ -12,6 +14,7 @@ export default function Practice() {
  const [feedback, setFeedback] = useState('')
  const [error, setError] = useState('')
  const [busy, setBusy] = useState(false)
+ const [selection,setSelection]=useState(null)
  const pending = useRef(null)
  const inFlight = useRef(false)
 
@@ -26,6 +29,7 @@ export default function Practice() {
    setRound(result.round)
    updateHearts(result.hearts)
    pending.current = null
+   setSelection(null)
    if ('correct' in result && !result.round.completed_at) {
     setFeedback(result.correct ? 'Correct. Keep going.' : 'Not quite. Try another answer.')
    }
@@ -42,6 +46,7 @@ export default function Practice() {
    round_id: round.id, question_index: round.question.question_index,
    attempt_id: crypto.randomUUID(), selected_option_id: optionId,
   }
+  setSelection(pending.current.selected_option_id)
   void request('answer', pending.current)
  }
 
@@ -62,12 +67,8 @@ export default function Practice() {
    </div>
   </article> : round?.question ? <article className="studio-progress-panel">
    <p>{round.correct_count} of 3 correct</p>
-   <h2>{round.question.prompt}</h2>
-   <div className="practice-options">
-    {round.question.options.map(option => <button className="btn btn-secondary" key={option.id}
-     disabled={busy || Boolean(pending.current && pending.current.selected_option_id !== option.id)}
-     onClick={() => answer(option.id)}>{option.option_text}</button>)}
-   </div>
+   <MarkdownContent variant="prompt" className="question-prompt">{round.question.prompt}</MarkdownContent>
+   <ExerciseChoices key={`${round.question.id}:${round.question.question_index}`} question={round.question} selected={selection} disabled={busy} onChoose={answer}/>
    {error && <button className="text-link" disabled={busy} onClick={() => request('start')}>Reload round</button>}
   </article> : <button className="btn" disabled={busy} onClick={() => request('start')}>
    {busy ? 'Loading…' : 'Start practice'}

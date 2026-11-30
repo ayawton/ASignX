@@ -4,6 +4,7 @@ import { CheckCircle2, Mail } from 'lucide-react'
 import { confirmEmail } from '../confirmation'
 import { internalPath, supabase } from '../auth'
 import ConfirmationResend from '../components/ConfirmationResend'
+import { showErrorDialog } from '../data/errorDialog'
 
 export default function AuthCallback() {
  const location = useLocation()
@@ -19,7 +20,7 @@ export default function AuthCallback() {
    window.history.replaceState(window.history.state, '', `/auth/callback?next=${encodeURIComponent(next)}`)
    verification.current = confirmEmail(supabase, callbackUrl)
   }
-  verification.current.then(() => { if (active) { setStatus('success'); setMessage('Your email is confirmed. You’re ready to continue your learning journey.') } }).catch(error => { if (active) { setStatus('error'); setMessage(error.message) } })
+  verification.current.then(() => { if (active) { setStatus('success'); setMessage('Your email is confirmed. You are ready to continue your learning journey.') } }).catch(error => { if (active) { setStatus('error'); setMessage(error.message); showErrorDialog({title:'Unable to confirm email',message:error.message}) } })
   return () => { active = false }
  }, [next])
  return <section className="container studio-section studio-page studio-confirmation-page"><div className="studio-auth-form">

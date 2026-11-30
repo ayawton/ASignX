@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
@@ -21,6 +22,7 @@ test('course details enforce enrollment/publication and return only ordered pers
    insert into lessons values ('${id(30)}','${id(10)}','Second',2,20,true),('${id(31)}','${id(10)}','First',1,10,true),('${id(32)}','${id(10)}','Hidden',3,10,false);
    insert into lesson_progress values ('${id(21)}','${id(30)}',now(),now()),('${id(20)}','${id(31)}',now(),null);`);
   await db.exec(`alter table courses add column cover_text text default 'Aa', add column cover_style text default 'pattern', add column cover_tone text default 'mint', add column cover_font text default 'outfit', add column cover_weight text default '700', add column cover_size int default 120, add column cover_density int default 4, add column cover_angle int default -18;`);
+  await db.exec(await readFile(new URL('../drizzle/20261130091606_course_cover_config/migration.sql',import.meta.url),'utf8'));
   await db.exec(`alter table lessons add column content text;
    update lessons set content='<script>plain text only</script>' where id='${id(31)}';
    insert into lessons values ('${id(33)}','${id(11)}','Draft course lesson',1,10,true,null);
@@ -33,7 +35,7 @@ test('course details enforce enrollment/publication and return only ordered pers
    insert into lesson_signs values ('${id(31)}','${id(40)}',2),('${id(31)}','${id(41)}',1);
    insert into exercises values ('${id(50)}','${id(31)}','Second question',2),('${id(51)}','${id(31)}','First question',1);
    insert into exercise_options values ('${id(60)}','${id(51)}','Later choice',2,true),('${id(61)}','${id(51)}','First choice',1,false);`);
-  await db.exec(`alter table signs add column demo_path text;alter table exercises add column answer_type text default 'choice', add column sign_id uuid;alter table exercise_attempts add column response_text text, add column recognition_confidence numeric;`);
+  await db.exec(`alter table signs add column demo_path text;alter table exercises add column answer_type text default 'choice', add column sign_id uuid, add column target_word varchar(20);alter table exercise_options add column sign_id uuid;alter table exercise_attempts add column response_text text, add column recognition_confidence numeric;`);
   await db.exec('create table lesson_runs(id uuid,enrollment_id uuid,lesson_id uuid,completed_at timestamptz,started_at timestamptz);');
   const bundle = await build({ entryPoints: ['src/personal.ts'], bundle: true, write: false, platform: 'node', format: 'esm', packages: 'external', plugins: [{ name: 'isolated-db', setup(builder) {
    builder.onResolve({ filter: /^\.\/db\/index\.js$/ }, () => ({ path: 'db', namespace: 'test' }));
@@ -81,5 +83,13 @@ test('course details enforce enrollment/publication and return only ordered pers
   assert.equal(incorrect.selected_option_id,id(61)); assert.equal(incorrect.solved,false);
   assert.deepEqual((await lessonRequest(id(30))).body.exercises, []);
   assert.equal((await db.query('select count(*)::int as count from lesson_progress')).rows[0].count, 2, 'Reading does not create progress');
+  await db.exec(`update signs set demo_path='signs/a.mp4' where id='${id(40)}'; update exercises set sign_id='${id(40)}' where id='${id(51)}'; update exercise_options set sign_id='${id(40)}' where id='${id(60)}';`);
+  const media=(await lessonRequest(id(31))).body.exercises[0];
+  assert.equal(media.has_video,true);
+  assert.equal(media.video_path,'signs/a.mp4');
+  assert.equal(media.options[0].is_video,false);
+  assert.equal(media.options[1].is_video,true);
+  assert.equal(media.options[1].option_text,'Video 2');
+  assert.ok(!('sign_id' in media)&&media.options.every(o=>!('sign_id' in o)&&!('is_correct' in o)),'Mixed-media learner responses omit sign identities and answer keys');
  } finally { delete globalThis.__courseTestSql; await db.close(); }
 });

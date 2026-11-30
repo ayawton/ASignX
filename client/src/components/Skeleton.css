@@ -1,0 +1,207 @@
+/* ASignX shared skeleton loading primitives and layout patterns.
+ * Uses flat blue-tinted fills, squircle tokens, and a gentle opacity pulse
+ * (no gradients, glows, or heavy shadows). */
+
+@keyframes asignx-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.48; }
+}
+
+.skeleton-group {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.skeleton-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skeleton-block {
+  display: block;
+  background: #e4ecf8;
+  border-radius: var(--radius-detail, 8px);
+  corner-shape: squircle;
+  animation: asignx-skeleton-pulse 1.45s ease-in-out 120ms infinite;
+  flex-shrink: 0;
+}
+
+.skeleton-block.is-control {
+  border-radius: var(--radius-control, 12px);
+  corner-shape: squircle;
+}
+
+.skeleton-block.is-panel {
+  border-radius: var(--radius-panel, 20px);
+  corner-shape: squircle;
+}
+
+.skeleton-block.is-pill {
+  border-radius: 999px;
+}
+
+.skeleton-block.is-circle {
+  border-radius: 50%;
+}
+
+.skeleton-block.is-navy {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.skeleton-text {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Shared pattern containers */
+.skeleton-workspace {
+  display: grid;
+  gap: 24px;
+  padding-block: 8px;
+}
+
+.skeleton-workspace-head {
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton-workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.skeleton-panel-card {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  background: var(--paper, #ffffff);
+  border: 1px solid var(--line, #e0e7f0);
+  border-radius: var(--radius-panel, 20px);
+  corner-shape: squircle;
+}
+
+.skeleton-course-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 88px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--paper, #ffffff);
+  border: 1px solid var(--line, #e0e7f0);
+  border-radius: var(--radius-panel, 20px);
+  corner-shape: squircle;
+}
+
+.skeleton-course-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--paper, #ffffff);
+  border: 1px solid var(--line, #e0e7f0);
+  border-radius: var(--radius-panel, 20px);
+  corner-shape: squircle;
+}
+
+.skeleton-badge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 18px 20px;
+  background: var(--paper, #ffffff);
+  border: 1px solid var(--line, #e0e7f0);
+  border-radius: var(--radius-control, 12px);
+  corner-shape: squircle;
+}
+
+.skeleton-video-box {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 360px;
+  background: #e4ecf8;
+  border-radius: var(--radius-control, 12px);
+  corner-shape: squircle;
+  animation: asignx-skeleton-pulse 1.45s ease-in-out 120ms infinite;
+}
+
+.skeleton-lesson-layout {
+  display: grid;
+  gap: 20px;
+}
+
+.skeleton-journey-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 520px;
+}
+
+.skeleton-form-stack {
+  display: grid;
+  gap: 18px;
+  padding: 26px;
+  background: var(--paper, #ffffff);
+  border: 1px solid var(--line, #e0e7f0);
+  border-radius: var(--radius-panel, 20px);
+  corner-shape: squircle;
+}
+
+.skeleton-field {
+  display: grid;
+  gap: 8px;
+}
+
+.skeleton-stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.skeleton-stat-tile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  background: var(--cream, #f4f8ff);
+  border: 1px solid var(--line, #e0e7f0);
+  border-radius: var(--radius-panel, 20px);
+  corner-shape: squircle;
+}
+
+@media (max-width: 900px) {
+  .skeleton-workspace-grid,
+  .skeleton-stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .skeleton-workspace-grid,
+  .skeleton-stat-row {
+    grid-template-columns: 1fr;
+  }
+  .skeleton-course-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .skeleton-course-row > :last-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block,
+  .skeleton-video-box {
+    animation: none;
+  }
+}

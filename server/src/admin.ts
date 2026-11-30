@@ -1,11 +1,15 @@
+import { coverConfig } from './courseCover.js';
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { connection as sql } from './db/index.js';
 import { authenticate } from './personal.js';
 
 import { lessonValues, writeLessonContent } from './courseAuthoring.js';
+import { validateExerciseMedia } from './exerciseMedia.js';
+import { achievementAdmin } from './achievementAdmin.js';
 import { courseImportRoutes } from './courseImportRoutes.js';
 import { recognitionCapabilities } from './recognitionTransport.js';
+import { validUuid } from './gamification.js';
 
 export const admin = Router();
 
@@ -17,6 +21,16 @@ export async function requireAdmin(_req: Request, res: Response, next: NextFunct
 }
 admin.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, authenticate, requireAdmin);
 admin.use(courseImportRoutes);
+admin.use(achievementAdmin);
+admin.delete('/courses/:id', async (req, res) => {
+ if (!validUuid(req.params.id)) { res.status(400).json({ error: 'Choose a valid course.' }); return; }
+ const deleted = await sql.begin(async tx => {
+  const [course] = await tx`delete from courses where id=${req.params.id as string} returning id`;
+  return course;
+ });
+ if (!deleted) { res.status(404).json({ error: 'Course already deleted or unavailable. Reload the course list.' }); return; }
+ res.json({ id: deleted.id, deleted: true });
+});
 admin.get('/overview', async (_req, res) => {
  const [[counts],recent_courses] = await Promise.all([
   sql`select
@@ -68,7 +82,7 @@ async function saveSign(req: Request,res: Response) {
 admin.post('/signs',saveSign);
 admin.patch('/signs/:id',saveSign);
 admin.get('/courses/:id', async (req, res) => {
- const [course] = await sql`select c.id,c.title,c.description,c.cover_text,c.cover_size,c.cover_angle,c.cover_density,c.cover_weight,c.cover_font,c.cover_style,c.cover_tone,c.is_published,(not c.is_published and exists(select 1 from lessons l where l.course_id=c.id and l.is_published)) as is_archived from courses c where c.id=${req.params.id as string}`;
+ const [course] = await sql`select c.id,c.title,c.description,c.cover_config->>'text' as cover_text,(c.cover_config->>'size')::int as cover_size,(c.cover_config->>'angle')::int as cover_angle,(c.cover_config->>'density')::int as cover_density,c.cover_config->>'weight' as cover_weight,c.cover_config->>'font' as cover_font,c.cover_config->>'style' as cover_style,c.cover_config->>'tone' as cover_tone,c.is_published,(not c.is_published and exists(select 1 from lessons l where l.course_id=c.id and l.is_published)) as is_archived from courses c where c.id=${req.params.id as string}`;
  if (!course) { res.status(404).json({ error: 'Course not found.' }); return; }
  const [lessons,exercises,options,links] = await Promise.all([
   sql`select l.*, (l.is_published or exists(select 1 from lesson_progress p where p.lesson_id=l.id and p.completed_at is not null) or exists(select 1 from exercise_attempts a join exercises x on x.id=a.exercise_id where x.lesson_id=l.id)) as locked from lessons l where course_id=${course.id} order by sort_order`,
@@ -79,11 +93,35 @@ admin.get('/courses/:id', async (req, res) => {
  res.json({ ...course, lessons: lessons.map(l => ({ ...l,sign_ids:links.filter(link => link.lesson_id===l.id).map(link => link.sign_id), exercises: exercises.filter(x => x.lesson_id===l.id).map(x => ({ ...x, options: options.filter(o => o.exercise_id===x.id) })) })) });
 });
 // Course and lesson locks serialize authoring and publication; all quiz writes are atomic.
+admin.patch('/courses/:id/lessons/order', async (req, res) => {
+ const ids=req.body?.lesson_ids, expected=req.body?.expected_ids;
+ if(!Array.isArray(ids)||!Array.isArray(expected)||!ids.every(validId)||!expected.every(validId)||new Set(ids).size!==ids.length||new Set(expected).size!==expected.length){res.status(400).json({error:'Provide distinct lesson IDs and the original course order.'});return;}
+ const result=await sql.begin(async tx=>{
+  const [course]=await tx`select id from courses c where id=${req.params.id as string} and not is_published and not exists(select 1 from lessons where course_id=c.id and is_published) for update`;
+  if(!course)return 'Only draft courses can be reordered.';
+  const lessons=await tx`select id,sort_order from lessons where course_id=${course.id} order by sort_order for update`;
+  if(ids.length!==lessons.length||expected.length!==lessons.length||lessons.some((lesson,i)=>lesson.id!==expected[i])||ids.some(id=>!lessons.some(lesson=>lesson.id===id)))return 'The course outline changed. Reload the course before reordering.';
+  const [used]=await tx`select exists(select 1 from lesson_progress p join lessons l on l.id=p.lesson_id where l.course_id=${course.id} and p.completed_at is not null) or exists(select 1 from exercise_attempts a join exercises x on x.id=a.exercise_id join lessons l on l.id=x.lesson_id where l.course_id=${course.id}) as used`;
+  if(used?.used)return 'Lessons already used by learners cannot be reordered. Create a draft copy first.';
+  // Vacate final positions while preserving positive and unique constraints.
+  const occupied=new Set(lessons.map(lesson=>Number(lesson.sort_order)));let temporary=ids.length+1;
+  for(const id of ids){while(occupied.has(temporary))temporary++;await tx`update lessons set sort_order=${temporary} where id=${id}`;temporary++;}
+  for(const [index,id] of ids.entries())await tx`update lessons set sort_order=${index+1} where id=${id}`;
+  return null;
+ });
+ if(result){res.status(409).json({error:result});return;}
+ res.json({id:req.params.id});
+});
 admin.post('/courses/:id/lessons', async (req, res) => {
  const values = lessonValues(req.body ?? {});
  const signIds = req.body?.sign_ids;
  if (signIds!==undefined && (!Array.isArray(signIds) || signIds.length>50 || !signIds.every(validId) || new Set(signIds).size!==signIds.length)) {res.status(400).json({error:'Choose up to 50 distinct published signs.'}); return;}
- if(values?.exercises.some(q=>q.answer_type==='recognition')){try{const capabilities=await recognitionCapabilities();const ids=values.exercises.filter(q=>q.answer_type==='recognition').map(q=>q.sign_id!);const targets=await sql`select id,gloss from signs where id=any(${ids}::uuid[]) and is_published`;if(ids.some(id=>!targets.some(s=>s.id===id && capabilities.labels.includes(s.gloss) && signIds?.includes(id)))){res.status(400).json({error:'Choose a supported published sign linked to this lesson.'});return;}}catch{res.status(503).json({error:'Start the recognition service before saving sign questions.'});return;}}
+ if(values){
+  let labels:string[]=[];
+  if(values.exercises.some(q=>['recognition','fingerspelling'].includes(q.answer_type??''))){try{labels=(await recognitionCapabilities()).labels}catch{res.status(503).json({error:'Start recognition before saving camera questions.'});return;}}
+  const error=await sql.begin(tx=>validateExerciseMedia(tx,values.exercises,signIds??[],labels));
+  if(error){res.status(400).json({error});return;}
+ }
  if (!values || (req.body.lesson_id && !validId(req.body.lesson_id))) { res.status(400).json({ error: 'Check the lesson fields. Each question needs 2–6 choices and exactly one correct answer.' }); return; }
  try {
   const saved = await sql.begin(async tx => {
@@ -126,8 +164,17 @@ admin.post('/courses/:id/publish', async (req,res) => {
   if (course.is_published) return null;
   const lessons = await tx`select id,content from lessons where course_id=${course.id} order by sort_order for update`;
   if (!lessons.length || lessons.some(l => !l.content?.trim())) return 'Add at least one lesson and written material for every lesson before publishing.';
-  const invalid = await tx`select x.id from exercises x join lessons l on l.id=x.lesson_id left join exercise_options o on o.exercise_id=x.id where l.course_id=${course.id} group by x.id having (x.answer_type<>'recognition' and (count(o.id)<2 or count(o.id) filter(where o.is_correct)<>1)) or (x.answer_type='recognition' and count(o.id)<>0)`;
+  const invalid = await tx`select x.id from exercises x join lessons l on l.id=x.lesson_id left join exercise_options o on o.exercise_id=x.id where l.course_id=${course.id} group by x.id having (x.answer_type not in ('recognition','fingerspelling') and (count(o.id)<2 or count(o.id) filter(where o.is_correct)<>1)) or (x.answer_type in ('recognition','fingerspelling') and count(o.id)<>0)`;
   if (invalid.length) return 'Every question needs at least two choices and exactly one correct answer.';
+    for(const lesson of lessons){
+     const questions=await tx`select * from exercises where lesson_id=${lesson.id}`;
+     const linked=await tx`select sign_id from lesson_signs where lesson_id=${lesson.id}`;
+     const options=await tx`select o.* from exercise_options o join exercises x on x.id=o.exercise_id where x.lesson_id=${lesson.id}`;
+     let labels:string[]=[];
+     if(questions.some(q=>['recognition','fingerspelling'].includes(q.answer_type))){try{labels=(await recognitionCapabilities()).labels}catch{return 'Start recognition before publishing camera exercises.';}}
+     const error=await validateExerciseMedia(tx,questions.map(q=>({...q,prompt:q.prompt,answer_type:q.answer_type,target_word:q.target_word,sign_id:q.sign_id,options:options.filter(o=>o.exercise_id===q.id).map(o=>({option_text:o.option_text,is_correct:o.is_correct,sign_id:o.sign_id}))})),linked.map(row=>row.sign_id),labels);
+     if(error)return error;
+    }
   await tx`update lessons set is_published=true where course_id=${course.id}`;
   await tx`update courses set is_published=true where id=${course.id}`;
   return null;
@@ -144,7 +191,7 @@ admin.post('/courses/:id/copy',async(req,res)=>{
  const result=await sql.begin(async tx=>{
   const [original]=await tx`select * from courses where id=${req.params.id as string} for update`;
   if(!original)return null;
-  const [copy]=await tx`insert into courses(title,description,cover_text,cover_size,cover_angle,cover_density,cover_weight,cover_font,cover_style,cover_tone,is_published) values(${`${original.title.slice(0,137)} (draft copy)`},${original.description},${original.cover_text},${original.cover_size},${original.cover_angle},${original.cover_density},${original.cover_weight},${original.cover_font},${original.cover_style},${original.cover_tone},false) returning id`;
+  const [copy]=await tx`insert into courses(title,description,cover_config,is_published) values(${`${original.title.slice(0,137)} (draft copy)`},${original.description},${JSON.stringify(original.cover_config)}::text::jsonb,false) returning id`;
   if(!copy)throw new Error('Draft copy failed');
   const lessons=await tx`select * from lessons where course_id=${original.id} order by sort_order for update`;
   for(const lesson of lessons){
@@ -153,9 +200,9 @@ admin.post('/courses/:id/copy',async(req,res)=>{
    await tx`insert into lesson_signs(lesson_id,sign_id,sort_order) select ${created.id},sign_id,sort_order from lesson_signs where lesson_id=${lesson.id}`;
    const questions=await tx`select * from exercises where lesson_id=${lesson.id} order by sort_order`;
    for(const question of questions){
-    const [q]=await tx`insert into exercises(lesson_id,prompt,sign_id,sort_order,answer_type) values(${created.id},${question.prompt},${question.sign_id},${question.sort_order},${question.answer_type}) returning id`;
+    const [q]=await tx`insert into exercises(lesson_id,prompt,sign_id,sort_order,answer_type,target_word) values(${created.id},${question.prompt},${question.sign_id},${question.sort_order},${question.answer_type},${question.target_word}) returning id`;
     if(!q)throw new Error('Question copy failed');
-    await tx`insert into exercise_options(exercise_id,option_text,is_correct,sort_order) select ${q.id},option_text,is_correct,sort_order from exercise_options where exercise_id=${question.id}`;
+    await tx`insert into exercise_options(exercise_id,option_text,is_correct,sort_order,sign_id) select ${q.id},option_text,is_correct,sort_order,sign_id from exercise_options where exercise_id=${question.id}`;
    }
   }
   return copy;
@@ -164,7 +211,7 @@ admin.post('/courses/:id/copy',async(req,res)=>{
  res.status(201).json(result);
 });
 admin.get('/courses', async (_req, res) => {
- res.json(await sql`select c.id,c.title,c.description,c.cover_text,c.cover_size,c.cover_angle,c.cover_density,c.cover_weight,c.cover_font,c.cover_style,c.cover_tone,c.is_published,(not c.is_published and exists(select 1 from lessons l where l.course_id=c.id and l.is_published)) as is_archived from courses c order by c.created_at desc,c.id`);
+ res.json(await sql`select c.id,c.title,c.description,c.cover_config->>'text' as cover_text,(c.cover_config->>'size')::int as cover_size,(c.cover_config->>'angle')::int as cover_angle,(c.cover_config->>'density')::int as cover_density,c.cover_config->>'weight' as cover_weight,c.cover_config->>'font' as cover_font,c.cover_config->>'style' as cover_style,c.cover_config->>'tone' as cover_tone,c.is_published,(not c.is_published and exists(select 1 from lessons l where l.course_id=c.id and l.is_published)) as is_archived from courses c order by c.created_at desc,c.id`);
 });
 function courseValues(body: Record<string, unknown>) {
  const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -182,7 +229,7 @@ function courseValues(body: Record<string, unknown>) {
 admin.post('/courses', async (req, res) => {
  const values = courseValues(req.body ?? {});
  if (!values) { res.status(400).json({ error: 'Enter a title of 1–150 characters and a description of at most 5,000 characters.' }); return; }
- const [course] = await sql`insert into courses (title, description, cover_text, cover_size, cover_angle, cover_density, cover_weight, cover_font, cover_style, cover_tone, is_published) values (${values.title}, ${values.description}, ${values.cover_text}, ${values.cover_size}, ${values.cover_angle}, ${values.cover_density}, ${values.cover_weight}, ${values.cover_font}, ${values.cover_style}, ${values.cover_tone}, false) returning id, title, description, is_published`;
+ const [course] = await sql`insert into courses (title, description, cover_config, is_published) values (${values.title}, ${values.description}, ${JSON.stringify(coverConfig(values))}::text::jsonb, false) returning id, title, description, is_published`;
  res.status(201).json(course);
 });
 admin.patch('/courses/:id', async (req, res) => {
@@ -190,7 +237,7 @@ admin.patch('/courses/:id', async (req, res) => {
  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) { res.status(400).json({ error: 'Choose a valid course.' }); return; }
  const values = courseValues(req.body ?? {});
  if (!values) { res.status(400).json({ error: 'Enter a title of 1–150 characters and a description of at most 5,000 characters.' }); return; }
- const [course] = await sql`update courses set title = ${values.title}, description = ${values.description}, cover_text=${values.cover_text}, cover_font=${values.cover_font}, cover_weight=${values.cover_weight}, cover_density=${values.cover_density}, cover_angle=${values.cover_angle}, cover_size=${values.cover_size}, cover_style=${values.cover_style}, cover_tone=${values.cover_tone} where id = ${id} returning id, title, description, is_published`;
+ const [course] = await sql`update courses set title = ${values.title}, description = ${values.description}, cover_config=${JSON.stringify(coverConfig(values))}::text::jsonb where id = ${id} returning id, title, description, is_published`;
  if (!course) { res.status(404).json({ error: 'Course not found. Reload the course list.' }); return; }
  res.json(course);
 });

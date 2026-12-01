@@ -10,6 +10,11 @@ Shared UI and badge choices are documented in [the design system](docs/Design-Sy
 Badge behavior, database fields, and manuscript wording are documented in the
 [achievement reference](docs/final/Achievement-Badges-Manuscript-Reference.md).
 
+The proposed ASignLearn curriculum and exercise behavior, current-source audit,
+reward example, and migration mapping are recorded in the
+[phase 1 specification](docs/ASignLearn-Phase-1-Specification.md). Confirmed user
+decisions and recommendations awaiting review are marked separately.
+
 ## Development
 
 Install packages separately in `client/` and `server/`:

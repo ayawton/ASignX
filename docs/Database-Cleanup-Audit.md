@@ -1,5 +1,42 @@
 # Production database cleanup audit — 1 December 2026
 
+## Current cleanup follow-up
+
+The user reported a successful production migration on 1 December 2026.
+Post-migration database and application checks remain unverified.
+
+Prepared forward migration `20261201090000_retire_legacy_compatibility` with a
+matching schema snapshot. It locks course writes, rejects divergent cover mirrors
+or an achievement relation that is not a view, and removes the compatibility view,
+eight cover mirrors and sync trigger/function without CASCADE. Existing
+`profile_achievements` records and `cover_config` recipes are retained.
+
+Merge resolution retains the earlier `20261130164423` retirement migration.
+The later migration accepts a fully retired schema, refuses partial retirement,
+and links its schema snapshot to the earlier migration. Regression tests cover
+both the standalone cleanup and the combined migration sequence. These local
+checks do not establish the current production migration journal.
+
+Guest catalog copying now derives legacy mirror values from JSONB, supporting both
+old bundled guest templates and newly migrated templates. Regression coverage
+checks pre/post-cleanup snapshots, preservation of an existing award and custom
+cover, refusal of divergent mirrors, and an old template reading a cleaned source.
+Runtime postgres.js codecs are unchanged.
+
+Production was not changed by this follow-up: a certificate-verified connection
+attempt failed with DNS `ENOTFOUND` for the configured Supabase pooler. No Railway
+CLI is installed in this execution environment. Earlier deployed-state claims
+below are historical evidence, not a fresh live check.
+
+Release order: verify a current recoverable backup and deployed API revision;
+deploy the guest reader fix through the normal main-first release workflow;
+apply the migration using `npm run db:migrate` from `server` in a trusted release
+environment; run `npm run db:check` and verify existing awards, course graphics and
+two isolated guest sessions. Do not roll back to a backend that queries the old
+view or columns after removal. Never apply all pending migrations without review.
+
+## Earlier release evidence
+
 Latest backup/dependency result: [Database backup and cleanup readiness](Database-Backup-Recovery.md).
 Snapshot-consistent backups now exist and application restoration passed. A
 cleanup rehearsal exposed a guest snapshot dependency; the local fix and new

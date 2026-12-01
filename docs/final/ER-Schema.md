@@ -1,6 +1,6 @@
 # ASignX Current ER Schema
 
-The updated application schema has **19 tables, 113 fields and 31 foreign keys**. The diagram includes the external Supabase Auth identity separately. The additional course field is the canonical JSONB cover recipe; the eight original cover columns remain temporary compatibility mirrors.
+The updated application schema has **19 tables, 105 fields and 31 foreign keys**. The diagram includes the external Supabase Auth identity separately. The course graphic uses the canonical JSONB cover recipe. The forward cleanup migration removes the eight compatibility columns; production application is pending.
 
 [Mermaid source](ER-Schema.mmd) · [PlantUML source](Normalized-ERD.uml.txt) · [Data dictionary](Data-Dictionary.md)
 

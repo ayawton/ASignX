@@ -107,14 +107,6 @@ Course metadata, publication state and configurable cover graphics.
 | title | varchar(150) | — | No | — | Course title. |
 | description | text | — | Yes | — | Course overview. |
 | cover_config | jsonb | — | No | See recipe below | Canonical course graphic configuration. |
-| cover_size | integer | — | No | 100 | Main cover text size setting. |
-| cover_angle | integer | — | No | -18 | Pattern angle in degrees. |
-| cover_density | integer | — | No | 5 | Pattern scale and density setting. |
-| cover_weight | varchar(3) | — | No | '600' | Cover text font weight. |
-| cover_font | varchar(12) | — | No | 'outfit' | Cover font identifier. |
-| cover_text | varchar(32) | — | No | '' | Custom text displayed on the cover. |
-| cover_style | varchar(12) | — | No | 'plain' | Cover layout identifier. |
-| cover_tone | varchar(12) | — | No | 'sky' | Cover palette identifier. |
 | is_published | boolean | — | No | false | Whether the course is available to learners. |
 | created_at | timestamp with time zone | — | No | now() | Course creation time. |
 
@@ -136,13 +128,12 @@ types. Text is at most 32 characters; size is an integer from 60–180, angle fr
 -45–45 and density from 1–5. Weight is a string (400, 600 or 700). Font, style and
 tone retain the editor's existing allowed values.
 
-The eight individual `cover_*` columns above are deprecated compatibility mirrors,
-not independent settings. A BEFORE trigger synchronizes old-client writes into
-JSONB and JSONB writes into those columns; a changed JSONB document wins if both
-are changed. New runtime writes use JSONB and API responses project the established
-flat fields for existing clients. Remove the mirrors and trigger only in a later
-migration after old deployments retire. Existing graphics are backfilled without
-changing course IDs or publication state.
+The forward retirement migration removes the eight legacy cover columns and their
+sync trigger/function after the JSONB-aware guest snapshot code is deployed.
+API responses still project flat cover_* fields from JSONB for existing clients.
+The old user_achievements compatibility view is retired; profile_achievements
+remains the earned-award table. Existing course IDs, graphics and awards are preserved.
+These are the target schema rules; apply the release gates before production cleanup.
 
 Cover options are also validated by the admin API. Draft and archived collections
 are application workflows; there is no separate archived status column.

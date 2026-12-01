@@ -1,3 +1,4 @@
+import { showSuccessToast } from '../data/successToast'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../auth'
@@ -11,6 +12,7 @@ export default function CourseLifecycle({course,onChanged,disabled=false}){
   setBusy(true);setError('')
   try{
    const result=await api(`/admin/courses/${course.id}/${confirm}`,{method:'POST',body:'{}'})
+   showSuccessToast(confirm==='copy'?'Draft course copy created.':'Course archived.');
    if(confirm==='copy')navigate(`/dashboard/admin/courses/${result.id}`)
    else {setConfirm('');onChanged()}
   }catch(e){setError(e.message)}finally{setBusy(false)}

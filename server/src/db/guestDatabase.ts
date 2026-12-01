@@ -44,7 +44,15 @@ export async function createGuestDatabase(catalog: Sql) {
     try {
         if (!template) await initializeGuestSchema(database);
         const snapshot = await catalog.begin('isolation level repeatable read read only', async tx => ({
-            courses: await tx`SELECT * FROM courses WHERE is_published`,
+            // Older guest templates still contain the legacy NOT NULL columns.
+            // Derive their snapshot values from JSONB so the production columns
+            // can be retired without breaking isolated guest-store creation.
+            courses: await tx`SELECT id,title,description,cover_config,is_published,created_at,
+                cover_config->>'text' AS cover_text, cover_config->>'font' AS cover_font,
+                cover_config->>'weight' AS cover_weight, cover_config->>'style' AS cover_style,
+                cover_config->>'tone' AS cover_tone, (cover_config->>'size')::int AS cover_size,
+                (cover_config->>'angle')::int AS cover_angle, (cover_config->>'density')::int AS cover_density
+                FROM courses WHERE is_published`,
             signs: await tx`SELECT * FROM signs WHERE is_published`,
             lessons: await tx`SELECT l.* FROM lessons l JOIN courses c ON c.id=l.course_id WHERE l.is_published AND c.is_published`,
             lesson_signs: await tx`SELECT ls.* FROM lesson_signs ls JOIN lessons l ON l.id=ls.lesson_id

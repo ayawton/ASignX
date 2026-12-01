@@ -1,5 +1,43 @@
 # Release preparation — 30 November 2026
 
+## Current development follow-up — 1 December 2026
+
+The original production merge is deployed. Local follow-up changes now include:
+
+- JSONB-aware guest snapshots and a guarded forward migration:
+  `20261130164423_retire_legacy_compatibility`.
+- Updated Drizzle schema, course dictionary and ER diagram sources.
+- Shared success-toast host replacing temporary success banners in admin course,
+  achievement and sign actions, imports, enrollment and profile updates.
+
+The toast is implemented locally; the older queued description below is historical.
+Its design rule remains Pending consistency review. It preserves errors,
+persistent account instructions, gameplay feedback, Saved indicators and achievement
+reveals. Checks cover a five-second timer, hover/focus pause, deduplication,
+navigation persistence and a maximum stack of three. Actual component screenshots
+were checked at 1280px, 768px, 390px and 320px without clipping; Zen was not used.
+
+Server validation: all 55 tests passed, including guarded retirement/data
+preservation, import graphics and JSONB-only catalog/older guest-template coverage.
+The full client suite (including toast behavior), lint and production build
+passed; lint retains the six previously documented warnings. The exact forward
+migration also passed a rehearsal on the restored backup in local PostgreSQL,
+followed by successful isolated guest-store creation. Production was untouched.
+
+Production rollout order for this follow-up:
+
+1. Commit/review/merge the source, schema, migration, documentation and tests.
+2. Deploy the API build (its guest template replays the new migration locally)
+   and client. This build also tolerates the old production cover schema.
+3. Verify deployed revision/readiness and create a fresh verified backup if any
+   learner data has changed since the recorded backup.
+4. Apply the forward cleanup through the normal migration runner; verify awards,
+   graphics and isolated guest enrollment again. It does not use CASCADE.
+
+No commit, push, deploy or production migration was performed for these follow-up
+changes. The earlier backup and live-release evidence is in
+`Database-Backup-Recovery.md` and `Deployment-Verification.md`.
+
 Latest finding — 1 December 2026: the user confirmed the project. The old
 achievement name is a compatibility **view**, not a table; the live API still
 queries it. See [Database cleanup audit](Database-Cleanup-Audit.md) for verified

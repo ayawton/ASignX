@@ -78,14 +78,14 @@ test('imports stay behind the admin role guard and preview creates no data',asyn
 test('import saves an editable draft atomically, guards retries and appends in order',async()=>{
  const preview=await call('/courses/import/preview',{text,import_id:id(10)});
  const created=await call('/courses/import',{text,import_id:id(10)});assert.equal(created.code,201);assert.equal(created.body.lesson_count,1);
- const cover=await db.query('select cover_text,cover_style,cover_tone,cover_font,cover_weight,cover_size,cover_angle,cover_density from courses');
- assert.deepEqual(cover.rows[0],preview.body.cover,'Saved graphic must match preview');
+ const cover=await db.query('select cover_config from courses');
+ assert.deepEqual(Object.fromEntries(Object.entries(cover.rows[0].cover_config).map(([key,value])=>['cover_'+key,value])),preview.body.cover,'Saved graphic must match preview');
  assert.deepEqual((await db.query('select cover_config from courses')).rows[0].cover_config,Object.fromEntries(Object.entries(preview.body.cover).map(([key,value])=>[key.slice(6),value])),'Import stores the preview recipe in JSONB');
  assert.equal(await scalar('select is_published from courses'),false);assert.equal(await scalar('select is_published from lessons'),false);assert.equal(await scalar('select count(*) from exercise_options'),4);
  assert.equal((await call('/courses/import',{text,import_id:id(10)})).code,409);assert.equal(await scalar('select count(*) from courses'),1);
  const extra='Lesson: Added\nContent: More material';
  const appended=await call('/courses/:id/import',{text:extra,import_id:id(11)},id(10));assert.equal(appended.code,201);
- assert.deepEqual((await db.query('select cover_text,cover_style,cover_tone,cover_font,cover_weight,cover_size,cover_angle,cover_density from courses')).rows[0],cover.rows[0],'Appending lessons preserves the graphic');
+ assert.deepEqual((await db.query('select cover_config from courses')).rows[0],cover.rows[0],'Appending lessons preserves the graphic');
  assert.equal(await scalar("select sort_order from lessons where title='Added'"),2);
  assert.equal((await call('/courses/:id/import',{text:extra,import_id:id(11)},id(10))).code,409);
  await db.exec('update lessons set is_published=true;update courses set is_published=true');

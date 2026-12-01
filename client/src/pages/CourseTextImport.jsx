@@ -1,3 +1,4 @@
+import { showSuccessToast } from '../data/successToast'
 import MarkdownContent from '../components/MarkdownContent'
 import courseFormatGuide from '../../../docs/Course-Text-Import.md?raw'
 import CourseCover from '../components/CourseCover'
@@ -56,7 +57,7 @@ function TextImport({ id }) {
     }
     async function save() {
         if (busy || !preview || unavailable) return; setBusy(true); setError(''); requestId.current ??= crypto.randomUUID()
-        try { const result = await api(id ? `/admin/courses/${id}/import` : '/admin/courses/import', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) navigate(`/dashboard/admin/courses/${result.id}`) } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
+        try { const result = await api(id ? `/admin/courses/${id}/import` : '/admin/courses/import', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) { showSuccessToast(id ? 'Lessons added to the draft course.' : 'Draft course imported.'); navigate(`/dashboard/admin/courses/${result.id}`) } } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
     }
     const questions = preview?.lessons.reduce((total, l) => total + l.exercises.length, 0) || 0
     return <section className="admin-authoring studio-section studio-page course-text-import editor-workspace">

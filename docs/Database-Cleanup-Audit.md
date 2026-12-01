@@ -1,5 +1,26 @@
 # Production database cleanup audit — 1 December 2026
 
+Latest backup/dependency result: [Database backup and cleanup readiness](Database-Backup-Recovery.md).
+Snapshot-consistent backups now exist and application restoration passed. A
+cleanup rehearsal exposed a guest snapshot dependency; the local fix and new
+regression test pass, but must be deployed before production column removal.
+This supersedes the earlier backup-pending status below. No production objects
+were removed.
+
+## Release follow-up
+
+The owner has merged to main. Railway API and Vercel now report deployed revision
+`81fa0600b395efcb160b180eeabd53dc315dc3eb`; the old-live-code blocker described
+in the original audit below is resolved for those services. Live readiness and
+temporary guest smoke tests passed; see `Deployment-Verification.md` for the
+exact scope. Current backup/recovery confirmation is still pending. No cleanup
+objects have been removed, and the service rollback still points to code that
+uses the compatibility objects; do not roll back old code after removing them.
+
+The remaining work is to confirm recovery, test a forward cleanup migration and
+its data-preservation checks, then apply and verify it. Do not infer authenticated
+learner login or full XP workflows from the guest-only live smoke checks.
+
 ## Confirmed target
 
 The user confirmed Supabase project `epyxoceebssmzbxtsvoo`. The configured database

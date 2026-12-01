@@ -44,15 +44,6 @@ export const signs = pgTable('signs', {
 export const courses = pgTable('courses', {
     id: id(), title: varchar('title', { length: 150 }).notNull(), description: text('description'),
     coverConfig: jsonb('cover_config').notNull().default(coverDefaults),
-    // Deprecated compatibility mirrors; retire after old deployments.
-    coverSize: integer('cover_size').notNull().default(100),
-    coverAngle: integer('cover_angle').notNull().default(-18),
-    coverDensity: integer('cover_density').notNull().default(5),
-    coverWeight: varchar('cover_weight', { length: 3 }).notNull().default('600'),
-    coverFont: varchar('cover_font', { length: 12 }).notNull().default('outfit'),
-    coverText: varchar('cover_text', { length: 32 }).notNull().default(''),
-    coverStyle: varchar('cover_style', { length: 12 }).notNull().default('plain'),
-    coverTone: varchar('cover_tone', { length: 12 }).notNull().default('sky'),
     isPublished: boolean('is_published').notNull().default(false), createdAt: instant('created_at'),
 }, t => [
     check('courses_cover_config_valid', sql.raw(coverConfigCheck)),

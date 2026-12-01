@@ -172,6 +172,27 @@ protocol-relative links, control characters and backslashes. Embedded media stay
 in the existing validated sign/video components. Server content-size validation
 and admin authorization remain required; formatting does not change grading IDs.
 
+### Universal success toast
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: user-approved success-toast sample and request to continue development
+Scope: SuccessToastHost and temporary success notices across course/sign/achievement
+administration, importing, enrollment and profile updates
+Supersedes: page-local temporary success banners for these actions
+
+Use one root SuccessToastHost and showSuccessToast helper. Show a compact white
+surface with a quiet green border, green check icon, normal-weight message and
+44px dismiss control. Keep corners at the shared 12px control radius. Place the
+stack at the desktop bottom-right; phones use 16px side insets and clear safe-area
+and any bottom-navigation height. Do not shift page content or move focus.
+Announce additions politely. Dismiss after five seconds, pausing while hovered
+or focused. Coalesce identical visible messages, retain at most three notices,
+and preserve them through route navigation. Use no entrance animation.
+
+Notify only after the operation succeeds. Keep validation/errors, persistent
+account-confirmation instructions, Saved/Unsaved indicators, learning feedback
+and achievement unlock celebrations in their existing dedicated presentations.
+
 ### Universal error dialog
 
 Use `ErrorDialog` through the single root `ErrorDialogHost` for form validation,

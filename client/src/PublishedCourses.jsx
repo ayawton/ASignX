@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Link from './components/WorkspaceLink'
 import CourseCard from './components/CourseCard'
 import { api, useAuth } from './auth'
+import { showSuccessToast } from './data/successToast'
 export default function PublishedCourses() {
  const { user } = useAuth()
  const userId = user?.id
@@ -16,7 +17,7 @@ export default function PublishedCourses() {
  }, [userId, retry])
  async function enroll(id) {
   setBusy(id); setError('')
-  try { const saved = await api('/me/enrollments', { method: 'POST', body: JSON.stringify({ course_id: id }) }); setEnrollments(previous => [...previous.filter(row => row.course_id !== id), saved]) }
+  try { const saved = await api('/me/enrollments', { method: 'POST', body: JSON.stringify({ course_id: id }) }); setEnrollments(previous => [...previous.filter(row => row.course_id !== id), saved]); showSuccessToast("You're enrolled in the course.") }
   catch (e) { setError(e.message) } finally { setBusy('') }
  }
  const enrolledIds = new Set(enrollments.map(row => row.course_id))

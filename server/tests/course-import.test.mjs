@@ -79,6 +79,7 @@ test('import saves an editable draft atomically, guards retries and appends in o
  const preview=await call('/courses/import/preview',{text,import_id:id(10)});
  const created=await call('/courses/import',{text,import_id:id(10)});assert.equal(created.code,201);assert.equal(created.body.lesson_count,1);
  const cover=await db.query('select cover_config from courses');
+ assert.deepEqual(Object.fromEntries(Object.entries(cover.rows[0].cover_config).map(([key,value])=>['cover_'+key,value])),preview.body.cover,'Saved graphic must match preview');
  assert.deepEqual((await db.query('select cover_config from courses')).rows[0].cover_config,Object.fromEntries(Object.entries(preview.body.cover).map(([key,value])=>[key.slice(6),value])),'Import stores the preview recipe in JSONB');
  assert.equal(await scalar('select is_published from courses'),false);assert.equal(await scalar('select is_published from lessons'),false);assert.equal(await scalar('select count(*) from exercise_options'),4);
  assert.equal((await call('/courses/import',{text,import_id:id(10)})).code,409);assert.equal(await scalar('select count(*) from courses'),1);

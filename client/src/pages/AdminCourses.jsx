@@ -1,3 +1,4 @@
+import { showSuccessToast } from '../data/successToast'
 import AppDialog from '../components/AppDialog'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../auth'
@@ -72,7 +73,7 @@ function CourseCollection({ title, courses, onDelete, deleting, archived = false
 export default function AdminCourses() {
     const [courses, setCourses] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0)
     useEffect(() => { let active = true; api('/admin/courses').then(rows => { if (active) { setCourses(rows); setError('') } }).catch(e => { if (active) setError(e.message) }); return () => { active = false } }, [retry])
-    const [deleteTarget, setDeleteTarget] = useState(null), [deleting, setDeleting] = useState(false), [deleteError, setDeleteError] = useState(''), [message, setMessage] = useState('')
+    const [deleteTarget, setDeleteTarget] = useState(null), [deleting, setDeleting] = useState(false), [deleteError, setDeleteError] = useState('')
     const heading = useRef(null)
     async function deleteCourse() {
         if (deleting || !deleteTarget) return
@@ -80,7 +81,7 @@ export default function AdminCourses() {
         try {
             await api('/admin/courses/' + deleteTarget.id, { method: 'DELETE', silentErrorDialog: true })
             setCourses(rows => rows.filter(row => row.id !== deleteTarget.id))
-            setMessage('Course deleted. Its content and dependent learner records were removed.')
+            showSuccessToast('Course deleted. Its content and dependent learner records were removed.')
             setDeleteTarget(null); requestAnimationFrame(() => heading.current?.focus())
         } catch (failure) { setDeleteError(failure.message) }
         finally { setDeleting(false) }
@@ -107,7 +108,7 @@ export default function AdminCourses() {
                 </Link>
             </div>
         </header>
-        {message && <p role="status">{message}</p>}
+
         {deleteTarget && <AppDialog title="Delete this course?" confirmLabel="Delete course" danger busy={deleting} onCancel={() => setDeleteTarget(null)} onConfirm={deleteCourse}>
             <p><strong>{deleteTarget.title}</strong></p>
             <p>This permanently deletes its lessons, questions, enrollments, progress, attempts, XP awards and related practice questions. Affected mixed-course practice rounds become unavailable; their other questions are retained.</p>

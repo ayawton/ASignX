@@ -1,3 +1,4 @@
+import { showSuccessToast } from '../data/successToast'
 import MarkdownContent from '../components/MarkdownContent'
 import MarkdownEditor from '../components/MarkdownEditor'
 import { showErrorDialog } from '../data/errorDialog'
@@ -35,7 +36,7 @@ export default function AdminCourse() {
 }
 
 function CourseEditor({ id }) {
-    const [course, setCourse] = useState(null), [error, setError] = useState(''), [message, setMessage] = useState('')
+    const [course, setCourse] = useState(null), [error, setError] = useState('')
     const [draft, setDraft] = useState(null), [baseline, setBaseline] = useState('')
     const [busy, setBusy] = useState(false), [revision, setRevision] = useState(0), [confirmPublish, setConfirmPublish] = useState(false)
     const [signs, setSigns] = useState([]), [signsOpen, setSignsOpen] = useState(true)
@@ -104,7 +105,7 @@ function CourseEditor({ id }) {
     function openLesson(lesson) {
         const next = lessonDraft(course, lesson)
         setLessonOrder(null); setQuestionPickerOpen(false)
-        setDraft(next); setBaseline(JSON.stringify(next)); setMessage(''); setSaveError(''); setFieldErrors({}); setConfirmPublish(false)
+        setDraft(next); setBaseline(JSON.stringify(next)); setSaveError(''); setFieldErrors({}); setConfirmPublish(false)
         setSignsOpen(!lesson)
         setCollapsedQuestions(next.exercises.map((_, index) => index))
         requestAnimationFrame(() => heading.current?.focus())
@@ -175,10 +176,10 @@ function CourseEditor({ id }) {
         if (draft.sign_ids.length > 50) errors.sign_ids = 'Choose up to 50 signs.'
         if (draft.sign_ids.some(signId => !signs.some(sign => sign.id === signId && sign.is_published))) errors.sign_ids = 'Remove unavailable signs before saving.'
         if (Object.keys(errors).length) { showErrors(errors); return }
-        setBusy(true); setMessage(''); setSaveError(''); setFieldErrors({})
+        setBusy(true); setSaveError(''); setFieldErrors({})
         try {
             await api(`/admin/courses/${id}/lessons`, { method: 'POST', body: JSON.stringify(draft) })
-            setDraft(null); setCourse(null); setRevision(value => value + 1); setMessage('Lesson saved to this draft course.')
+            setDraft(null); setCourse(null); setRevision(value => value + 1); showSuccessToast('Lesson saved to this draft course.')
         } catch (failure) {
             if (Object.keys(failure.fields || {}).length) showErrors(failure.fields)
             else setSaveError(failure.message)
@@ -186,10 +187,10 @@ function CourseEditor({ id }) {
     }
     async function publish() {
         if (busy || draft) return
-        setBusy(true); setMessage(''); setSaveError('')
+        setBusy(true); setSaveError('')
         try {
             await api(`/admin/courses/${id}/publish`, { method: 'POST', body: '{}' })
-            setCourse(null); setConfirmPublish(false); setRevision(value => value + 1); setMessage('Course published. Learners can now enroll.')
+            setCourse(null); setConfirmPublish(false); setRevision(value => value + 1); showSuccessToast('Course published. Learners can now enroll.')
         } catch (failure) { setSaveError(failure.message) } finally { setBusy(false) }
     }
     const storedLessons = [...(course?.lessons || [])].sort((a, b) => a.sort_order - b.sort_order)
@@ -205,7 +206,7 @@ function CourseEditor({ id }) {
         setBusy(true); setSaveError('')
         try {
             await api(`/admin/courses/${id}/lessons/order`, { method: 'PATCH', body: JSON.stringify({ lesson_ids: lessonOrder, expected_ids: storedLessons.map(lesson => lesson.id) }) })
-            setCourse(previous => ({ ...previous, lessons: lessonOrder.map((id, index) => ({ ...previous.lessons.find(lesson => lesson.id === id), sort_order: index + 1 })) })); setLessonOrder(null); setMessage('Lesson order saved.')
+            setCourse(previous => ({ ...previous, lessons: lessonOrder.map((id, index) => ({ ...previous.lessons.find(lesson => lesson.id === id), sort_order: index + 1 })) })); setLessonOrder(null); showSuccessToast('Lesson order saved.')
         } catch (failure) { setSaveError(failure.message) } finally { setBusy(false) }
     }
     return <section className="admin-authoring studio-section studio-page editor-workspace course-content-editor">
@@ -314,11 +315,7 @@ function CourseEditor({ id }) {
                         </p>
                     }
 
-                    {message &&
-                        <p className="admin-notice" role="status">
-                            {message}
-                        </p>
-                    }
+
 
                     {saveError &&
                         <p ref={errorPanel} tabIndex={-1} className="admin-notice course-editor-error" role="alert">

@@ -172,6 +172,89 @@ protocol-relative links, control characters and backslashes. Embedded media stay
 in the existing validated sign/video components. Server content-size validation
 and admin authorization remain required; formatting does not change grading IDs.
 
+### Universal success toast
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: user-approved success-toast sample and request to continue development
+Scope: SuccessToastHost and temporary success notices across course/sign/achievement
+administration, importing, enrollment and profile updates
+Supersedes: page-local temporary success banners for these actions
+
+Revision: 1 December 2026 | Source: user-approved option B with countdown bar.
+Status: Pending consistency review. Supersedes the original white surface and
+bottom-right placement.
+
+Refinement: 1 December 2026 | Source: user request for a softer border and dark
+green close-button hover. Status: Pending consistency review. Supersedes the
+strong green outline and neutral close-button hover. Use independent border and
+icon tokens. The close button keeps a 44px border-box squircle target with the
+shared control radius, an accessible name and visible keyboard focus. Its resting
+icon is dark green (#166534); hover uses a soft green fill (#d8efdf) with the
+dark green icon. Keep the countdown green unchanged.
+
+Refinement: 1 December 2026 | Source: user correction that hover was too dark.
+Status: Pending consistency review. Supersedes the dark green hover fill and
+white icon; use the softer green hover fill with a dark green X instead.
+
+Use one root SuccessToastHost and showSuccessToast helper. Show a compact pale
+green surface (#f0fdf4), soft green border (#b8dec5), green check (#16803d), normal-weight navy message
+and 44px dismiss control. Keep the shared 12px control radius. Center the stack
+16px from the viewport top (12px on phones), plus the safe-area inset, with
+16px minimum side insets on
+phones and safe-area clearance. Do not shift page content or move focus.
+A 4px green countdown bar sits flush inside the bottom edge, clipped to the card;
+it shrinks over the same five seconds as dismissal. Pause both countdown
+and expiration only while keyboard-focused; pointer hover does not pause or reset
+the five-second timeout or the bar. Reduced motion uses discrete
+one-second bar steps. No entrance animation. Announce additions politely, coalesce
+identical messages, retain at most three notices, and preserve them on navigation.
+
+Refinement: 1 December 2026 | Source: user request to continue dismissal on hover.
+Status: Pending consistency review. Supersedes hover-to-pause; retain keyboard
+focus pause so the dismiss control remains available during keyboard interaction.
+
+Notify only after the operation succeeds. Keep validation/errors, persistent
+account-confirmation instructions, Saved/Unsaved indicators, learning feedback
+and achievement unlock celebrations in their existing dedicated presentations.
+
+Refinement: 1 December 2026 | Source: user request for placement near the screen top.
+Status: Pending consistency review. Supersedes positioning below the header;
+anchor to the viewport top independently of header height.
+
+### Feedback scope and account actions
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: user approval of workspace dialogs and account-action exceptions
+Scope: global feedback hosts, authentication pages and logout
+Supersedes: workspace-only success-toast placement/scope interpretations
+
+Keep one root success-toast host so notifications survive navigation, including
+login to the workspace. Temporary successful login,
+registration submission, password-reset request/update, confirmation-email resend
+use the same toast. Only notify after a successful response; do not
+claim an email address exists or that delivery is guaranteed. Session restoration
+and passive redirects do not produce login toasts. Keep confirmation/reset email
+instructions and the email-confirmed Continue page persistent; these are next-step
+instructions rather than duplicate temporary banners.
+
+Refinement: 1 December 2026 | Source: user request to remove logout success messages.
+Status: Pending consistency review. Supersedes success toasts for logout and guest
+session ending. Successful logout redirects without a success notification; logout
+failures retain the account error dialog.
+
+Refinement: 1 December 2026 | Source: user request for silent login and logout.
+Status: Pending consistency review. Supersedes the earlier login success toast;
+login and logout use redirects as their success feedback. Account-action errors
+retain their dialogs and inline messages.
+
+Shared error popups mount only on /dashboard and its child routes, account routes
+(/login, /register, /forgot-password, /reset-password, /auth/callback and /guest),
+and the protected /profile and /progress legacy routes. Other public pages keep
+inline failures without shared popup interception of form validation. Leaving a
+route unmounts its error session and clears its dialog. Admin confirmations and
+content previews remain owned by their workspace screens; they do not mount on
+public marketing pages. This scope is presentation, not an authorization boundary.
+
 ### Universal error dialog
 
 Use `ErrorDialog` through the single root `ErrorDialogHost` for form validation,

@@ -128,7 +128,12 @@ types. Text is at most 32 characters; size is an integer from 60–180, angle fr
 -45–45 and density from 1–5. Weight is a string (400, 600 or 700). Font, style and
 tone retain the editor's existing allowed values.
 
-Migration `20261201090000_retire_legacy_compatibility` removes the eight deprecated cover columns and their sync trigger/function after checking equality with `cover_config`. The JSONB recipe and course IDs remain intact. Runtime API responses still project flat cover fields for existing clients. This describes the post-migration schema; production application remains pending.
+The forward retirement migration removes the eight legacy cover columns and their
+sync trigger/function after the JSONB-aware guest snapshot code is deployed.
+API responses still project flat cover_* fields from JSONB for existing clients.
+The old user_achievements compatibility view is retired; profile_achievements
+remains the earned-award table. Existing course IDs, graphics and awards are preserved.
+These are the target schema rules; apply the release gates before production cleanup.
 
 Cover options are also validated by the admin API. Draft and archived collections
 are application workflows; there is no separate archived status column.

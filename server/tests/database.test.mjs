@@ -60,6 +60,8 @@ test('temporary guest sessions grade lessons independently and logout invalidate
         assert.notEqual(a.data.user.id, b.data.user.id);
         const first = a.data.token, second = b.data.token;
         assert.equal((await request('/me/profile', 'GET', first)).data.role, 'guest');
+        assert.deepEqual((await request('/me/leaderboard', 'GET', first)).data, { guest: true });
+        assert.equal((await request('/me/profile', 'PATCH', first, { leaderboard_visible: true })).status, 400, 'Guests cannot publish a persistent ranking profile');
         assert.equal((await request('/me/enrollments', 'POST', first, { course_id: c1 })).status, 200);
         const runId = uid(540);
         assert.equal((await request('/me/lessons/' + l1 + '/start', 'POST', first, { start_id: runId })).status, 200);
@@ -489,7 +491,7 @@ test('achievement deletion removes earned and featured references but preserves 
  assert.equal(await scalar('select count(*) from profiles'),2);
 });
 
-test('migration replaces both practice tables with exactly 19 RLS-protected application tables', async () => {
+test('application has 19 RLS-protected tables with a single XP ledger', async () => {
     const { rows } = await db.query("SELECT relname,relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND relkind='r'");
     assert.equal(rows.length, 19);
     assert.ok(rows.every(r => r.relrowsecurity));

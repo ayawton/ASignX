@@ -18,9 +18,9 @@ test('cleanup preserves awards and covers, rejects drift, and supports guest sna
    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
   const root = new URL('../drizzle/', import.meta.url);
   const folders = (await readdir(root)).sort();
-  const cleanup = folders.pop();
-  assert.equal(cleanup, '20261201090000_retire_legacy_compatibility');
-  for (const folder of folders.filter(name => name !== '20261130164423_retire_legacy_compatibility')) await db.exec(await readFile(new URL(folder + '/migration.sql', root), 'utf8'));
+  const cleanup = '20261201090000_retire_legacy_compatibility';
+  assert.ok(folders.includes(cleanup));
+  for (const folder of folders.filter(name => name < cleanup && name !== '20261130164423_retire_legacy_compatibility')) await db.exec(await readFile(new URL(folder + '/migration.sql', root), 'utf8'));
   const oldTemplate = join(directory, 'guest.gz');
   await writeFile(oldTemplate, new Uint8Array(await (await db.dumpDataDir('gzip')).arrayBuffer()));
   await db.exec(`insert into auth.users(id,email_confirmed_at) values ('00000000-0000-4000-8000-000000000001',now());

@@ -43,6 +43,16 @@ export async function createGuestDatabase(catalog: Sql) {
     const database = new PGlite(template ? { loadDataDir: template } : {});
     try {
         if (!template) await initializeGuestSchema(database);
+        else {
+            // Upgrade this additive feature in bundled pre-leaderboard templates.
+            // No persistent learner data is copied into the isolated guest store.
+            const { rows: [schema] } = await database.query<{ present: boolean }>(`select exists(
+                select 1 from information_schema.columns where table_schema='public'
+                and table_name='profiles' and column_name='leaderboard_visible') as present`);
+            if (!schema?.present) await database.exec(await readFile(new URL('../../drizzle/20261201091244_weekly_leaderboard/migration.sql', import.meta.url), 'utf8'));
+            const { rows: [legacy] } = await database.query<{ present: boolean }>(`select to_regclass('public.leaderboard_xp_awards') is not null as present`);
+            if (legacy?.present) await database.exec(await readFile(new URL('../../drizzle/20261201102126_leaderboard_single_ledger/migration.sql', import.meta.url), 'utf8'));
+        }
         const snapshot = await catalog.begin('isolation level repeatable read read only', async tx => ({
             // Older guest templates still contain the legacy NOT NULL columns.
             // Derive their snapshot values from JSONB so the production columns

@@ -1161,3 +1161,70 @@ rather than plain `"Loading…"` paragraphs.
   classes so there is no layout shift when data resolves. Show skeletons on
   initial load (`data === null && !error`) without blanking out already-loaded
   content during background refreshes.
+
+
+## Weekly leaderboard — 1 December 2026
+
+Status: Pending consistency review | Source: user-approved leaderboard samples,
+privacy discussion and authorization to build Weekly XP first; implementation: Codex.
+Scope: DashboardLayout, Leaderboard, WeeklyStanding, LeaderboardVisibility,
+ProfileAvatar and shared leaderboard CSS/Skeleton primitives.
+Supersedes: the leaderboard proposal's standalone /leaderboard route, UTC reset,
+default-visible profiles and large podium treatment. Streaks/All-Time remain future
+work; no league, promotion or arcade-score board is introduced here.
+
+Place Leaderboard in learner/guest workspace navigation before My progress, at
+/dashboard/leaderboard. Admin navigation and role redirects remain unchanged.
+Reuse the existing white workspace shell, navy/cobalt tokens, Outfit/DM Sans,
+20px panel and 12px control squircles, preset avatar glyphs and BadgeArt renderer.
+Use a flat ranked list with a pale-blue current-user row. Three columns carry rank,
+learner identity and right-aligned tabular Weekly XP. Show up to three earned,
+non-secret featured badges; never expose email, IDs or locked/secret badge details.
+Equal scores share competition ranks (1, 1, 3); names only stabilize display order.
+
+Desktop keeps a compact Your standing panel beside the list, sticky below the
+workspace header; below 1000px it moves above the list. On phones wrap names and
+badge artwork inside the identity column without horizontal page scrolling.
+Initial results show 20 learners; Show more adds 20 up to 100 while the private
+standing remains available regardless of page position. A compact dashboard card
+links to the same page. Hidden learners get their private XP but no public rank.
+Zero-XP visible learners get Continue learning rather than a fabricated rank.
+A guest preview offers Log in/Create account without fetching live rankings.
+
+Add the Profile visibility setting only for registered learners. Default to off;
+explain exactly which profile fields become visible. Saving uses the shared
+success toast; failures preserve the checkbox draft. Hiding does not erase scores.
+The board uses Monday 00:00 Asia/Manila boundaries, stored as UTC instants, and
+retains the existing replay XP rate. Refresh after learning activity, visibility
+changes, returning to the page and the weekly boundary; avoid continuous polling.
+Keep already-loaded standings during refresh, with a stale-data notice on failure.
+Initial loading mirrors actual row geometry using shared Skeleton components.
+Empty weeks and recoverable errors have their own concise panels/actions. A board
+read failure uses its inline retry panel to avoid duplicate popup messages.
+
+Validation record: source/build and automated checks do not finalize these rules.
+A compiled visual consistency review of the page, dashboard and Profile is pending.
+
+Implementation validation — 1 December 2026: real-browser fixture checks at
+1440px, 768px and 390px verified the workspace route, no horizontal overflow,
+visibility save toast, hidden-name exclusion, and error/retry recovery with no
+JavaScript exceptions. Fixtures intercepted requests; no real learner writes.
+This is not the final compiled design approval or a live-database review.
+
+
+### Leaderboard visibility and XP source revision — 1 December 2026
+
+Status: Pending consistency review | Source: user clarification of archive versus
+beta test deletion, and request for everyone to be visible by default.
+Scope: leaderboard data source, Profile visibility setting and explanatory copy.
+Supersedes: default-off opt-in and separate preserved ranking history described
+above. The established leaderboard layout, mobile behavior and privacy control stay.
+
+Registered learners are visible by default, including existing learner profiles
+when the forward migration runs. The checkbox remains an opt-out control; learners
+can hide themselves afterward and still browse standings. Admins and guests remain
+excluded. Explain the default and hiding option beside the control.
+Use the original xp_awards ledger for weekly rankings: archive retains XP, while
+permanent deletion of beta test content removes its XP and ranking contribution.
+No duplicate ranking ledger or copying trigger remains. Do not finalize this
+revision before the compiled consistency review.

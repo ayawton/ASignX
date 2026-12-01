@@ -8,6 +8,7 @@ import { api, useAuth } from '../auth'
 import { CourseGridSkeleton, CourseListSkeleton, SkeletonGroup, SkeletonText } from '../components/Skeleton'
 import './Dashboard.css'
 import { showErrorDialog } from '../data/errorDialog'
+import WeeklyStanding from '../components/WeeklyStanding'
 
 export default function Dashboard() {
  const { user } = useAuth()
@@ -50,6 +51,7 @@ export default function Dashboard() {
      <Link className="text-link learner-practice-link" to="/learn">Browse all courses <ArrowUpRight size={16} /></Link>
     </section>
    </div><aside className="learner-details">
+    <WeeklyStanding />
     <section className="learner-account"><UserRound size={23} /><h2>Your information</h2>{profile ? <dl><dt>Name</dt><dd>{profile.display_name}</dd><dt>Email</dt><dd>{profile.email}</dd><dt>Time zone</dt><dd>{profile.timezone}</dd></dl> : errors.profile ? <p>Your information is unavailable.</p> : <SkeletonGroup label="Loading your information…"><SkeletonText lines={3} lastWidth="72%" /></SkeletonGroup>}<Link className="text-link" to="/profile">Edit profile <ArrowUpRight size={16} /></Link></section>
     <section className="learner-shortcuts"><h2>Keep exploring</h2><Link to="/live"><Camera size={22} /><div><strong>ASignLive</strong><p>Live alphabet recognition</p></div><ArrowUpRight size={17} /></Link><Link to="/learn/arcade"><Gamepad2 size={22} /><div><strong>Sign Strike</strong><p>A little playful practice</p></div><ArrowUpRight size={17} /></Link><Link to="/progress"><Trophy size={22} /><div><strong>Your achievements</strong><p>{progress ? `${progress.achievements.length} unlocked` : 'View your learning record'}</p></div><ArrowUpRight size={17} /></Link></section>
    </aside></div>

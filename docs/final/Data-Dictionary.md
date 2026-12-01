@@ -1,6 +1,6 @@
 # ASignX Current Data Dictionary
 
-This dictionary documents the current ASignX application schema: 19 tables, 111 fields and 31 foreign keys. It covers account profiles, learning content, enrollment, lesson activity, practice, hearts, XP and achievements. Supabase manages auth.users separately.
+This dictionary documents the current ASignX application schema: 19 tables, 118 fields and 32 foreign keys. It covers account profiles, learning content, enrollment, lesson activity, practice, hearts, XP and achievements. Supabase manages auth.users separately.
 
 - Prepared 25 November 2026 from server/src/db/schema/app.ts and the checked-in migration and service rules. This is a source-based snapshot; the live Supabase deployment was not inspected.
 - PK means primary key, FK means foreign key and UK means single-column unique. Multiple PK fields form one composite key. Composite foreign keys apply to the combination of fields.
@@ -48,6 +48,7 @@ Application profile and authorization role linked to a Supabase identity.
 | role | varchar(10) | — | No | 'learner' | ASignX authorization role: learner or admin. Separate from Supabase Auth database roles. |
 | timezone | varchar(64) | — | No | 'UTC' | Valid IANA time zone used when deriving learning streaks. |
 | avatar | varchar(24) | — | No | 'wave' | Preset avatar identifier chosen for the profile header. |
+| leaderboard_visible | boolean | - | No | true | Learners are visible by default and may opt out; hidden learners retain private XP and read access. |
 | featured_achievements | jsonb | — | No | '[]'::jsonb | Ordered JSON array of up to 3 unlocked achievement UUIDs showcased in the Achievement Hall. |
 | created_at | timestamp with time zone | — | No | now() | Profile creation time. |
 | updated_at | timestamp with time zone | — | No | now() | Profile modification time; refreshed by the validation trigger on UPDATE. |
@@ -583,3 +584,33 @@ always checked against the stored choice ID, never its displayed position.
 Existing attempts, runs, XP and guest storage are reused. See
 [Visual-And-Fingerspelling-Exercises.md](Visual-And-Fingerspelling-Exercises.md) for
 grading, publication and deployment details.
+
+
+## Leaderboard integration — 1 December 2026
+
+Current schema source: server/src/db/schema/app.ts and forward migration
+20261201102126_leaderboard_single_ledger. Counts above reflect its snapshot.
+This supersedes the initial separate ranking-ledger design.
+
+Weekly rankings aggregate xp_awards.amount through enrollments.user_id using the
+original awarded_at timestamps. The xp_awards_period_idx index covers
+(awarded_at, enrollment_id). No duplicated XP balance or ranking ledger remains.
+The forward migration removes leaderboard_xp_awards and its copying function and
+trigger. Historical migrations are retained and are not rewritten.
+
+Archiving real content preserves its enrollment, awards, and leaderboard XP.
+Permanent deletion during beta testing cascades through course activity and XP,
+which removes its contribution from both profile totals and weekly rankings.
+Accounts, unrelated courses and their awards retain existing behavior.
+
+profiles.leaderboard_visible defaults to true. The migration sets existing
+registered learner profiles visible once; they may hide themselves afterward.
+Admins and anonymous/guest identities remain excluded irrespective of the flag.
+
+Weekly boundaries are Monday 00:00 Asia/Manila, start inclusive/end exclusive.
+Ranked learners must have positive weekly XP and be visible. Hidden learners can
+still read the rankings and see private weekly XP without a rank. Public rows
+project display name, avatar, earned non-secret featured badge art, rank and XP;
+email and profile identifiers are omitted. Existing owner-scoped RLS is unchanged.
+Guest requests return only a preview marker without touching persistent rankings.
+Bundled older guest templates are upgraded locally to the single-ledger schema.

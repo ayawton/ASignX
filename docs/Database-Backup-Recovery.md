@@ -91,3 +91,19 @@ testing only and must never replace production Auth data.
 The private backup scripts are `work/db-cleanup/create-backup.mjs` and
 `work/db-cleanup/verify-backup.mjs`. They read credentials from the existing local
 configuration without putting passwords into command-line arguments or output.
+
+
+## Retired cover columns and missing cleanup history — 1 December 2026
+
+If migration 20261130164423_retire_legacy_compatibility fails with missing
+cover_text after the cover mirrors have already been retired, rerun npm run
+db:migrate from server using the updated migration command. Its narrowly scoped
+repair checks all eight mirrors are absent, canonical JSONB covers are present,
+legacy view/trigger/function are absent, the awards table remains, and the current
+journal has no conflicting record. Only then does it record that exact historical
+cleanup or restore its missing name. Course and learner tables are not rewritten.
+
+Fresh databases and schemas with all eight mirrors continue through normal
+migration. Partial retirement, invalid canonical covers, incomplete cleanup or
+ambiguous history stops for review. Do not recreate retired columns or remove
+journal records to force a migration. Historical migration SQL remains unchanged.

@@ -4,6 +4,7 @@ import { gamification, lessonAction, validUuid, activeRun } from './gamification
 import { lessonRecognition } from './lessonRecognition.js';
 import { connection } from './db/index.js';
 import { guestConnection, learnerConnection } from './db/learnerConnection.js';
+import { leaderboard } from './leaderboard.js';
 const sql = learnerConnection(connection);
 
 export const personal = Router();
@@ -27,6 +28,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     } catch { res.status(503).json({ error: 'Account service is temporarily unavailable.' }); }
 }
 personal.use(authenticate);
+personal.use(leaderboard);
 personal.use(lessonRecognition);
 personal.use(gamification);
 const uuid = (value: unknown) => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -86,7 +88,7 @@ personal.get('/courses/:id', async (req, res) => {
 const PRESET_AVATARS = new Set(['wave', 'love', 'owl', 'fox', 'star', 'rocket', 'sprout', 'compass']);
 
 async function readProfile(user: { id: string; email?: string }) {
- const [profile] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, created_at from profiles where id = ${user.id}`;
+ const [profile] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, coalesce((to_jsonb(profiles)->>'leaderboard_visible')::boolean,false) as leaderboard_visible, created_at from profiles where id = ${user.id}`;
  if (!profile) throw new Error('Your account profile is not ready.');
  return { ...profile, role: guestConnection.getStore() ? 'guest' : profile.role, email: user.email };
 }
@@ -127,14 +129,18 @@ personal.get('/dashboard', async (_req,res) => {
  res.json({resources,errors});
 });
 personal.get('/profile', async (_req, res) => {
-    const [profile] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, created_at from profiles where id = ${res.locals.user.id}`;
+    const [profile] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, coalesce((to_jsonb(profiles)->>'leaderboard_visible')::boolean,false) as leaderboard_visible, created_at from profiles where id = ${res.locals.user.id}`;
     if (!profile) { res.status(503).json({ error: 'Your account profile is not ready. Contact the project administrator.' }); return; }
     res.json({ ...profile, role: res.locals.user.role === 'guest' ? 'guest' : profile.role, email: res.locals.user.email });
 });
 personal.patch('/profile', async (req, res) => {
     const body = req.body ?? {};
-    const [current] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, created_at from profiles where id = ${res.locals.user.id}`;
+    const [current] = await sql`select id, display_name, role, timezone, avatar, featured_achievements, coalesce((to_jsonb(profiles)->>'leaderboard_visible')::boolean,false) as leaderboard_visible, created_at from profiles where id = ${res.locals.user.id}`;
     if (!current) { res.status(404).json({ error: 'Profile not found.' }); return; }
+    if (body.leaderboard_visible !== undefined && (typeof body.leaderboard_visible !== 'boolean' || guestConnection.getStore() || current.role !== 'learner')) {
+        res.status(400).json({ error: 'Leaderboard visibility is available to registered learners only.' }); return;
+    }
+    const visible = body.leaderboard_visible ?? current.leaderboard_visible;
     const displayName = body.display_name === undefined ? current.display_name : body.display_name;
     const timezone = body.timezone === undefined ? current.timezone : body.timezone;
     const avatar = body.avatar === undefined ? current.avatar : body.avatar;
@@ -157,7 +163,8 @@ personal.patch('/profile', async (req, res) => {
             res.status(400).json({ error: 'Only earned badges can be showcased in your Achievement Hall.' }); return;
         }
     }
-    const [profile] = await sql`update profiles set display_name = ${displayName.trim()}, timezone = ${timezone}, avatar = ${avatar}, featured_achievements = ${sql.json(featured)}::jsonb, updated_at = now() where id = ${res.locals.user.id} returning id, display_name, role, timezone, avatar, featured_achievements, created_at`;
+    const [profile] = body.leaderboard_visible === undefined ? await sql`update profiles set display_name = ${displayName.trim()}, timezone = ${timezone}, avatar = ${avatar}, featured_achievements = ${sql.json(featured)}::jsonb, updated_at = now() where id = ${res.locals.user.id} returning id, display_name, role, timezone, avatar, featured_achievements, coalesce((to_jsonb(profiles)->>'leaderboard_visible')::boolean,false) as leaderboard_visible, created_at`
+        : await sql`update profiles set display_name = ${displayName.trim()}, timezone = ${timezone}, avatar = ${avatar}, leaderboard_visible = ${visible}, featured_achievements = ${sql.json(featured)}::jsonb, updated_at = now() where id = ${res.locals.user.id} returning id, display_name, role, timezone, avatar, featured_achievements, coalesce((to_jsonb(profiles)->>'leaderboard_visible')::boolean,false) as leaderboard_visible, created_at`;
     if (!profile) { res.status(404).json({ error: 'Profile not found.' }); return; }
     res.json({ ...profile, role: res.locals.user.role === 'guest' ? 'guest' : profile.role, email: res.locals.user.email });
 });

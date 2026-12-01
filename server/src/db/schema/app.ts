@@ -20,6 +20,7 @@ export const profiles = pgTable('profiles', {
     timezone: varchar('timezone', { length: 64 }).notNull().default('UTC'),
     avatar: varchar('avatar', { length: 24 }).notNull().default('wave'),
     featuredAchievements: jsonb('featured_achievements').$type<string[]>().notNull().default([]),
+    leaderboardVisible: boolean('leaderboard_visible').notNull().default(true),
     createdAt: instant('created_at'), updatedAt: instant('updated_at'),
 }, t => [
     check('profiles_display_name_nonblank', sql`length(btrim(${t.displayName})) > 0`),
@@ -200,7 +201,7 @@ export const lessonRunQuestions = pgTable('lesson_run_questions',{
 
 export const xpAwards=pgTable('xp_awards',{
  id:id(),enrollmentId:uuid('enrollment_id').notNull().references(()=>enrollments.id,{onDelete:'cascade'}),lessonId:uuid('lesson_id').notNull().references(()=>lessons.id,{onDelete:'cascade'}),runId:uuid('run_id').references(()=>lessonRuns.id,{onDelete:'cascade'}),exerciseId:uuid('exercise_id').references(()=>exercises.id,{onDelete:'cascade'}),source:varchar('source',{length:20}).notNull(),amount:integer('amount').notNull(),awardedAt:instant('awarded_at'),
-},t=>[check('xp_awards_nonnegative',sql`${t.amount}>=0`),check('xp_awards_source',sql`${t.source} in ('legacy','claim','run_import','first_question','replay','material')`),uniqueIndex('xp_awards_first_claim').on(t.enrollmentId,t.exerciseId).where(sql`${t.source} in ('claim','first_question')`),uniqueIndex('xp_awards_run_total').on(t.runId).where(sql`${t.source} in ('run_import','replay','material')`),index('xp_awards_enrollment_idx').on(t.enrollmentId),index('xp_awards_run_idx').on(t.runId)]).enableRLS();
+},t=>[check('xp_awards_nonnegative',sql`${t.amount}>=0`),check('xp_awards_source',sql`${t.source} in ('legacy','claim','run_import','first_question','replay','material')`),uniqueIndex('xp_awards_first_claim').on(t.enrollmentId,t.exerciseId).where(sql`${t.source} in ('claim','first_question')`),uniqueIndex('xp_awards_run_total').on(t.runId).where(sql`${t.source} in ('run_import','replay','material')`),index('xp_awards_period_idx').on(t.awardedAt,t.enrollmentId),index('xp_awards_enrollment_idx').on(t.enrollmentId),index('xp_awards_run_idx').on(t.runId)]).enableRLS();
 export const practiceRounds=pgTable('practice_rounds',{
  id:id(),userId:uuid('user_id').notNull().references(()=>profiles.id,{onDelete:'cascade'}),completedAt:timestamp('completed_at',{withTimezone:true}),createdAt:instant('created_at'),invalidatedAt:timestamp('invalidated_at',{withTimezone:true}),heartRestored:boolean('heart_restored').notNull().default(false),
 },t=>[uniqueIndex('practice_one_active').on(t.userId).where(sql`${t.completedAt} is null and ${t.invalidatedAt} is null`)]).enableRLS();

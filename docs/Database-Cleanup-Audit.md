@@ -1,5 +1,31 @@
 # Production database cleanup audit — 1 December 2026
 
+## Current local cleanup follow-up
+
+Prepared forward migration `20261201090000_retire_legacy_compatibility` with a
+matching schema snapshot. It locks course writes, rejects divergent cover mirrors
+or an achievement relation that is not a view, and removes the compatibility view,
+eight cover mirrors and sync trigger/function without CASCADE. Existing
+`profile_achievements` records and `cover_config` recipes are retained.
+
+Guest catalog copying now derives legacy mirror values from JSONB, supporting both
+old bundled guest templates and newly migrated templates. Regression coverage
+checks pre/post-cleanup snapshots, preservation of an existing award and custom
+cover, refusal of divergent mirrors, and an old template reading a cleaned source.
+Runtime postgres.js codecs are unchanged.
+
+Production was not changed by this follow-up: a certificate-verified connection
+attempt failed with DNS `ENOTFOUND` for the configured Supabase pooler. No Railway
+CLI is installed in this execution environment. Earlier deployed-state claims
+below are historical evidence, not a fresh live check.
+
+Release order: verify a current recoverable backup and deployed API revision;
+deploy the guest reader fix through the normal main-first release workflow;
+apply the migration using `npm run db:migrate` from `server` in a trusted release
+environment; run `npm run db:check` and verify existing awards, course graphics and
+two isolated guest sessions. Do not roll back to a backend that queries the old
+view or columns after removal. Never apply all pending migrations without review.
+
 ## Confirmed target
 
 The user confirmed Supabase project `epyxoceebssmzbxtsvoo`. The configured database

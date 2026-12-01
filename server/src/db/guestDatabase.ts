@@ -61,8 +61,14 @@ export async function createGuestDatabase(catalog: Sql) {
             await tx.exec('SET LOCAL session_replication_role = replica');
             await tx.exec('DELETE FROM public.achievements');
             for (const [table, rows] of Object.entries(snapshot)) {
+                // Older bundled guest templates still contain the cover mirrors.
+                // Populate them from JSONB even after the live database retires them.
+                const records = table === 'courses' ? rows.map(row => {
+                    const cover = row.cover_config as Record<string, unknown>;
+                    return { ...row, ...Object.fromEntries(Object.entries(cover).map(([key, value]) => ['cover_' + key, value])) };
+                }) : rows;
                 await tx.query(`INSERT INTO public.${table} SELECT * FROM jsonb_populate_recordset(NULL::public.${table}, $1::jsonb)`,
-                    [JSON.stringify(rows)]);
+                    [JSON.stringify(records)]);
             }
         });
         const sql = Object.assign(tag(database), {

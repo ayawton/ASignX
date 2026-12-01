@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { resendConfirmation } from '../confirmation'
 import { supabase } from '../auth'
 import { showErrorDialog } from '../data/errorDialog'
+import { showSuccessToast } from '../data/successToast'
 
 export default function ConfirmationResend({ email, next }) {
  const [address, setAddress] = useState(email || '')
@@ -20,6 +21,7 @@ export default function ConfirmationResend({ email, next }) {
   setBusy(true); setMessage(''); setError('')
   try {
    await resendConfirmation(supabase, address, window.location.origin, next)
+   showSuccessToast('Confirmation email requested.')
    setMessage('If this address is awaiting confirmation, a new link will arrive shortly. Check your spam folder too.')
    setRemaining(60)
   } catch (error) {

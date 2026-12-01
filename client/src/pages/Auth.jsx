@@ -1,4 +1,5 @@
 import { showErrorDialog } from '../data/errorDialog'
+import { showSuccessToast } from '../data/successToast'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
@@ -31,13 +32,15 @@ function Auth({ register = false }) {
    if (register) {
     const data = await registerAccount(supabase, values, window.location.origin, next)
     form.reset()
+    showSuccessToast(data.session?.user?.email_confirmed_at ? 'Account created successfully.' : 'Registration submitted.')
     if (data.session?.user?.email_confirmed_at) navigate(next, { replace: true })
     else setRegisteredEmail(values.email.trim())
    } else {
     if (!supabase) throw new Error('Password reset is temporarily unavailable. Please try again later.')
     const { error } = await supabase.auth.updateUser({ password: values.password })
     if (error) throw error
-    navigate('/profile', { replace: true })
+    showSuccessToast('Password updated successfully.')
+    navigate('/dashboard/profile', { replace: true })
    }
   } catch (error) { showErrorDialog({message:error.message}); setMessage(error.message) } finally { setBusy(false) }
  }

@@ -36,13 +36,17 @@ try{
  globalThis.clearTimeout=id=>timers.delete(id)
  Date.now=()=>now
  const render=()=>{cleanup?.();hooks.i=0;hooks.r=0;hooks.effects=[];const tree=child.type(child.props);cleanup=hooks.effects[0]?.();return tree}
+ const bar=tree=>tree.props.children.at(-1)
  let tree=render();assert.equal([...timers.values()][0].delay,5000)
- now=1500;tree.props.onMouseEnter();tree=render();assert.equal(timers.size,0,'Hover pauses expiration')
- tree.props.onMouseLeave();tree=render();assert.equal([...timers.values()][0].delay,3500,'Resume retains remaining duration')
+ assert.equal(bar(tree).props['aria-hidden'],'true','Countdown is decorative, not repeatedly announced')
+ assert.equal(bar(tree).props.children.props.style.animationPlayState,'running')
+ assert.equal(tree.props.onMouseEnter,undefined,'Pointer hover does not pause or restart expiration')
+ assert.equal(tree.props.onMouseLeave,undefined,'Pointer exit does not reset expiration')
  now=2000;tree.props.onFocus();tree=render();assert.equal(timers.size,0,'Keyboard focus pauses expiration')
+ assert.equal(bar(tree).props.children.props.style.animationPlayState,'paused','Keyboard focus also pauses the visible countdown')
  tree.props.onBlur({currentTarget:{contains:()=>false},relatedTarget:null});tree=render();assert.equal([...timers.values()][0].delay,3000)
  const expire=[...timers.values()][0].fn;expire();assert.equal(store.getSuccessToasts().length,0,'Expiration dismisses the item')
- console.log('PASS toast accessibility, five-second timeout, hover/focus pause and remaining-time resume')
+ console.log('PASS toast accessibility, five-second timeout, uninterrupted hover, focus pause and remaining-time resume')
 }finally{
  cleanup?.();Object.assign(globalThis,{setTimeout:originals.setTimeout,clearTimeout:originals.clearTimeout});Date.now=originals.now
  delete globalThis.__toastTest;await vite.close()

@@ -1,4 +1,5 @@
 import { showErrorDialog } from '../data/errorDialog'
+import { showSuccessToast } from '../data/successToast'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, Mail, ShieldCheck } from 'lucide-react'
@@ -14,6 +15,7 @@ export default function ForgotPassword() {
 
  async function submit(e) {
   e.preventDefault()
+  if (busy) return
   setBusy(true)
   setError('')
   try {
@@ -23,6 +25,7 @@ export default function ForgotPassword() {
    })
    if (error) throw error
    setSent(true)
+   showSuccessToast('Password reset requested.')
   } catch (error) { showErrorDialog({message:error.message})
    setError(error.message || 'We could not request a reset link. Please try again.')
   } finally {

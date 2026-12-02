@@ -9,7 +9,7 @@ const vite=await createServer({cacheDir: "node_modules/.vite-tests/content-previ
   const file=importer?.replaceAll('\\','/').split('/').at(-1)
   if(!['SignPreview.jsx','QuestionPreview.jsx','ContentPreviewModal.jsx','useModalDialog.js'].includes(file))return
   if(source==='react')return '\0preview-react'
-  if(['./SignVideo','./ExerciseChoices','./ContentPreviewModal','./useModalDialog'].includes(source))return '\0preview-child:'+source
+  if(['./SignVideo','./SignMedia','./ExerciseChoices','./ContentPreviewModal','./useModalDialog'].includes(source))return '\0preview-child:'+source
   if(source==='./signPreviewContext')return '\0preview-context'
  },
  load(id){
@@ -28,18 +28,18 @@ try{
  function find(node,predicate){if(!node||typeof node!=='object')return;if(predicate(node))return node;for(const child of [node.props?.children].flat(Infinity)){const match=find(child,predicate);if(match)return match}}
  const signA={id:'A',gloss:'A',demo_path:'a.mp4'},signB={id:'B',gloss:'B',demo_path:'b.mp4'}
  let tree=render(SignPreview,{sign:signA})
- assert.equal(find(tree,n=>n.props?.path),undefined,'Selected signs do not load previews automatically')
+ assert.equal(find(tree,n=>n.props?.sign),undefined,'Selected signs do not load previews automatically')
  const cleanup=h.effects[0]()
  find(tree,n=>n.type==='button').props.onClick();tree=render(SignPreview,{sign:signA})
- const video=find(tree,n=>n.props?.path==='a.mp4')
+ const video=find(tree,n=>n.props?.sign?.demo_path==='a.mp4')
  assert.equal(video.props.autoPlay,true);assert.equal(video.props.loop,true)
  h.id='preview-B';tree=render(SignPreview,{sign:signB});find(tree,n=>n.type==='button').props.onClick()
  h.id='preview-A';tree=render(SignPreview,{sign:signA})
- assert.equal(find(tree,n=>n.props?.path),undefined,'Another control closes the first preview')
+ assert.equal(find(tree,n=>n.props?.sign),undefined,'Another control closes the first preview')
  h.id='preview-B';tree=render(SignPreview,{sign:signB});find(tree,n=>n.type==='button').props.onClick()
  assert.equal(h.active,null,'Toggle closes playback')
  h.id='preview-A';tree=render(SignPreview,{sign:signA});find(tree,n=>n.type==='button').props.onClick()
- tree=render(SignPreview,{sign:signB});assert.equal(find(tree,n=>n.props?.path),undefined,'Changing a selected sign hides its old preview')
+ tree=render(SignPreview,{sign:signB});assert.equal(find(tree,n=>n.props?.sign),undefined,'Changing a selected sign hides its old preview')
  cleanup();assert.equal(h.active,null,'Changing/unmounting a control clears its ownership')
  tree=render(SignPreview,{sign:{id:'missing',gloss:'Missing'}})
  assert.equal(find(tree,n=>n.type==='button').props.disabled,true)

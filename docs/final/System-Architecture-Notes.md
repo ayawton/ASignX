@@ -13,7 +13,7 @@ These diagrams reflect the implementation reviewed on 5 November 2026. The overv
 - The Node.js/Express/TypeScript API validates requests, verifies Supabase identity on protected routes and enforces current database roles and ownership. Its modules handle enrollments, lesson runs, automatic grading, shared hearts, XP awards, progress, course/sign authoring and structured text imports.
 - The private Python/FastAPI process receives session/frame and NLP requests from Express using an internal service key. MediaPipe extracts hand landmarks. Static and sequence ONNX models produce predictions, with confidence and temporal stabilization. SymSpell supplies word matching and sentence segmentation.
 - Supabase Auth manages accounts, email confirmation, recovery and access tokens. PostgreSQL stores 23 application tables with RLS, constraints and grading/validation triggers. The confirmed-identity trigger creates the application profile.
-- Supabase Storage holds curated sign MP4 demonstrations in the private learning-media bucket. The browser performs policy-checked admin uploads and obtains signed playback URLs. The API validates stored object metadata and attaches the object path to a sign.
+- Supabase Storage holds curated sign MP4 demonstrations in the private sign-videos bucket. The browser performs policy-checked admin uploads and obtains signed playback URLs. The API validates stored object metadata and attaches the object path to a sign.
 - Recognition models are loaded from local files under `server/private/models`. They include ONNX classifiers, metadata JSON and the MediaPipe hand-landmarker task.
 
 ## Important flows

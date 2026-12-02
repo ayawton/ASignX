@@ -42,6 +42,19 @@ export const signs = pgTable('signs', {
     pgPolicy('signs_read_published', { for: 'select', to: [anonRole, authenticatedRole], using: sql`${t.isPublished}` }),
 ]).enableRLS();
 
+export const signImages = pgTable('sign_images', {
+    id: id(), signId: uuid('sign_id').notNull().references(() => signs.id, { onDelete: 'cascade' }),
+    imagePath: text('image_path').notNull(), label: varchar('label', { length: 100 }),
+    altText: varchar('alt_text', { length: 500 }).notNull(), sortOrder: integer('sort_order').notNull(),
+    createdAt: instant('created_at'),
+}, t => [
+    unique('sign_images_path_unique').on(t.imagePath), unique('sign_images_order_unique').on(t.signId, t.sortOrder),
+    check('sign_images_alt_nonblank', sql`length(btrim(${t.altText})) > 0`),
+    check('sign_images_order_positive', sql`${t.sortOrder} > 0`),
+    check('sign_images_owned_path', sql`${t.imagePath} ~ ('^signs/' || ${t.signId}::text || '/' || ${t.id}::text || '[.](png|jpg|webp)$')`),
+    pgPolicy('sign_images_read_published', { for: 'select', to: [anonRole, authenticatedRole], using: sql`exists(select 1 from public.signs s where s.id=${t.signId} and s.is_published)` }),
+]).enableRLS();
+
 export const courses = pgTable('courses', {
     id: id(), title: varchar('title', { length: 150 }).notNull(), description: text('description'),
     coverConfig: jsonb('cover_config').notNull().default(coverDefaults),

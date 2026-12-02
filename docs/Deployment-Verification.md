@@ -77,7 +77,7 @@ application-data changes, commits or Git pushes were required.
 | Recognition origin checks | Untrusted origin rejected 403; production origin accepted |
 | Complete hosted frame path | Synthetic blank JPEG passed through Vercel, Express and private Python; no false hands or emissions |
 | Hosted reset, NLP and cleanup | Passed; HXLLO suggested HELLO; temporary session deleted |
-| Video Storage configuration | Private learning-media bucket, 20 MiB MP4 limit and all three expected policies present |
+| Video Storage configuration | Private sign-videos bucket, 20 MiB MP4 limit and all three expected policies present |
 | Production Auth URL settings | Site URL is https://asignx.vercel.app; callback and reset-password redirects added; existing localhost redirects retained |
 
 Latest verified API TLS deployment: `14d2a695-f1c9-4640-a55c-463c31d428b5`.

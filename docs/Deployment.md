@@ -138,7 +138,7 @@ Guest sessions end at logout, after one hour of inactivity, or on API restart.
 Keep guest traffic on one API replica unless routing guarantees API affinity.
 Smoke-test two independent guest sessions, logout, and admin denial.
 
-Provision `server/storage/learning-media.sql` separately using a trusted SQL
+Provision `server/storage/sign-videos.sql` separately using a trusted SQL
 connection. It creates a private bucket with a 20 MiB MP4 limit and admin upload,
 published playback and unreferenced-upload cleanup policies. Reapply it on
 existing environments to enable published demo playback for `/guest`. Verify

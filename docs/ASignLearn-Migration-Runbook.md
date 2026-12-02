@@ -1,3 +1,9 @@
+# Sign-library extension — 3 December 2026
+
+The next additive migration adds `sign_images`, making the active target 23 tables.
+See [Sign-Library-Media.md](Sign-Library-Media.md) for upload formats and migration steps.
+The 22-table count below describes the already-completed relational transition.
+
 # ASignLearn relational transition and startup
 
 Updated 2 December 2026. This replaces the earlier compatibility-backfill plan.

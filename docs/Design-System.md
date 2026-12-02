@@ -1387,3 +1387,23 @@ keep neutral labels; matching and sequence previews show their saved correct ord
 Wrap long headings and stack at the existing breakpoint. Save remains disabled
 until the current source has a successful preview. Use Add units to draft for append.
 The example is an explicitly loaded draft template, never seeded catalog content.
+
+## Sign-library video and image demonstrations
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian-approved administrator/learner sample and implementation request
+Scope: AdminSigns, SignImagesEditor, SignMedia, lesson material and sign previews
+Supersedes: video-only sign previews and the earlier deferral of sign-image authoring
+
+Retain the existing searchable list and detail editor in the workspace shell. Show
+video first and an ordered image collection beneath it. Labels are optional;
+accessible image descriptions are required. Use neutral repeated rows, existing
+shared form controls, primary/secondary buttons and reorder/remove icon buttons.
+Image edits are staged until Save images; include Discard and unsaved-change guards.
+Reuse shared skeletons, retryable media states and the workspace AppDialog. Preserve
+the whole hand with contain sizing. Thumbnails select an image, Enlarge opens a
+keyboard-accessible dialog. Image-only and single-image signs need no artificial
+stages. Stack rows and actions at phone widths without horizontal scrolling.
+Published text stays read-only; media maintenance updates linked lesson material.
+Do not use generated mockup hands as learning material; administrators supply the
+reviewed photographs and videos. Image question options remain a separate update.

@@ -1,3 +1,4 @@
+import {withSignImages} from './signImages.js';
 import {Router} from 'express';
 import type {Sql,TransactionSql} from 'postgres';
 import {heartState,validUuid} from './gamification.js';
@@ -47,7 +48,7 @@ export function createLearningReader(sql:Sql){
    join enrollments e on e.course_id=c.id where l.id=${req.params.id} and e.user_id=${res.locals.user.id} and l.is_published and u.is_published and c.is_published`;
   if(!lesson)throw Error('lesson_unavailable');
   const signs=await sql`select s.* from lesson_signs ls join signs s on s.id=ls.sign_id where ls.lesson_id=${lesson.id} and s.is_published order by ls.sort_order`;
-  res.json({...lesson,exercises:[],signs});
+  res.json({...lesson,exercises:[],signs:await withSignImages(sql,signs)});
  }));
  router.get('/curriculum/lessons/:id',safe(async(req:any,res:any)=>{
   const rows=await learningRows(sql,res.locals.user.id),lesson=rows.find(r=>r.lesson_id===req.params.id);

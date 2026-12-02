@@ -1,3 +1,10 @@
+# Sign-library image extension — 3 December 2026
+
+The active target now contains **23 application tables**, including `sign_images`.
+See [Learning-ER-Schema.md](Learning-ER-Schema.md) for current fields and relationships
+and [Sign-Library-Media.md](../Sign-Library-Media.md) for upload/access behavior.
+The 22-table count below describes the preceding relational transition.
+
 # Active learning schema correction — 2 December 2026
 
 The authoritative active learning dictionary and relationships are now in

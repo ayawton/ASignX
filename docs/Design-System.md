@@ -1407,3 +1407,17 @@ stages. Stack rows and actions at phone widths without horizontal scrolling.
 Published text stays read-only; media maintenance updates linked lesson material.
 Do not use generated mockup hands as learning material; administrators supply the
 reviewed photographs and videos. Image question options remain a separate update.
+
+## Exercise video playback and paused previews
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian request for looping exercise videos and a visible paused preview
+Scope: ExerciseChoices, CurriculumAnswer and shared SignVideo
+Supersedes: click-to-play matching/sequencing clips and preload-none paused videos
+
+Exercise demonstrations and choice/matching/sequencing clips autoplay muted and
+loop. Clips in one question share a playback group so starting one does not pause
+its peers. Keep visible playback controls. Shared video playback preloads frames;
+non-autoplay demonstrations seek just into the recording on metadata load to
+show a real frame before Play rather than a blank rectangle. No fabricated poster
+or extra uploaded image is required. Browser autoplay restrictions still apply.

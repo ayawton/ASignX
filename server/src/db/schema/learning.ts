@@ -35,6 +35,7 @@ export const signs = pgTable('signs', {
     id: id(), gloss: varchar('gloss', { length: 100 }).notNull().unique(),
     meaning: text('meaning').notNull(), category: varchar('category', { length: 60 }),
     instructions: text('instructions'), demoPath: text('demo_path'),
+    mediaPreviews: jsonb('media_previews').notNull().default({}),
     isPublished: boolean('is_published').notNull().default(false), createdAt: instant('created_at'),
 }, t => [
     check('signs_gloss_nonblank', sql`length(btrim(${t.gloss})) > 0`),

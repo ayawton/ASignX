@@ -14,7 +14,7 @@ export async function createFinalGuestDatabase(catalog:Sql){
   for(const folder of(await readdir(root)).sort())await database.exec(await readFile(new URL(folder+'/migration.sql',root),'utf8'));
   const snapshot=await catalog.begin('isolation level repeatable read read only',async tx=>({
    courses:await tx`select * from courses where is_published`,
-   signs:await tx`select * from signs where is_published`,
+   signs:(await tx`select * from signs where is_published`).map(s=>({...s,media_previews:s.media_previews??{}})),
    sign_images:(await tx`select to_regclass('public.sign_images') is not null as available`)[0]?.available?await tx`select i.* from sign_images i join signs s on s.id=i.sign_id where s.is_published`:[],
    units:await tx`select u.* from units u join courses c on c.id=u.course_id where u.is_published and c.is_published`,
    lessons:await tx`select l.* from lessons l join units u on u.id=l.unit_id join courses c on c.id=u.course_id where l.is_published and u.is_published and c.is_published`,

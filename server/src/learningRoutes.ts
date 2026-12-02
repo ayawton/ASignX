@@ -1,3 +1,4 @@
+import {createMediaPreviewReader} from './mediaPreviews.js';
 import {withSignImages} from './signImages.js';
 import {Router} from 'express';
 import type {Sql,TransactionSql} from 'postgres';
@@ -28,7 +29,7 @@ export async function completeLearningMaterial(tx:Tx,user:string,id:string){
  await preserveLearningUnlocks(tx,row.enrollment_id);return {completed:true,...(award?{run:{id:award.id,completed_at:award.awarded_at,xp_earned:award.amount,perfect:false}}:{})};
 }
 export function createLearningReader(sql:Sql){
- const router=Router();router.use(createLearningRecognition(sql,true));
+ const router=Router();router.use(createMediaPreviewReader(sql));router.use(createLearningRecognition(sql,true));
  router.param('id',(_req,res,next,value)=>{if(!validUuid(value)){res.status(400).json({error:'Choose a valid learning item.'});return;}next();});
  router.use(['/lesson-recognition','/lessons/:id/recognition'],(_req,res)=>res.status(410).json({error:'Use the updated exercise camera controls.'}));
  router.get(['/curriculum/catalog','/learning/catalog'],safe(async(_req:any,res:any)=>res.json(await readLearningCatalog(sql,res.locals.user.id))));

@@ -8,7 +8,7 @@ export async function withSignImages(sql:Sql,signs:any[]){
  const [schema]=await sql`select to_regclass('public.sign_images') is not null as available`;
  if(!schema?.available)return signs.map(s=>({...s,images:[]}));
  const rows=await sql`select id,sign_id,image_path,label,alt_text,sort_order from sign_images where sign_id=any(${signs.map(s=>s.id)}::uuid[]) order by sort_order`;
- return signs.map(s=>({...s,images:rows.filter(i=>i.sign_id===s.id)}));
+ return signs.map(s=>({...s,images:rows.filter(i=>i.sign_id===s.id).map(i=>({...i,preview:s.media_previews?.[i.image_path]??null}))}));
 }
 export function validateImageManifest(value:unknown,sign:string):SignImage[]{
  if(!Array.isArray(value)||value.length>20)throw Error('Choose at most 20 images.');

@@ -1,0 +1,1 @@
+ALTER TABLE "signs" ADD COLUMN "media_previews" jsonb DEFAULT '{}' NOT NULL;

@@ -11,6 +11,7 @@ export default function ProgressiveMedia({path,bucket,preview,ready=false,video=
  const tiny=preview||(loaded?.path===path?loaded.preview:null)
  const valid=tiny?.data?.startsWith('data:image/jpeg;base64,')
  return <div className={`progressive-media${video?' is-video':''}${ready?' is-ready':''} ${className}`} aria-busy={!ready}>
+  {!ready&&<span className="sr-only" role="status">Loading media.</span>}
   {!ready&&<div className="progressive-media-placeholder" aria-hidden="true">{valid?<img className="progressive-media-blur" src={tiny.data} alt=""/>:<VideoSkeleton label="Loading media."/>}</div>}
   <div className="progressive-media-content">{children}</div>
  </div>

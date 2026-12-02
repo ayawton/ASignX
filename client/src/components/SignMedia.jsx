@@ -6,16 +6,16 @@ import {VideoSkeleton} from './Skeleton'
 import AppDialog from './AppDialog'
 import './SignMedia.css'
 
-export function SignImage({image}) {
+export function SignImage({image,onAvailabilityChange}) {
  const [readyPath,setReadyPath]=useState(null)
  const [source,setSource]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0)
  const path=image.preview_url||image.image_path
- useEffect(()=>{let active=true;setSource(null);setError(false)
+ useEffect(()=>{let active=true;setSource(null);setReadyPath(null);setError(false)
   if(image.preview_url){setSource({path,url:image.preview_url});return}
   async function load(){try{if(!supabase)throw Error();const {data,error}=await supabase.storage.from('sign-images').createSignedUrl(image.image_path,3600);if(error)throw error;if(active)setSource({path,url:data.signedUrl})}catch{if(active)setError(true)}}
   load();return()=>{active=false}
  },[path,image.image_path,image.preview_url,retry])
- return <ProgressiveMedia className="sign-image-frame" path={path} bucket="sign-images" preview={image.preview} ready={readyPath===path}>{error?<div role="alert"><p>Image unavailable.</p><button className="text-link" type="button" onClick={()=>setRetry(v=>v+1)}>Retry image</button></div>:source?.path===path?<img key={source.url} src={source.url} alt={image.alt_text||'New sign image preview'} onLoad={()=>setReadyPath(path)} onError={()=>setError(true)} />:<VideoSkeleton label="Loading sign image."/>}</ProgressiveMedia>
+ return <ProgressiveMedia className="sign-image-frame" path={path} bucket="sign-images" preview={image.preview} ready={readyPath===path||Boolean(error)}>{error?<div role="alert"><p>Image unavailable.</p><button className="text-link" type="button" onClick={()=>setRetry(v=>v+1)}>Retry image</button></div>:source?.path===path?<img key={source.url} src={source.url} alt={image.alt_text||'New sign image preview'} onLoad={()=>{setReadyPath(path);onAvailabilityChange?.(true)}} onError={()=>{setError(true);onAvailabilityChange?.(false)}} />:<VideoSkeleton label="Loading sign image."/>}</ProgressiveMedia>
 }
 export default function SignMedia({sign,autoPlay=false,loop=false}) {
  const images=sign.images||[],[selected,setSelected]=useState(null),[enlarged,setEnlarged]=useState(false)

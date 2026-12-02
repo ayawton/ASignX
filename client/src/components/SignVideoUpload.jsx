@@ -1,3 +1,4 @@
+import {createFilePreview,saveFilePreview} from '../data/mediaPreview'
 import { useRef, useState } from 'react'
 import { api, supabase } from '../auth'
 import SignVideo from './SignVideo'
@@ -17,11 +18,12 @@ export default function SignVideoUpload({sign,disabled,onBusy,onSaved}){
    const header=new Uint8Array(await file.slice(0,12).arrayBuffer())
    if(String.fromCharCode(...header.slice(4,8))!=='ftyp')throw new Error('This file does not have a recognized MP4 header.')
    if(!supabase)throw new Error('Media service is not configured.')
+   let preview;try{preview=await createFilePreview(file)}catch{setNotice('Video upload will use the standard loading placeholder.')}
    path=`signs/${sign.id}/${crypto.randomUUID()}.mp4`
    const {error:uploadError}=await supabase.storage.from('sign-videos').upload(path,file,{contentType:'video/mp4',cacheControl:'3600',upsert:false})
    if(uploadError)throw uploadError
    await api(`/admin/signs/${sign.id}/video`,{method:'POST',body:JSON.stringify({demo_path:path})})
-   attached=true;onSaved(path);setFile(null);if(input.current)input.current.value=''
+   attached=true;if(preview){try{await saveFilePreview(api,sign.id,path,preview)}catch{setNotice('Video saved. Its blurred preview could not be saved yet.')}}onSaved(path);setFile(null);if(input.current)input.current.value=''
    if(sign.demo_path){try{const {error}=await supabase.storage.from('sign-videos').remove([sign.demo_path]);if(error)setNotice('Video saved. The previous upload was retained; media used by saved exercises is protected.')}catch{setNotice('Video saved. The previous upload could not be cleaned up.')}}
   }catch(e){showErrorDialog({title:'Unable to upload video',message:e.message || 'Upload failed. Try again.'});setError(e.message || 'Upload failed. Try again.');if(path&&!attached&&supabase)await supabase.storage.from('sign-videos').remove([path])}
   finally{setBusy(false);onBusy(false)}

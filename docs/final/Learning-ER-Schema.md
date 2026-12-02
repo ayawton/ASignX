@@ -11,7 +11,7 @@ not a second active curriculum.
 | Table | Columns |
 |---|---|
 | profiles | id → auth.users, display_name, role, timezone, avatar, featured_achievements, leaderboard_visible, created_at, updated_at |
-| signs | id, gloss, meaning, category, instructions, demo_path, is_published, created_at |
+| signs | id, gloss, meaning, category, instructions, demo_path, media_previews, is_published, created_at |
 | sign_images | id, sign_id, image_path, label (optional), alt_text, sort_order, created_at |
 | courses | id, title, description, cover_config, is_published, created_at |
 | units | id, course_id, title, sort_order, is_published |

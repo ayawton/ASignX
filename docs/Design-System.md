@@ -1421,3 +1421,20 @@ its peers. Keep visible playback controls. Shared video playback preloads frames
 non-autoplay demonstrations seek just into the recording on metadata load to
 show a real frame before Play rather than a blank rectangle. No fabricated poster
 or extra uploaded image is required. Browser autoplay restrictions still apply.
+
+## Progressive image and video loading
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian-approved LQIP/blur-up loading across shared learning media
+Scope: SignVideo, SignImage, LearningImage and ProgressiveMedia
+Supersedes: empty full-media containers while source bytes load
+
+Reserve a 16:9 video frame and 4:3 image frame before network requests complete;
+use contain sizing so the full hand remains visible. Show a decorative tiny JPEG
+blurred preview while decoding the original. Replace it with the loaded image or
+video frame over 160ms, without resizing the frame. Respect reduced-motion settings.
+Keep the existing shared skeleton as fallback for media without a preview, and
+preserve retryable errors, controls, muted autoplay and exercise looping. Previews
+must be generated from the actual uploaded media, never fabricated signing imagery.
+This applies to learning media and previews; camera capture and vector UI artwork
+retain their current behavior. Draft preview metadata follows media permissions.

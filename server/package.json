@@ -22,7 +22,8 @@
     "db:rehearse-curriculum": "npm run build && node scripts/rehearse-curriculum.mjs",
     "db:learning:check": "tsx scripts/curriculum-transition.ts --check",
     "db:learning:rehearse": "npm run build && node scripts/rehearse-curriculum.mjs",
-    "storage:update": "node scripts/update-sign-buckets.mjs"
+    "storage:update": "node scripts/update-sign-buckets.mjs",
+    "storage:previews": "node scripts/backfill-media-previews.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.11",

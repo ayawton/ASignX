@@ -1,3 +1,4 @@
+import {saveFilePreview} from '../data/mediaPreview'
 import {useEffect,useRef,useState} from 'react'
 import {ArrowUp,ArrowDown,Trash2} from 'lucide-react'
 import {api,supabase} from '../auth'
@@ -23,6 +24,7 @@ export default function SignImagesEditor({sign,disabled,onBusy,onDirty,onSaved})
   try{if(!supabase)throw Error('Media service is not configured.')
    for(const image of rows.filter(i=>i.file)){const {error}=await supabase.storage.from('sign-images').upload(image.image_path,image.file,{contentType:image.file.type,upsert:false});if(error)throw error;uploaded.push(image.image_path)}
    const result=await api(`/admin/signs/${sign.id}/images`,{method:'PUT',body:JSON.stringify({expected_images:imageManifest(saved),images:imageManifest(rows)})})
+   for(const image of rows.filter(i=>i.file&&i.preview)){try{await saveFilePreview(api,sign.id,image.image_path,image.preview);const savedImage=result.images.find(i=>i.id===image.id);if(savedImage)savedImage.preview=image.preview}catch{setNotice('Images saved. Some blurred previews could not be saved yet.')}}
    setRows(result.images);setSaved(result.images);onSaved(result.images);release();showSuccessToast('Sign images saved.');await cleanup(result.removed_paths)
   }catch(e){setError(e.message||'Images could not be saved.');if(uploaded.length&&supabase){try{await supabase.storage.from('sign-images').remove(uploaded)}catch{setNotice('Some unattached uploads could not be cleaned up.')}setError((e.message||'Images could not be saved.')+' Reload the sign before retrying if the save response was interrupted.')}}finally{flight.current=false;setBusy(false);onBusy(false)}
  }

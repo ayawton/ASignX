@@ -85,3 +85,41 @@ conflict preservation, empty-bucket-only cleanup and reruns. Client checks cover
 sign-videos preference and legacy playback fallback. The live Storage update was
 not executed: the local server environment has no privileged Storage key. Apply
 the new migration and run the documented Storage command locally to finish cutover.
+
+## Blur-up previews — 3 December 2026
+
+The shared media loader reserves its dimensions and shows a tiny blurred JPEG until
+the full image or video frame decodes, then fades the original in. New image/video
+uploads generate previews automatically in the browser. Each is approximately 1 KB
+(the accepted cap is 4 KB), with original width/height metadata. No recording is
+recompressed or replaced. Media without a preview uses the shared skeleton fallback.
+
+The additive `media_blur_previews` migration adds one JSONB column,
+`signs.media_previews`, keyed by immutable object path. The application table count
+remains 23. Old preview entries remain available to saved exercise revisions.
+Private/admin preview writes validate path ownership and small JPEG metadata;
+learners/guests can read metadata only where media is readable. Guest snapshots
+include previews. No image/video bucket or filename is changed.
+
+From server, initialize existing uploads after applying the migration:
+
+```powershell
+npm run db:migrate
+npm run storage:previews
+npm run storage:previews -- --apply
+```
+
+The preview command audits by default. --apply uses the existing local privileged
+Storage key and headless Edge/Chrome to decode originals and store only tiny preview
+metadata via an atomic database function. It does not modify or delete source media.
+Set CHROME_PATH if the browser is not in a standard location. Windows Edge is
+auto-detected and launched hidden. A rerun skips already-generated previews; failed
+items are reported by object path. Refresh the website afterward; start a fresh
+guest session to include new preview metadata in its isolated snapshot.
+
+Preview validation: all 97 server tests, the full client checks and production
+build passed. Browser checks at 1440/768/390px confirmed a blurred preview before
+full-image readiness, its replacement afterward, unchanged frame dimensions and
+no page overflow. Existing-media backfill was not run because the direct database
+connection for the additive migration was blocked (EACCES). Run the documented
+migration and preview commands locally; the original uploads remain untouched.

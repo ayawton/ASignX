@@ -1,3 +1,4 @@
+import {createMediaPreviewAdmin} from './mediaPreviews.js';
 import {Router} from 'express';
 import {randomUUID} from 'node:crypto';
 import type {Sql,TransactionSql} from 'postgres';
@@ -22,7 +23,7 @@ export async function createLearningItem(tx:Tx,kind:Kind,parent:string,id:string
  await tx.unsafe(`insert into ${scope.table}(id,${scope.parent},title,sort_order) values($1,$2,$3,$4)`,[id,parent,title,order!.n]);return {id,duplicate:false};
 }
 export function createLearningAdmin(sql:Sql){
- const router=Router();
+ const router=Router();router.use(createMediaPreviewAdmin(sql));
  router.use(createLearningImport(sql));
  router.param('id',(_req,res,next,value)=>{if(!validUuid(value)){res.status(400).json({error:'Choose a valid content item.'});return;}next();});
  router.patch('/courses/:id/lessons/order',(_req,res)=>res.status(410).json({error:'Reorder lessons within their unit in the curriculum editor.'}));

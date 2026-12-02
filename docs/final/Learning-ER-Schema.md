@@ -1,8 +1,8 @@
 # ASignLearn active schema
 
-2 December 2026. Authoritative target implemented by the relational transition.
+3 December 2026. Authoritative target includes the relational transition and sign-library images.
 This supersedes the parallel curriculum-table proposal and earlier table-count
-estimates. There are **22 active application tables**. Supabase manages `auth.users`
+estimates. There are **23 active application tables**. Supabase manages `auth.users`
 and Storage separately. The private learning archive is preservation storage,
 not a second active curriculum.
 
@@ -11,7 +11,8 @@ not a second active curriculum.
 | Table | Columns |
 |---|---|
 | profiles | id → auth.users, display_name, role, timezone, avatar, featured_achievements, leaderboard_visible, created_at, updated_at |
-| signs | id, gloss, meaning, category, instructions, demo_path, is_published, created_at |
+| signs | id, gloss, meaning, category, instructions, demo_path, media_previews, is_published, created_at |
+| sign_images | id, sign_id, image_path, label (optional), alt_text, sort_order, created_at |
 | courses | id, title, description, cover_config, is_published, created_at |
 | units | id, course_id, title, sort_order, is_published |
 | lessons | id, unit_id, title, content, sort_order, xp_reward, is_published |
@@ -33,9 +34,11 @@ Optional `answer_config` data holds interaction-specific keys and media metadata
 ordinary choices and their correctness are stored in `question_options`.
 Server-only answer keys are never projected to learners.
 
-Sign-image support is deferred. The later `sign_images` design allows zero or more
-images per sign with an optional admin label and display order. It is not part of
-this migration; no curriculum-specific image registry or uploader is active.
+The additive sign-library migration adds `sign_images`: zero to 20 ordered images
+per sign, optional administrator labels and required accessible descriptions.
+Existing demonstration videos remain on `signs.demo_path`. Image-only, video-only
+and combined demonstrations work in linked lesson material. Image question options
+remain deferred; there is no curriculum-specific image registry.
 
 ```mermaid
 erDiagram
@@ -45,6 +48,7 @@ erDiagram
     exercises ||--o{ exercise_questions : contains
     exercise_questions ||--o{ question_options : offers
     lessons ||--o{ lesson_signs : links
+    signs ||--o{ sign_images : demonstrates
     signs ||--o{ lesson_signs : illustrates
     signs o|--o{ exercise_questions : illustrates
     signs o|--o{ question_options : illustrates

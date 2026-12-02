@@ -13,7 +13,7 @@ RUN node --input-type=module -e "import { writeFile } from 'node:fs/promises'; i
 # Build this target separately for one-off migrations and db:check.
 FROM build AS migrations
 COPY drizzle.config.ts ./
-COPY scripts/check-db.ts ./scripts/check-db.ts
+COPY scripts ./scripts
 CMD ["npm", "run", "db:migrate"]
 
 FROM node:24-bookworm-slim AS runtime
@@ -23,6 +23,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/guest-template.tar.gz ./guest-template.tar.gz
+COPY scripts ./scripts
 USER node
 CMD ["node", "dist/index.js"]

@@ -1,7 +1,8 @@
+import {memo} from 'react'
 import MarkdownContent from './MarkdownContent'
 import { CheckCircle2 } from 'lucide-react'
 const names={multiple_choice:'Multiple choice',matching:'Match sign videos',sequencing:'Arrange a sequence',camera:'Sign with camera',fingerspelling:'Fingerspell a word'}
-export default function CourseImportOutline({units}) {
+function CourseImportOutline({units}) {
     return <ol className="import-outline import-units">{units.map((unit,ui)=><li key={unit.id}>
         <h3>Unit {ui+1}: {unit.title}</h3>
         <ol className="import-outline">{unit.lessons.map((lesson,li)=><li key={lesson.id}>
@@ -32,3 +33,5 @@ export default function CourseImportOutline({units}) {
         </li>)}</ol>
     </li>)}</ol>
 }
+
+export default memo(CourseImportOutline)

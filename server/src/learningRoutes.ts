@@ -1,3 +1,5 @@
+import {createMediaPreviewReader} from './mediaPreviews.js';
+import {withSignImages} from './signImages.js';
 import {Router} from 'express';
 import type {Sql,TransactionSql} from 'postgres';
 import {heartState,validUuid} from './gamification.js';
@@ -27,7 +29,7 @@ export async function completeLearningMaterial(tx:Tx,user:string,id:string){
  await preserveLearningUnlocks(tx,row.enrollment_id);return {completed:true,...(award?{run:{id:award.id,completed_at:award.awarded_at,xp_earned:award.amount,perfect:false}}:{})};
 }
 export function createLearningReader(sql:Sql){
- const router=Router();router.use(createLearningRecognition(sql,true));
+ const router=Router();router.use(createMediaPreviewReader(sql));router.use(createLearningRecognition(sql,true));
  router.param('id',(_req,res,next,value)=>{if(!validUuid(value)){res.status(400).json({error:'Choose a valid learning item.'});return;}next();});
  router.use(['/lesson-recognition','/lessons/:id/recognition'],(_req,res)=>res.status(410).json({error:'Use the updated exercise camera controls.'}));
  router.get(['/curriculum/catalog','/learning/catalog'],safe(async(_req:any,res:any)=>res.json(await readLearningCatalog(sql,res.locals.user.id))));
@@ -47,7 +49,7 @@ export function createLearningReader(sql:Sql){
    join enrollments e on e.course_id=c.id where l.id=${req.params.id} and e.user_id=${res.locals.user.id} and l.is_published and u.is_published and c.is_published`;
   if(!lesson)throw Error('lesson_unavailable');
   const signs=await sql`select s.* from lesson_signs ls join signs s on s.id=ls.sign_id where ls.lesson_id=${lesson.id} and s.is_published order by ls.sort_order`;
-  res.json({...lesson,exercises:[],signs});
+  res.json({...lesson,exercises:[],signs:await withSignImages(sql,signs)});
  }));
  router.get('/curriculum/lessons/:id',safe(async(req:any,res:any)=>{
   const rows=await learningRows(sql,res.locals.user.id),lesson=rows.find(r=>r.lesson_id===req.params.id);

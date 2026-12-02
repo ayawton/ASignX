@@ -21,7 +21,7 @@ function TextImport({ id }) {
     const [structureOpen, setStructureOpen] = useState(false)
     const [showBackToTop, setShowBackToTop] = useState(false)
     function backToTop() { previewHeading.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }
-    const [text, setText] = useState(''), [preview, setPreview] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [course, setCourse] = useState(null), [loadError, setLoadError] = useState('')
+    const [text, setText] = useState(''), [preview, setPreview] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [course, setCourse] = useState(null), [loadError, setLoadError] = useState(''), [saving, setSaving] = useState(false)
     const template = id ? lessonsTemplate : courseTemplate, back = id ? `/dashboard/admin/courses/${id}` : '/dashboard/admin/courses'
     useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
     useEffect(() => { if (!id) return; let active = true; api(`/admin/courses/${id}`).then(value => { if (active) setCourse(value) }).catch(e => { if (active) setLoadError(e.message) }); return () => { active = false } }, [id])
@@ -56,8 +56,8 @@ function TextImport({ id }) {
         try { const value = await api(id ? `/admin/courses/${id}/import/preview` : '/admin/courses/import/preview', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) { setPreview(value); showPreview() } } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
     }
     async function save() {
-        if (busy || !preview || unavailable) return; setBusy(true); setError(''); requestId.current ??= crypto.randomUUID()
-        try { const result = await api(id ? `/admin/courses/${id}/import` : '/admin/courses/import', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) { showSuccessToast(id ? 'Units added to the draft course.' : 'Draft course imported.'); navigate(`/dashboard/admin/courses/${result.id}`) } } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
+        if (busy || !preview || unavailable) return; setSaving(true); setBusy(true); setError(''); requestId.current ??= crypto.randomUUID()
+        try { const result = await api(id ? `/admin/courses/${id}/import` : '/admin/courses/import', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) { showSuccessToast(id ? 'Units added to the draft course.' : 'Draft course imported.'); navigate(`/dashboard/admin/courses/${result.id}`) } } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) { setBusy(false); setSaving(false) } }
     }
     return <section className="admin-authoring studio-section studio-page course-text-import editor-workspace">
         <Link className="text-link editor-back-link" to={back}>
@@ -226,7 +226,7 @@ function TextImport({ id }) {
                         <div className="import-card-actions">
                             <Link className="text-link" to={back}>Cancel</Link>
                             <button className="btn" type="button" onClick={save} disabled={busy || !preview}>
-                                {id ? 'Add units to draft' : 'Create draft course'}
+                                {saving ? 'Saving draft…' : id ? 'Add units to draft' : 'Create draft course'}
                             </button>
                         </div>
                     </footer>

@@ -21,6 +21,7 @@ export const achievementColumns = ['is_secret', 'hint', 'tier', 'milestone_group
 export const applicationTables = [
   "profiles",
   "signs",
+  "sign_images",
   "courses",
   "units",
   "lessons",

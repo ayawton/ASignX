@@ -108,7 +108,7 @@ expiry apply. Camera or recognition failures are technical errors, not wrong ans
 
 ## Video behavior and privacy
 
-Videos use the existing signed learning-media URL flow, playback controls, replay,
+Videos use the existing signed sign-videos URL flow, playback controls, replay,
 loading, error and retry states. Exercise videos do not autoplay. Playing one pauses
 other videos. The radio answer sits outside the video controls, so playing a video
 does not select or submit that answer. Video choices use neutral numbered labels;

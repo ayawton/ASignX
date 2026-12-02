@@ -1,26 +1,27 @@
-import { useEffect,useRef,useState } from 'react'
+import { useEffect,useRef,useState,useId } from 'react'
 import { accountHeaders,api } from '../auth'
 import { createFrameStream } from '../recognition/frameStream'
 import CustomSelect from './CustomSelect'
 import SignVideo from './SignVideo'
 
-function SignItem({item}) {return <div>{item.videoPath&&<SignVideo path={item.videoPath} label={item.label||'Sign demonstration'}/>}<span>{item.label}</span></div>}
+function SignItem({item,playbackGroup}) {return <div>{item.videoPath&&<SignVideo autoPlay loop playbackGroup={playbackGroup} path={item.videoPath} label={item.label||'Sign demonstration'}/>}<span>{item.label}</span></div>}
 export default function CurriculumAnswer({question:q,runId,disabled,onChange}) {
  if(q.type==='camera'||q.type==='fingerspelling')return <Capture key={`${runId}:${q.id}`} question={q} runId={runId} disabled={disabled} onChange={onChange}/>
  return <Arrange key={`${runId}:${q.id}`} question={q} disabled={disabled} onChange={onChange}/>
 }
 function Arrange({question:q,disabled,onChange}) {
+ const playbackGroup=useId()
  const [pairs,setPairs]=useState({}),[order,setOrder]=useState(q.itemIds||[])
  useEffect(()=>{if(q.type==='sequencing'&&q.itemIds?.every(id=>q.items?.some(item=>item.id===id)))onChange({orderedItemIds:q.itemIds})},[q,onChange])
  const byId=new Map((q.items||[]).map(item=>[item.id,item]))
  if(q.type==='matching')return <div>{q.leftIds.map(id=><div className="lesson-navigation" key={id}>
-  {byId.has(id)?<SignItem item={byId.get(id)}/>:<span>Sign media unavailable</span>}
+  {byId.has(id)?<SignItem item={byId.get(id)} playbackGroup={playbackGroup}/>:<span>Sign media unavailable</span>}
   <CustomSelect aria-label={`Meaning for ${byId.get(id)?.label||'sign'}`} value={pairs[id]||''} disabled={disabled||!byId.has(id)} onChange={e=>{const next={...pairs,[id]:e.target.value};setPairs(next);onChange(q.leftIds.every(left=>next[left])?{pairs:q.leftIds.map(left=>({left,right:next[left]}))}:null)}}>
    <option value="">Choose its meaning</option>{q.rightIds.map(right=><option key={right} value={right}>{byId.get(right)?.label||'Meaning unavailable'}</option>)}
   </CustomSelect>
  </div>)}</div>
- if(q.type==='sequencing')return <div>{q.videoPath&&<SignVideo path={q.videoPath} label="Fingerspelling demonstration"/>}{order.map((id,index)=><div className="lesson-navigation" key={id}>
-  {byId.has(id)?<SignItem item={byId.get(id)}/>:<span>Sequence media unavailable</span>}
+ if(q.type==='sequencing')return <div>{q.videoPath&&<SignVideo autoPlay loop playbackGroup={playbackGroup} path={q.videoPath} label="Fingerspelling demonstration"/>}{order.map((id,index)=><div className="lesson-navigation" key={id}>
+  {byId.has(id)?<SignItem item={byId.get(id)} playbackGroup={playbackGroup}/>:<span>Sequence media unavailable</span>}
   {[-1,1].map(direction=><button type="button" className="btn btn-secondary" key={direction} disabled={disabled||!byId.has(id)||index+direction<0||index+direction>=order.length} aria-label={`Move item ${index+1} ${direction<0?'up':'down'}`} onClick={()=>{const next=[...order];[next[index],next[index+direction]]=[next[index+direction],next[index]];setOrder(next);onChange({orderedItemIds:next})}}>{direction<0?'Move up':'Move down'}</button>)}
  </div>)}</div>
  return <p role="alert">This question format is unavailable.</p>

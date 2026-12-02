@@ -35,11 +35,25 @@ export const signs = pgTable('signs', {
     id: id(), gloss: varchar('gloss', { length: 100 }).notNull().unique(),
     meaning: text('meaning').notNull(), category: varchar('category', { length: 60 }),
     instructions: text('instructions'), demoPath: text('demo_path'),
+    mediaPreviews: jsonb('media_previews').notNull().default({}),
     isPublished: boolean('is_published').notNull().default(false), createdAt: instant('created_at'),
 }, t => [
     check('signs_gloss_nonblank', sql`length(btrim(${t.gloss})) > 0`),
     check('signs_meaning_nonblank', sql`length(btrim(${t.meaning})) > 0`),
     pgPolicy('signs_read_published', { for: 'select', to: [anonRole, authenticatedRole], using: sql`${t.isPublished}` }),
+]).enableRLS();
+
+export const signImages = pgTable('sign_images', {
+    id: id(), signId: uuid('sign_id').notNull().references(() => signs.id, { onDelete: 'cascade' }),
+    imagePath: text('image_path').notNull(), label: varchar('label', { length: 100 }),
+    altText: varchar('alt_text', { length: 500 }).notNull(), sortOrder: integer('sort_order').notNull(),
+    createdAt: instant('created_at'),
+}, t => [
+    unique('sign_images_path_unique').on(t.imagePath), unique('sign_images_order_unique').on(t.signId, t.sortOrder),
+    check('sign_images_alt_nonblank', sql`length(btrim(${t.altText})) > 0`),
+    check('sign_images_order_positive', sql`${t.sortOrder} > 0`),
+    check('sign_images_owned_path', sql`${t.imagePath} ~ ('^signs/' || ${t.signId}::text || '/' || ${t.id}::text || '[.](png|jpg|webp)$')`),
+    pgPolicy('sign_images_read_published', { for: 'select', to: [anonRole, authenticatedRole], using: sql`exists(select 1 from public.signs s where s.id=${t.signId} and s.is_published)` }),
 ]).enableRLS();
 
 export const courses = pgTable('courses', {

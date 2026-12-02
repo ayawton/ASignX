@@ -1387,3 +1387,68 @@ keep neutral labels; matching and sequence previews show their saved correct ord
 Wrap long headings and stack at the existing breakpoint. Save remains disabled
 until the current source has a successful preview. Use Add units to draft for append.
 The example is an explicitly loaded draft template, never seeded catalog content.
+
+## Sign-library video and image demonstrations
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian-approved administrator/learner sample and implementation request
+Scope: AdminSigns, SignImagesEditor, SignMedia, lesson material and sign previews
+Supersedes: video-only sign previews and the earlier deferral of sign-image authoring
+
+Retain the existing searchable list and detail editor in the workspace shell. Show
+video first and an ordered image collection beneath it. Labels are optional;
+accessible image descriptions are required. Use neutral repeated rows, existing
+shared form controls, primary/secondary buttons and reorder/remove icon buttons.
+Image edits are staged until Save images; include Discard and unsaved-change guards.
+Reuse shared skeletons, retryable media states and the workspace AppDialog. Preserve
+the whole hand with contain sizing. Thumbnails select an image, Enlarge opens a
+keyboard-accessible dialog. Image-only and single-image signs need no artificial
+stages. Stack rows and actions at phone widths without horizontal scrolling.
+Published text stays read-only; media maintenance updates linked lesson material.
+Do not use generated mockup hands as learning material; administrators supply the
+reviewed photographs and videos. Image question options remain a separate update.
+
+## Exercise video playback and paused previews
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian request for looping exercise videos and a visible paused preview
+Scope: ExerciseChoices, CurriculumAnswer and shared SignVideo
+Supersedes: click-to-play matching/sequencing clips and preload-none paused videos
+
+Exercise demonstrations and choice/matching/sequencing clips autoplay muted and
+loop. Clips in one question share a playback group so starting one does not pause
+its peers. Keep visible playback controls. Shared video playback preloads frames;
+non-autoplay demonstrations seek just into the recording on metadata load to
+show a real frame before Play rather than a blank rectangle. No fabricated poster
+or extra uploaded image is required. Browser autoplay restrictions still apply.
+
+## Progressive image and video loading
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian-approved LQIP/blur-up loading across shared learning media
+Scope: SignVideo, SignImage, LearningImage and ProgressiveMedia
+Supersedes: empty full-media containers while source bytes load
+
+Reserve a 16:9 video frame and 4:3 image frame before network requests complete;
+use contain sizing so the full hand remains visible. Show a decorative tiny JPEG
+blurred preview while decoding the original. Replace it with the loaded image or
+video frame over 160ms, without resizing the frame. Respect reduced-motion settings.
+Keep the existing shared skeleton as fallback for media without a preview, and
+preserve retryable errors, controls, muted autoplay and exercise looping. Previews
+must be generated from the actual uploaded media, never fabricated signing imagery.
+This applies to learning media and previews; camera capture and vector UI artwork
+retain their current behavior. Draft preview metadata follows media permissions.
+
+## Server-generated preview maintenance
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian approval of FFmpeg/Sharp preview generation
+Scope: administrator media upload and maintenance controls
+Supersedes: client Canvas/headless-browser preview generation; the blur-up visual rule remains
+
+Generate blurred previews on the server after successful uploads. Keep upload
+success independent of preview processing. Reuse existing text-link buttons for
+Generate missing preview(s), disabled during other saves or unsaved image edits.
+Show queued/retry notices using the editor's existing status/error treatment.
+The media viewer retains its fixed frame, blur-up transition, reduced-motion
+support, skeleton fallback and normal playback controls.

@@ -7,7 +7,7 @@ import ExerciseChoices from '../components/ExerciseChoices'
 import Link from '../components/WorkspaceLink'
 import { updateHearts } from '../data/hearts'
 import CurriculumAnswer from '../components/CurriculumAnswer'
-import SignVideo from '../components/SignVideo'
+import SignMedia from '../components/SignMedia'
 
 export default function CurriculumLesson({id}) {
  const {user}=useAuth()
@@ -43,7 +43,7 @@ export default function CurriculumLesson({id}) {
    <div className="page-heading"><div><h1>{lesson.title}</h1><p>{user.role==='guest'?'Progress is saved for this guest session.':'Your answers are saved after each submission.'}</p></div></div>
    <article className="studio-lesson-card">
     {!run?<><h2>Lesson material</h2><MarkdownContent>{lesson.content||'Review this lesson before starting.'}</MarkdownContent>
-     {lesson.signs?.length>0&&<section><h3>Lesson signs</h3>{lesson.signs.map(sign=><article key={sign.id}><h4>{sign.gloss}</h4><MarkdownContent>{sign.meaning}</MarkdownContent><SignVideo path={sign.demo_path} label={sign.gloss}/>{sign.instructions&&<MarkdownContent>{sign.instructions}</MarkdownContent>}</article>)}</section>}
+     {lesson.signs?.length>0&&<section><h3>Lesson signs</h3>{lesson.signs.map(sign=><article key={sign.id}><h4>{sign.gloss}</h4><MarkdownContent>{sign.meaning}</MarkdownContent><SignMedia sign={sign}/>{sign.instructions&&<MarkdownContent>{sign.instructions}</MarkdownContent>}</article>)}</section>}
      {sessions.map(s=><div className="lesson-navigation" key={s.id}><h3>{s.title}</h3><button className="btn" disabled={busy} onClick={()=>action(async()=>{const started=await client.start(s.id);localStorage.setItem(restoreKey,started.run_id);setRun(await client.run(started.run_id))})}>{s.active_run_id?'Continue exercise':'Start exercise'}</button></div>)}
      {!sessions.length&&!materialOnly&&<div role="status"><h3>Exercises are not available yet</h3><p>You can review the lesson material. Return when exercises have been published.</p></div>}
      {materialOnly&&<button className="btn" disabled={busy} onClick={()=>action(async()=>{await client.material(id);setRetry(v=>v+1)})}>Mark material complete</button>}

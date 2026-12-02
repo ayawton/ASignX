@@ -1,5 +1,8 @@
 # ASignX
 
+Sign-library image uploads and the shared media viewer are documented in
+[Sign library media](docs/Sign-Library-Media.md), including the new additive migration.
+
 The corrected ASignLearn schema and migration/startup instructions are documented in
 [the relational transition runbook](docs/ASignLearn-Migration-Runbook.md) and
 [the active ER schema](docs/final/Learning-ER-Schema.md). Existing learning content

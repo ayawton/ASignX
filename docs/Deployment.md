@@ -138,7 +138,7 @@ Guest sessions end at logout, after one hour of inactivity, or on API restart.
 Keep guest traffic on one API replica unless routing guarantees API affinity.
 Smoke-test two independent guest sessions, logout, and admin denial.
 
-Provision `server/storage/learning-media.sql` separately using a trusted SQL
+Provision `server/storage/sign-videos.sql` separately using a trusted SQL
 connection. It creates a private bucket with a 20 MiB MP4 limit and admin upload,
 published playback and unreferenced-upload cleanup policies. Reapply it on
 existing environments to enable published demo playback for `/guest`. Verify
@@ -272,3 +272,15 @@ configured and tested for production use.
 Pricing and limits change. Check the provider's current pricing pages before
 selecting plans. Vercel Hobby is intended for personal noncommercial use; Railway
 is usage-billed, and Supabase video egress is separate from Railway/Vercel usage.
+
+### Preview-generation runtime
+
+Sign-media previews now use the production sharp and ffmpeg-static packages on the
+API server. The server Dockerfile installs them for the target platform via npm ci;
+it also includes migration/runtime scripts and the checked-in migration chain.
+No headless browser is required. FFMPEG_PATH can override the bundled executable.
+The server-only Supabase secret/service-role key must be configured for background
+preview downloads. Uploaded originals remain usable if preview generation fails.
+Run npm run storage:previews -- --apply in server to fill missing previews after
+the existing media_blur_previews migration. An API restart can interrupt the small
+in-process queue; use the backfill or administrator retry controls to recover.

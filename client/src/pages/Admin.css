@@ -895,3 +895,10 @@
 .curriculum-authoring .studio-lesson-card>section{margin-top:20px}
 .curriculum-authoring .studio-lesson-card .admin-actions{margin-block:12px}
 .curriculum-authoring .studio-lesson-card>section>.btn{margin-top:8px;margin-right:8px}
+.course-publication {
+  display: grid;
+  gap: 24px;
+  margin-block: 24px;
+}
+.course-publication > .btn { justify-self: start; }
+.course-publication .studio-lesson-card { margin-block: 0; }

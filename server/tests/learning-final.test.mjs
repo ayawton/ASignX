@@ -9,6 +9,8 @@ import {createFinalGuestDatabase} from '../dist/db/finalGuestDatabase.js';
 import express from 'express';
 import {createLearningReader,completeLearningMaterial} from '../dist/learningRoutes.js';
 import {createLearningAdmin} from '../dist/learningAdmin.js';
+import {writeLearningImport} from '../dist/learningImportWrite.js';
+import {reviewCoursePublication,publishCourseContents} from '../dist/learningPublication.js';
 const final='20261202125609_relational_learning_transition';
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 async function setup(){
@@ -52,6 +54,69 @@ function connection(db){
   {unsafe:async(sql,values)=>(await target.query(sql,values)).rows});
  const sql=tag(db);sql.begin=(mode,fn)=>db.transaction(tx=>(typeof mode==='function'?mode:fn)(tag(tx)));return sql;
 }
+
+test('bulk publication validates drafts, rejects stale reviews and rolls back late failures',async()=>{
+ const {db,apply}=await setup();try{
+  await apply();const sql=connection(db),verify=async()=>{};
+  await db.query('insert into courses(id,title) values($1,$2)',[id(8000),'Publish fixture']);
+  const q={id:id(8004),type:'multiple_choice',prompt:'Choose A',xpValue:2,options:[{id:id(8005),text:'A'},{id:id(8006),text:'B'}],correctOptionId:id(8005)};
+  await sql.begin(tx=>writeLearningImport(tx,id(8000),[{id:id(8001),title:'Unit',lessons:[{id:id(8002),title:'Lesson',content:'Learn A',xp_reward:2,linked:[],exercises:[{id:id(8003),title:'Practice',required:true,questions:[q]}]}]}],1,[]));
+  const review=()=>sql.begin(tx=>reviewCoursePublication(tx,id(8000),verify));
+  const publish=token=>sql.begin(tx=>publishCourseContents(tx,id(8000),token,verify));
+  const original=await review();assert.deepEqual(original.issues,[]);assert.equal(original.counts.questions,1);
+  assert.equal((await db.query('select is_published from courses')).rows[0].is_published,false);
+  await db.query("update lessons set content='Edited material'");
+  assert.equal((await publish(original.token)).stale,true);
+  await db.query('update lessons set xp_reward=1');
+  assert.match((await review()).issues[0].message,/budget/);
+  const invalid=await review();assert.equal((await publish(invalid.token)).published,false);
+  assert.equal((await db.query('select is_published from courses')).rows[0].is_published,false);
+  await db.query('update lessons set xp_reward=2');
+  await sql.begin(tx=>saveLearningRevision(tx,id(8003),1,[{...q,promptVideoPath:'videos/missing.mp4'}],false));
+  assert.match((await review()).issues[0].message,/video/);
+  await sql.begin(tx=>saveLearningRevision(tx,id(8003),2,[{id:q.id,type:'camera',prompt:'Sign A',target:'A',xpValue:2}],false));
+  const unsupported=await sql.begin(tx=>reviewCoursePublication(tx,id(8000),async()=>{throw Error('unsupported_revision')}));
+  assert.match(unsupported.issues[0].message,/camera targets/);
+  await sql.begin(tx=>saveLearningRevision(tx,id(8003),3,[q],false));
+  await db.exec(`create function reject_bulk_publish() returns trigger language plpgsql as $$begin if new.is_published then raise exception 'fixture publish failure';end if;return new;end$$;
+   create trigger reject_bulk before update on exercises for each row execute function reject_bulk_publish();`);
+  const valid=await review();await assert.rejects(publish(valid.token),/fixture publish failure/);
+  for(const table of ['courses','units','lessons','exercises'])assert.equal((await db.query(`select count(*)::int n from ${table} where is_published`)).rows[0].n,0);
+  await db.exec('drop trigger reject_bulk on exercises;drop function reject_bulk_publish()');
+  assert.equal((await publish(valid.token)).published,true);
+  for(const table of ['courses','units','lessons','exercises'])assert.equal((await db.query(`select count(*)::int n from ${table} where is_published`)).rows[0].n,1);
+  assert.equal((await db.query('select count(*)::int n from exercise_revisions')).rows[0].n,4,'publishing keeps immutable revision identities');
+  await db.query('update courses set is_published=false');
+  assert.match((await review()).issues[0].message,/restore/,'archived courses cannot be bulk restored');
+ }finally{await db.close()}
+});
+
+test('large fresh drafts use bounded bulk writes and preserve question answers and revisions',async()=>{
+ const {db,apply}=await setup();try{
+  await apply();await db.query('insert into courses(id,title) values($1,$2)',[id(9000),'Bulk import']);
+  const exercises=Array.from({length:50},(_,e)=>({id:id(10000+e),title:`Exercise ${e}`,required:e!==49,questions:Array.from({length:10},(_,q)=>({
+   id:id(20000+e*10+q),type:'multiple_choice',prompt:`Question ${e}/${q}`,xpValue:2,
+   options:Array.from({length:4},(_,o)=>({id:id(30000+e*40+q*4+o),text:`Choice ${o}`})),correctOptionId:id(30000+e*40+q*4+2)
+  }))}));
+  const units=[{id:id(9001),title:'Unit',lessons:[{id:id(9002),title:'Lesson',content:'Material',xp_reward:5,linked:[],exercises}]}];
+  let writes=0;
+  await connection(db).begin(async tx=>{
+   const counted=async(parts,...values)=>{writes++;return tx(parts,...values)};
+   await writeLearningImport(counted,id(9000),units,3,[]);
+  });
+  assert.equal(writes,6,'one statement per populated table, regardless of question count');
+  const counts=(await db.query(`select (select count(*) from exercise_questions)::int questions,
+   (select count(*) from question_options)::int options,(select count(*) from exercise_revisions)::int revisions,
+   (select count(*) from question_options where is_correct)::int correct,
+   (select sum(xp_value) from exercise_questions)::int xp`)).rows[0];
+  assert.deepEqual(counts,{questions:500,options:2000,revisions:50,correct:500,xp:1000});
+  assert.equal((await db.query('select sort_order from units')).rows[0].sort_order,3);
+  assert.deepEqual((await db.query('select questions from exercise_revisions where exercise_id=$1',[exercises[0].id])).rows[0].questions,exercises[0].questions);
+  assert.equal((await db.query('select count(*)::int n from exercises where is_published or not is_required')).rows[0].n,1);
+  await assert.rejects(connection(db).begin(tx=>writeLearningImport(tx,id(9000),units,3,[])),/duplicate key/);
+  assert.equal((await db.query('select count(*)::int n from exercise_questions')).rows[0].n,500);
+ }finally{await db.close()}
+});
 test('archive transition preserves original XP, badges and content without importing it into the active hierarchy',async()=>{
  const {db,apply}=await setup();try{
   await db.exec(`insert into auth.users(id,email_confirmed_at,raw_user_meta_data) values('${id(1)}',now(),'{"display_name":"Existing learner"}');

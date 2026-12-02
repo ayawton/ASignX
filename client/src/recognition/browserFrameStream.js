@@ -37,6 +37,41 @@ async function loadSequenceModels(ort) {
  return { sequence, allSigns }
 }
 
+export function videoAspectScale(video) {
+ return video?.videoWidth > 0 && video?.videoHeight > 0
+  ? (3 * video.videoWidth) / (4 * video.videoHeight)
+  : 1
+}
+
+export function selectPrediction(logits, metadata, kind) {
+ const peak = Math.max(...logits)
+ let sum = 0
+ for (let i = 0; i < logits.length; i++) sum += Math.exp(logits[i] - peak)
+ const peakIndex = logits.indexOf(peak)
+ const confidence = 1 / sum
+ const cosineScale = metadata.cosine_scale
+ const minCosine = metadata.min_cosine
+ const cosineOk = !(Number.isFinite(cosineScale) && cosineScale > 0 && Number.isFinite(minCosine))
+  || peak / cosineScale >= minCosine
+ const rawLabel = metadata.labels[peakIndex]
+ const label = confidence >= .8 && cosineOk && rawLabel !== 'BACKGROUND' ? rawLabel?.replaceAll('_', ' ') : null
+ let alternatives
+ if (kind === 'static' && label) {
+  let runnerUp = null
+  let runnerProb = 0
+  for (let i = 0; i < logits.length; i++) {
+   if (i === peakIndex || metadata.labels[i] === 'BACKGROUND') continue
+   const prob = Math.exp(logits[i] - peak) / sum
+   if (prob > runnerProb) {
+    runnerProb = prob
+    runnerUp = metadata.labels[i]
+   }
+  }
+  alternatives = runnerUp && runnerProb >= .03 ? [{ label: runnerUp, confidence: runnerProb }] : []
+ }
+ return [label, confidence, alternatives]
+}
+
 async function createBrowserRecognizer({ staticOnly = false } = {}) {
  coreRuntime ??= loadCoreRuntime().catch(error => { coreRuntime = undefined; throw error })
  const { vision, ort, files, staticModel } = await coreRuntime
@@ -75,29 +110,7 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
    const outputs = await session.run({ [metadata.input_name]: input }, [metadata.output_name])
    const output = outputs[metadata.output_name]
    try {
-    const logits = output.data
-    const peak = Math.max(...logits)
-    let sum = 0
-    for (let i = 0; i < logits.length; i++) sum += Math.exp(logits[i] - peak)
-    const peakIndex = logits.indexOf(peak)
-    const confidence = 1 / sum
-    const rawLabel = metadata.labels[peakIndex]
-    const label = confidence >= .8 && rawLabel !== 'BACKGROUND' ? rawLabel?.replaceAll('_', ' ') : null
-    let alternatives
-    if (kind === 'static' && label) {
-     let runnerUp = null
-     let runnerProb = 0
-     for (let i = 0; i < logits.length; i++) {
-      if (i === peakIndex) continue
-      const prob = Math.exp(logits[i] - peak) / sum
-      if (prob > runnerProb) {
-       runnerProb = prob
-       runnerUp = metadata.labels[i]
-      }
-     }
-     alternatives = runnerUp && runnerProb >= .03 ? [{ label: runnerUp, confidence: runnerProb }] : []
-    }
-    return [label, confidence, alternatives]
+    return selectPrediction(output.data, metadata, kind)
    } finally { output.dispose() }
   } finally { input.dispose() }
  }
@@ -120,7 +133,7 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
    })
    const body = face && bodyLandmarks(pose.detectForVideo(video, timestamp).landmarks[0],
     face.detectForVideo(video, timestamp).faceLandmarks[0])
-   const output = await engine.process(hands, timestamp, body)
+   const output = await engine.process(hands, timestamp, body, videoAspectScale(video))
    return { ...output, handX }
   },
  }

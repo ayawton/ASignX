@@ -11,7 +11,7 @@ export default memo(function CameraPanel({ active, onStart, onStop, onVideoReady
    if (!navigator.mediaDevices?.getUserMedia) { setStatus('unavailable'); return }
    setStatus('connecting')
    try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
     if (cancelled) { stream.getTracks().forEach(t => t.stop()); return }
     if (video.current) { video.current.srcObject = stream; await video.current.play() }
     if (cancelled) { stream.getTracks().forEach(t => t.stop()); return }

@@ -11,7 +11,7 @@ import unittest
 import cv2
 import numpy as np
 from fastapi.testclient import TestClient
-from engine import Models, Recognition, Stabilizer, static_features, sequence_features
+from engine import Models, Recognition, Stabilizer, select_prediction, static_features, sequence_features
 from service import create_app, jpeg_size, MAX_FRAME, Registry, MAX_SESSIONS
 
 FIXTURES = json.loads(Path(__file__).with_name('fixtures.json').read_text())
@@ -128,5 +128,22 @@ class RecognitionTests(unittest.TestCase):
             self.assertRaises(ValueError, engine.process, JPEG, 999)
             self.assertNotIn('landmarks', json.dumps(result))
         finally: engine.close()
+    def test_static_aspect_ratio_correction_restores_4x3_geometry(self):
+        base = np.array([[0.2 + i * 0.015, 0.3 + i * 0.01, -0.005 * i] for i in range(21)], dtype=np.float32)
+        expected = static_features(base, 'Right', 'left_x_reflection_v1', 1.0)
+        for width, height in [(1280, 720), (720, 1280)]:
+            scale = (3.0 * width) / (4.0 * height)
+            distorted = base.copy()
+            distorted[:, 0] /= scale
+            distorted[:, 2] /= scale
+            restored = static_features(distorted, 'Right', 'left_x_reflection_v1', scale)
+            np.testing.assert_allclose(restored, expected, atol=1e-5, rtol=1e-5)
+    def test_select_prediction_cosine_gate_and_background_filter(self):
+        base_meta = {'labels': ['A', 'B', 'BACKGROUND']}
+        self.assertEqual(select_prediction([5.0, 0.0, 0.0], base_meta)[0], 'A')
+        self.assertIsNone(select_prediction([0.0, 0.0, 5.0], base_meta)[0])
+        gated_meta = {'labels': ['A', 'B', 'BACKGROUND'], 'cosine_scale': 16.0, 'min_cosine': 0.9}
+        self.assertEqual(select_prediction([15.0, 0.0, 0.0], gated_meta)[0], 'A')
+        self.assertIsNone(select_prediction([13.5, 0.0, 0.0], gated_meta)[0])
 
 if __name__ == '__main__': unittest.main(verbosity=2)

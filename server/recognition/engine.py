@@ -10,8 +10,11 @@ import onnxruntime as ort
 
 MODELS = Path(__file__).resolve().parents[1] / 'private/models'
 
-def static_features(points, side, mode):
-    points = np.asarray(points, dtype=np.float32)
+def static_features(points, side, mode, aspect_scale=1.0):
+    points = np.asarray(points, dtype=np.float32).copy()
+    if math.isfinite(aspect_scale) and aspect_scale > 0 and aspect_scale != 1.0:
+        points[:, 0] *= aspect_scale
+        points[:, 2] *= aspect_scale
     centered = points - points[0]
     scale = float(np.linalg.norm(centered, axis=1).max())
     if not np.isfinite(points).all() or scale <= 1e-8:
@@ -79,6 +82,24 @@ class Stabilizer:
             self.emitted = emitted
         return stable, emitted
 
+def select_prediction(logits, meta):
+    logits = np.asarray(logits, dtype=np.float32)
+    peak = float(np.max(logits))
+    scores = np.exp(logits - peak)
+    scores /= scores.sum()
+    index = int(scores.argmax())
+    confidence = float(scores[index])
+    cosine_scale = meta.get('cosine_scale')
+    min_cosine = meta.get('min_cosine')
+    cosine_ok = (
+        not (isinstance(cosine_scale, (int, float)) and math.isfinite(cosine_scale) and cosine_scale > 0
+             and isinstance(min_cosine, (int, float)) and math.isfinite(min_cosine))
+        or (peak / cosine_scale >= min_cosine)
+    )
+    raw_label = meta['labels'][index]
+    label = raw_label if confidence >= .8 and cosine_ok and raw_label != 'BACKGROUND' else None
+    return label, confidence
+
 class Models:
     def __init__(self):
         options = ort.SessionOptions()
@@ -93,11 +114,7 @@ class Models:
     def predict(self, kind, features):
         meta = self.metadata[kind]
         logits = self.sessions[kind].run([meta['output_name']], {meta['input_name']: features[None]})[0][0]
-        scores = np.exp(logits - np.max(logits))
-        scores /= scores.sum()
-        index = int(scores.argmax())
-        confidence = float(scores[index])
-        return (meta['labels'][index] if confidence >= .8 else None), confidence
+        return select_prediction(logits, meta)
 
 class Recognition:
     def __init__(self, models, detector=None):
@@ -139,6 +156,7 @@ class Recognition:
             side = categories[0].category_name
             if side in ('Left', 'Right'):
                 hands[side] = np.array([[p.x, p.y, p.z] for p in points], np.float32)
+        aspect_scale = (3.0 * image.shape[1]) / (4.0 * image.shape[0]) if image.shape[0] > 0 and image.shape[1] > 0 else 1.0
         readings, emissions, moving = [], [], False
         for side in ['Left', 'Right']:
             if side not in hands:
@@ -146,7 +164,7 @@ class Recognition:
                 continue
             is_moving = self.moving(side, hands[side], timestamp)
             moving |= is_moving
-            label, confidence = self.models.predict('static', static_features(hands[side], side, self.models.metadata['static']['static_hand_preprocessing']))
+            label, confidence = self.models.predict('static', static_features(hands[side], side, self.models.metadata['static']['static_hand_preprocessing'], aspect_scale))
             readings.append({'hand': side, 'label': None if is_moving else label, 'confidence': confidence})
         if moving:
             self.last_motion = timestamp

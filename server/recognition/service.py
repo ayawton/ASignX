@@ -116,7 +116,7 @@ def create_app(factory=None, token=None):
         app.state.registry = registry
         metadata = models.metadata if models else {}
         app.state.capabilities = {
-            'labels': sorted({label for item in metadata.values() for label in item.get('labels', [])}),
+            'labels': sorted({label for item in metadata.values() for label in item.get('labels', []) if label != 'BACKGROUND'}),
             'model': hashlib.sha256(json.dumps(metadata, sort_keys=True).encode()).hexdigest(),
             'threshold': .8,
         }

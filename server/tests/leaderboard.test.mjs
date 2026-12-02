@@ -22,7 +22,7 @@ test('real SQL rankings default to visible, share ties and follow source XP dele
         await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
             create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz,is_anonymous boolean not null default false);
             create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
-        const folders = (await readdir(new URL('../drizzle/', import.meta.url))).sort();
+        const folders = (await readdir(new URL('../drizzle/', import.meta.url))).filter(folder=>folder<'20261202125609_relational_learning_transition').sort();
         const latest = folders.find(folder => folder.endsWith('_weekly_leaderboard'));
         for (const folder of folders.filter(folder => folder < latest)) await db.exec(await readFile(new URL(`../drizzle/${folder}/migration.sql`, import.meta.url), 'utf8'));
         for (let n = 1; n <= 6; n++) await db.query('insert into auth.users(id,email_confirmed_at,is_anonymous) values($1,now(),$2)', [id(n), n === 6]);

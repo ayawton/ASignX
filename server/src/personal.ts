@@ -5,6 +5,10 @@ import { lessonRecognition } from './lessonRecognition.js';
 import { connection } from './db/index.js';
 import { guestConnection, learnerConnection } from './db/learnerConnection.js';
 import { leaderboard } from './leaderboard.js';
+import { createCurriculumReader } from './curriculumRoutes.js';
+import {readCurriculumCatalog} from './curriculumCatalog.js';
+import {createLearningReader} from './learningRoutes.js';
+import {learningSwitch} from './learningSwitch.js';
 const sql = learnerConnection(connection);
 
 export const personal = Router();
@@ -28,7 +32,13 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     } catch { res.status(503).json({ error: 'Account service is temporarily unavailable.' }); }
 }
 personal.use(authenticate);
+personal.use(learningSwitch(sql,createLearningReader(sql)));
+personal.use(createCurriculumReader(sql,process.env.ASIGNX_CURRICULUM_WRITES==='1'));
 personal.use(leaderboard);
+personal.use(['/lessons/:id/recognition','/lesson-recognition'],(_req,res,next)=>{
+ if(process.env.ASIGNX_CURRICULUM_WRITES==='1'){res.status(409).json({error:'Use the updated curriculum camera controls.'});return;}
+ next();
+});
 personal.use(lessonRecognition);
 personal.use(gamification);
 const uuid = (value: unknown) => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -118,11 +128,14 @@ async function readEnrollments(userId: string) {
 async function readCourses() { return sql`select id,title,description,cover_config->>'text' as cover_text,(cover_config->>'size')::int as cover_size,(cover_config->>'angle')::int as cover_angle,(cover_config->>'density')::int as cover_density,cover_config->>'weight' as cover_weight,cover_config->>'font' as cover_font,cover_config->>'style' as cover_style,cover_config->>'tone' as cover_tone from courses where is_published order by title`; }
 
 
-personal.get('/dashboard', async (_req,res) => {
+personal.get('/dashboard', async (req,res) => {
  const user = res.locals.user;
  const names = ['profile','progress','enrollments','courses'] as const;
  const started = performance.now();
- const results = await Promise.allSettled([readProfile(user),readProgress(user.id),readEnrollments(user.id),readCourses()]);
+ const catalog=req.query.curriculum==='1'?readCurriculumCatalog(sql,user.id):null;
+ const results = await Promise.allSettled([readProfile(user),readProgress(user.id),
+  catalog?catalog.then(rows=>rows.filter(row=>row.enrollment_id)):readEnrollments(user.id),
+  catalog?catalog.then(rows=>rows.filter(row=>row.is_published)):readCourses()]);
  const resources: Record<string,unknown> = {}, errors: Record<string,string> = {};
  results.forEach((result,index)=>{ if(result.status==='fulfilled') resources[names[index]!]=result.value; else errors[names[index]!]='Unable to load this section. Try again.'; });
  res.setHeader?.('Server-Timing', `auth;dur=${res.locals.authDuration ?? 0}, data;dur=${(performance.now()-started).toFixed(1)}`);

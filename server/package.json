@@ -17,7 +17,11 @@
     "db:repair-visual": "node scripts/repair-visual-migration.mjs && npm run db:migrate",
     "recognition": "node scripts/recognition.mjs",
     "test:recognition": "node scripts/recognition.mjs --test",
-    "test:nlp": "node scripts/test-nlp.mjs"
+    "test:nlp": "node scripts/test-nlp.mjs",
+    "db:curriculum": "tsx scripts/curriculum-transition.ts",
+    "db:rehearse-curriculum": "npm run build && node scripts/rehearse-curriculum.mjs",
+    "db:learning:check": "tsx scripts/curriculum-transition.ts --check",
+    "db:learning:rehearse": "npm run build && node scripts/rehearse-curriculum.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.11",

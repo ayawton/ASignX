@@ -1,3 +1,13 @@
+# Active learning schema correction — 2 December 2026
+
+The authoritative active learning dictionary and relationships are now in
+[Learning-ER-Schema.md](Learning-ER-Schema.md). The relational transition uses 22
+application tables. This supersedes the intermediate `curriculum_*` definitions
+below for the active system. Those definitions describe the development/archival
+history only. Existing learning content is archived privately; no curriculum is
+imported into the empty active hierarchy. Accounts, signs, enrollments, hearts,
+earned badges and historical XP are preserved.
+
 # ASignX Current Data Dictionary
 
 This dictionary documents the current ASignX application schema: 19 tables, 118 fields and 32 foreign keys. It covers account profiles, learning content, enrollment, lesson activity, practice, hearts, XP and achievements. Supabase manages auth.users separately.
@@ -614,3 +624,76 @@ project display name, avatar, earned non-secret featured badge art, rank and XP;
 email and profile identifiers are omitted. Existing owner-scoped RLS is unchanged.
 Guest requests return only a preview marker without touching persistent rankings.
 Bundled older guest templates are upgraded locally to the single-ledger schema.
+
+## Curriculum transition structures (1 December 2026, pending cutover)
+
+Migration `20261201151330_bent_praxagora` introduces empty, server-only shadow
+structures. Legacy exercises, attempts, progress and XP remain authoritative during
+transition; these tables do not replace those records yet.
+
+| Table | Fields and constraints | Purpose |
+|---|---|---|
+| units | UUID id; course_id cascade FK; nonblank title; positive position unique per course; published default false | Stable ordered unit identity |
+| curriculum_sessions | UUID id; lesson_id and unit_id cascade FKs; nonblank title; positive position unique per lesson; required default true; published default false | Multi-question session definition, distinct from legacy exercise question IDs |
+| curriculum_revisions | UUID id; session_id cascade FK; positive revision unique per session; questions JSONB array of 1–200 snapshots; created_at | Immutable private delivery snapshot, including grading keys; UPDATE rejected |
+| curriculum_runs | UUID id; enrollment_id, session_id, revision_id cascade FKs; state JSONB object; started_at; nullable completed_at | Durable correction queue, responses and feedback; one unfinished run per enrollment/session |
+
+All four tables enable RLS without browser policies and revoke anon/authenticated
+grants. Runtime service access must perform explicit ownership checks. Triggers
+reject session lesson/unit course mismatches and run enrollment/session/revision
+mismatches. Snapshot JSON does not replace relational editable question definitions.
+Run state stores queue/resolved IDs, queue version, committed response events and
+pending feedback. XP is never stored as a second balance or awarded by this seam.
+Deleting owned course/account records cascades shadow dependencies; revision updates
+are prohibited while beta parent deletion remains possible.
+
+### Curriculum reward references
+
+Migration `20261201152526_red_living_tribunal` extends the existing `xp_awards`
+ledger with nullable `curriculum_run_id` (cascade FK to curriculum_runs) and
+`question_identity` (stable snapshot question ID). Sources `curriculum_first` and
+`curriculum_replay` distinguish the new workflow. Unique partial indexes enforce
+one first claim per enrollment/question and one replay total per curriculum run.
+Legacy columns, amounts, IDs and timestamps are preserved. A trigger rejects
+cross-owner/session/lesson references, unfinished run awards, nonexistent question
+identities and mixed legacy/curriculum references.
+
+On completion, the private pinned `xpValue` schedule supplies first claims;
+existing legacy claim/first_question records suppress equivalent first awards.
+Replay awards floor 25 percent of the exercise total. Missing schedule values
+default to zero; new starts reject negative or noninteger schedules. Rewards and
+final state commit in the same native transaction. This policy remains behind the
+curriculum write rollout flag until migration and reward review/cutover are complete.
+
+### Durable exercise unlocks
+
+Migration `20261201153513_magenta_photon` adds server-only `curriculum_unlocks`:
+composite PK `(enrollment_id, session_id)`, cascade FKs to enrollments/sessions,
+and `unlocked_at` timestamptz default now. RLS and revoked browser grants protect
+trusted progression writes; an ancestry trigger rejects cross-course unlocks.
+Required published predecessor sessions within a lesson must be complete before
+a new session unlocks. Existing unlocks survive sibling reorder/insertion; current
+publication is still checked independently. Completion grants newly eligible sibling
+unlocks in the same transaction. Lesson/unit/course progression is not yet integrated.
+
+### Explicit lesson/unit ownership (2 December 2026)
+
+Migration `20261202081509_familiar_william_stryker` adds `curriculum_lessons`:
+`lesson_id` UUID PK/cascade FK, `unit_id` UUID cascade FK, and positive integer
+`position` unique within its unit. RLS and revoked browser grants make it server-only.
+Triggers enforce same-course ancestry and consistency with session parentage;
+used lesson parent mappings cannot move. Existing session mappings are backfilled
+only when unambiguous; new sessions populate their mapping automatically. The
+staging backfill also maps material-only lessons, preserving their original IDs,
+progress, material runs and XP history. No fictitious empty exercise is created.
+
+### Curriculum sign images
+
+Migration `20261202092135_reflective_vengeance` adds private `curriculum_images`:
+UUID id, restricted sign FK, unique validated image path, nonblank label (150 max)
+and published flag. It creates a private `learning-images` bucket when Supabase
+storage is available, capped at 5 MB and PNG/JPEG/WebP. Admins may insert objects;
+published image/sign metadata controls signed reads through a narrowly scoped
+security-definer predicate. Learner question snapshots retain image IDs/paths for
+publication validation, while learner projections omit answer keys. Managed storage
+objects remain outside application dumps' file-byte recovery scope.

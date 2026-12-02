@@ -268,6 +268,7 @@ function CourseEditor({ id }) {
 
                     <div className="course-content-toolbar" role="group" aria-label="Course actions">
                         <div className="course-content-tools">
+                            {import.meta.env.VITE_CURRICULUM_AUTHORING_PREVIEW==='1'&&<Link className="btn btn-secondary" to={`/dashboard/admin/courses/${id}/curriculum`}>Open curriculum editor</Link>}
                             <Link className="btn btn-secondary" to={`/dashboard/admin/courses/${id}/edit?from=lessons`}>
                                 <Pencil size={17} aria-hidden="true" />
                                 Edit course details

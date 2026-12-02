@@ -1,157 +1,93 @@
-# Course and lesson text imports
+# Course text import
 
-Admins can paste structured text or choose a UTF-8 `.txt` or `.md` file. Use **Manage courses → Import from text** to create a course, or **Import lessons from text** inside a draft course to append lessons. Download the template or this format guide from the importer. Preview is required before saving; changing text clears that preview. All saved content remains unpublished and editable through the existing course editor.
+Text imports create **draft** content in the current structure:
+course → units → lessons → exercises → questions → options (where needed).
+Preview validates the full file without saving records. Save creates all rows and immutable exercise revisions in one transaction. Existing course imports append units; they never overwrite current lessons, attempts or unlocks.
 
-New courses receive a generated graphic using the existing designer's layouts, palettes and fonts, with the course title as fallback text. The graphic stays the same across preview, save and retries for an unchanged import. Importing lessons preserves the existing course graphic. Edit graphics afterward in the course editor.
+## Start with a sample
 
-## Format
+- `docs/samples/ASignLearn-Guest-Trial.txt`: two units, four lessons, five exercises, ten questions, 30 XP budget. No camera, sign-library or video dependency. This is a comprehension/navigation trial, not a complete ASL course.
+- `docs/samples/ASignLearn-Video-Trial.txt`: watch, video choice, matching and video sequencing. Requires published A and B sign entries with working demonstration videos.
+
+Import as an administrator, review the preview, then create the draft. In Manage content publish the course, each unit and lesson, then each exercise after review. Reading-only lessons have no exercise to publish. Start a fresh guest session **after publication**; an already-open guest session keeps its existing snapshot. Guest progress remains isolated and temporary. Nothing is published or added automatically. No database migration is needed for this importer update.
+
+## Structure
 
 ```text
-Course: Alphabet foundations
+Course: Course title
 Description: |
-  An introduction to the ASL alphabet.
-
-Lesson: Getting started
+  Course description, with optional Markdown.
+Unit: Unit title
+Lesson: Lesson title
 XP: 10
-Signs: A
+Signs: A, B
 Content: |
-  Add your reviewed written material here.
-  Continue with two-space indentation.
-
-Question: choice | Which answer matches the material?
-* The correct answer
-- A different answer
-
-Question: boolean | This statement matches the material.
+  ## Lesson material
+  Indent every line of this block with two spaces.
+Exercise: First exercise
+Required: true
+Question: multiple_choice | Choose the correct answer.
+* text: Correct answer
+- text: Another answer
+Question: true_false | A statement about the material.
 Answer: true
+Exercise: Optional review
+Required: false
+Question: multiple_choice | A review question.
+* Correct
+- Other
+```
 
-Question: recognition | Show the sign A.
+Repeat Unit, Lesson, Exercise and Question headers to define siblings. Each unit needs a lesson. Each lesson needs Content. Each exercise needs at least one question. Omit Exercise for a reading-only lesson. For an existing draft course, start with Unit and omit Course and Description.
+
+XP is the lesson budget (default 10). The importer distributes that budget across all questions in all exercise sessions, including optional ones. Add `Question XP: 2` under an individual question to reserve an explicit amount; the remaining budget is divided among questions without an explicit amount. Explicit amounts cannot exceed the lesson budget. If every question has an explicit amount, unused budget remains unallocated. First completion, replay and practice follow the existing XP rules.
+
+Required defaults to true and belongs before an exercise's questions. False makes an exercise optional for progression. Signs links existing published sign-library labels; it does not upload media. Camera targets are linked automatically. Video references must resolve to published signs with demonstration videos. Labels are matched exactly first, then case-insensitively when unambiguous. Duplicate or missing labels report a source line.
+
+## Answer types
+
+### Multiple choice and true / false
+
+Use `Question: multiple_choice | prompt`, with 2–20 choices. Exactly one starts with `*`; other choices start with `-`. Bare choices are text. Prefix a choice with `video:` to use a published sign video. Add `Video: A` for a question demonstration. Video choices receive neutral labels so their answer is not revealed.
+
+Use `Question: true_false | statement` followed by `Answer: true` or `Answer: false`. These become two multiple-choice options in the database.
+
+### Matching with sign videos
+
+```text
+Question: matching | Match the demonstrations to letters.
+Pair: video: A | text: A
+Pair: video: B | text: B
+```
+
+Use 2–20 pairs. The left side must be a sign video; the right side may be text or another sign video. Each pair creates separate stable item IDs even when content repeats. Matching is not a text-only vocabulary exercise.
+
+### Sequencing
+
+```text
+Question: sequencing | Arrange the videos to fingerspell AB.
+Item: video: B
+Item: video: A
+Order: 2, 1
+```
+
+Use 2–20 items. Order lists each item number exactly once in the correct sequence. Items may instead be `text: A` and `text: B` when a `Video:` demonstration is supplied for the question. Without a question video, every item must be a video.
+
+### Camera and fingerspelling
+
+```text
+Question: camera | Perform the sign A.
 Target: A
+Question: fingerspelling | Fingerspell AB.
+Target: AB
 ```
 
-For imports into an existing course, omit `Course:` and `Description:` and begin with `Lesson:`. Lessons append after the greatest existing lesson position; existing content is not replaced. Published or archived courses must first be copied into a draft.
+The running recognition service must support all targets. Camera targets must also match published sign entries. Fingerspelling accepts 1–20 letters, excluding J and Z until the motion model supports them. These questions use trusted camera evidence, not typed answers.
 
-- Field names and question types are case-insensitive. Titles, prompts and content retain their text.
-- `Course:` is required for a new course. `Description:` is optional and may use a multiline block.
-- Repeat `Lesson:` in the desired course order. Lesson titles and `Content:` are required. `XP:` defaults to 10; it must be a whole number from 0 to 2147483647.
-- Put `XP:`, `Signs:` and `Content:` before that lesson's first `Question:`.
-- `Content: Plain text` supplies one line. For multiple lines use `Content: |` and indent each nonempty following line with two spaces or a tab. Blank lines are preserved within the block. Description blocks work the same way. Template fields outside the block must not be indented.
-- `Question: choice | prompt` has 2–6 options. Begin exactly one correct option with `* ` and other options with `- `.
-- `Question: boolean | prompt` needs `Answer: true` or `Answer: false`; the importer creates the True and False options.
-- `Question: recognition | prompt` needs `Target: label`. No choices are created. The published target sign is automatically linked to its lesson.
-- `Signs:` optionally links existing published signs using comma-separated labels. Exact matches take priority; otherwise one case-insensitive match is accepted. Ambiguous or missing labels fail validation. Labels containing commas cannot be listed through `Signs:`; use the manual editor for those links.
-- The recognition service must be running for imports containing camera questions. It must support each target's canonical sign label. Capabilities and publication are checked during preview and again during saving.
-- A lesson can omit questions and contain material only. The importer does not invent learning content, signs or demonstration videos.
-- Empty lines and lines beginning with `#` outside multiline blocks are ignored. Unknown fields, unsupported types, duplicate singleton fields and invalid answer sets produce line-numbered errors.
-- Windows CRLF line endings and an initial UTF-8 BOM are accepted. Description and Content support Markdown headings, emphasis, lists, links, quotes and fenced code blocks. Indent every nonempty block line by two spaces, including Markdown headings and code fences. Unindented headings beginning with `#` are importer comments. Plain text remains supported; raw HTML and images are not rendered and unsafe link protocols are blocked.
+## Compatibility and limits
 
-## Limits and storage
+Older lesson-only files still work: one draft unit named Imported lessons is created, with one exercise session per lesson that contains questions. Existing aliases choice, boolean, recognition, watch_choice and video_choice remain supported. Older files retain their original 25-lesson / 10-question limits. New files use explicit Unit and Exercise headers; do not mix old implicit sessions with new nested sessions.
 
-At most 100,000 UTF-8 bytes per text import, 25 lessons per import, 10 questions per lesson and 50 distinct linked signs per lesson (including camera targets). Existing authoring limits also apply: titles 150 characters, course description 5,000, lesson content 6,000, prompts 1,000 and option text 500. The admin JSON request limit is 256 KB to accommodate text escaping.
+New files allow up to 100 KB, 25 units, 100 lessons, 300 exercises and 1,000 questions total; at most 200 questions per exercise. Titles have at most 150 characters, prompts 6,000, descriptions 5,000. Only Content and Description support indented multiline blocks. Lines beginning with # outside those blocks are comments. Markdown headings inside material must be indented. Arbitrary image URLs, new signs and media uploads are not supported by text import.
 
-The importer uses existing courses, lessons, lesson_signs, exercises and exercise_options tables. There is no migration and no original-file storage. Child rows are inserted in batches rather than one network call per option. Manual authoring shares the same lesson validator and child-row writer.
-
-## Validation, retries and transactions
-
-Preview validates text and references without creating records. Save reparses and revalidates server-side, independently of the preview. The entire course or appended lesson collection is saved in one transaction. A failure rolls back all imported records.
-
-The UI retains a UUID import request ID while retrying unchanged text. The new course ID and deterministic lesson IDs prevent duplicate inserts for that request. Retrying an already-saved request returns 409 with guidance to check the existing course. It does not silently import a second copy or claim an old request contains newly edited text. Changing text creates a new request on the next save; check the course first if an earlier save's response was interrupted.
-
-All import endpoints run behind authenticated admin-role middleware and return private, uncached responses:
-
-- `POST /api/admin/courses/import/preview`: `{text}` → parsed course preview.
-- `POST /api/admin/courses/import`: `{text, import_id}` → `{id, lesson_count}`.
-- `POST /api/admin/courses/:id/import/preview`: `{text}` → preview of appended lessons.
-- `POST /api/admin/courses/:id/import`: `{text, import_id}` → `{id, lesson_count}`.
-
-Parse/reference errors return 400, unavailable recognition returns 503, and locked courses or duplicate imports return 409. The existing publishing workflow remains the final step to expose content to learners.
-
-## Verification
-
-Parser and disposable-database tests cover all answer types, template compatibility, line errors, size/count limits, admin isolation, preview without writes, draft creation, ordered appends, locked/archived courses, missing signs, changed recognition capabilities, duplicate requests and rollback after an insert failure.
-
-From `server/`, run `npm run build` and `node scripts/check-course-import.mjs` with DATABASE_URL configured to exercise the actual PostgreSQL driver using transaction fixtures that always roll back. This verifies handler persistence and publication constraints, not browser interaction or live-camera accuracy.
-# Visual and word exercise additions
-
-## Safe Markdown throughout learning content
-
-Description and Content blocks support document Markdown. Prompts support bold,
-italics and short lists; text choices support inline emphasis/code. Links are
-disabled in prompts and answers so answer controls cannot contain navigation.
-Raw HTML, scripts, images, iframes and custom styles are never rendered. Document
-links use an explicit safe-protocol policy. These restrictions apply equally to
-import previews, author previews, learner lessons and Practice.
-
-Keep question headers and choice markers in the import syntax. For example:
-
-```text
-Question: choice | Which handshape represents **A**?
-* text: **Curled fingers** with the thumb beside them
-- text: Four fingers held upright together
-```
-
-The canonical formatted course examples are in
-`docs/course-imports/fingerspelling-foundations.txt` and
-`docs/course-imports/fingerspelling-foundations-2.txt`. Import one file at a time;
-existing saved courses are not automatically changed when these files are edited.
-
-The lesson editor groups `watch_choice` and `video_choice` under Multiple choice.
-Their text-import syntax below remains supported. After import, admins can choose
-Text or Video independently for each answer and optionally attach a question video.
-Mixed formats can also be imported with explicit `text:` and `video:` choices:
-
-```text
-Question: choice | Which letter is shown?
-Video: A
-* text: Letter A
-- text: Letter B
-
-Question: choice | Choose the sign for A.
-* video: A
-- text: Letter B
-- video: C
-
-Question: boolean | The video shows A.
-Video: A
-Answer: true
-```
-
-`Video:` optionally attaches a published sign's demonstration to choice or boolean
-questions. Video choices also use published sign labels, never video URLs.
-Missing clips do not block imports; linked clips become available when present.
-Questions retain their written order; learner attempts shuffle multiple-choice
-answers independently. Legacy `watch_choice` and `video_choice` remain accepted.
-
-## Correct-answer errors
-
-Exactly one choice must start with `* ` (asterisk followed by a space). All other
-choices start with `- `. Two starred choices or no starred choice reject the
-question with its source line number. `** A` is not a valid choice marker.
-Markdown bold such as `**important**` is valid inside an indented content block.
-Correct the text and preview again. Save repeats validation and rolls back the
-entire import on failure, so an invalid question never creates a partial course.
-
-The importer also accepts the following question structures. Video targets and
-video-choice labels resolve to existing published sign-library records. Media
-references do not automatically add Lesson signs; only explicit lesson signs and
-camera targets do. The correct choice is marked with `*`.
-
-```text
-Question: fingerspelling | Fingerspell CAT
-Target: CAT
-
-Question: watch_choice | Which letter is shown?
-Target: A
-* Letter A
-- Letter B
-
-Question: video_choice | Choose the video for letter A
-* A
-- B
-```
-
-Word targets contain 1–20 letters without spaces, J or Z. All letters must be
-supported by the running model. Camera questions have no answer choices. Video
-questions have 2–6 choices and exactly one correct answer. Use exact library glosses
-for video choices, not arbitrary video URLs. Video exercises do not require the
-recognition service; camera exercises do.
+Preview is required in the interface before saving. Editing the source invalidates its preview. A save uses one request ID; retrying the same successful import returns a conflict rather than duplicating it. Content remains draft until explicitly published, and publication checks media, parents and XP budgets again.

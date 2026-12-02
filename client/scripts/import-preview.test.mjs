@@ -20,7 +20,7 @@ const vite=await createServer({cacheDir: "node_modules/.vite-tests/import-previe
    export function useEffect(){}`
   if(id.endsWith(':react-router-dom'))return `export const Link='a';export const useNavigate=()=>()=>{};export const useParams=()=>({});`
   if(id.endsWith(':../useImportCardLayout'))return `export default ()=>({more:{source:false,preview:false}})`
-  return `export async function api(){const h=globalThis.__importPreviewTest;h.calls++;if(h.fail)throw new Error('Preview failed');return {title:'Test',lessons:[]}}`
+  return `export async function api(){const h=globalThis.__importPreviewTest;h.calls++;if(h.fail)throw new Error('Preview failed');return {title:'Test',units:[],counts:{units:0,lessons:0,exercises:0,questions:0,xp:0}}}`
  }
 }]})
 try{

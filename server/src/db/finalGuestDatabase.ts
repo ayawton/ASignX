@@ -1,0 +1,36 @@
+import {PGlite} from '@electric-sql/pglite';
+import {readFile,readdir} from 'node:fs/promises';
+import type {Sql} from 'postgres';
+
+/** Published content only. No account, enrollment, attempt, XP or badge history
+ * from the registered database is copied into a guest database. */
+export async function createFinalGuestDatabase(catalog:Sql){
+ const database=new PGlite();
+ try{
+  await database.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
+   create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz,is_anonymous boolean default false);
+   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
+  const root=new URL('../../drizzle/',import.meta.url);
+  for(const folder of(await readdir(root)).sort())await database.exec(await readFile(new URL(folder+'/migration.sql',root),'utf8'));
+  const snapshot=await catalog.begin('isolation level repeatable read read only',async tx=>({
+   courses:await tx`select * from courses where is_published`,
+   signs:await tx`select * from signs where is_published`,
+   units:await tx`select u.* from units u join courses c on c.id=u.course_id where u.is_published and c.is_published`,
+   lessons:await tx`select l.* from lessons l join units u on u.id=l.unit_id join courses c on c.id=u.course_id where l.is_published and u.is_published and c.is_published`,
+   lesson_signs:await tx`select ls.* from lesson_signs ls join lessons l on l.id=ls.lesson_id join units u on u.id=l.unit_id join courses c on c.id=u.course_id join signs s on s.id=ls.sign_id where l.is_published and u.is_published and c.is_published and s.is_published`,
+   exercises:await tx`select x.* from exercises x join lessons l on l.id=x.lesson_id join units u on u.id=l.unit_id join courses c on c.id=u.course_id where x.is_published and l.is_published and u.is_published and c.is_published`,
+   exercise_questions:await tx`select q.* from exercise_questions q join exercises x on x.id=q.exercise_id join lessons l on l.id=x.lesson_id join units u on u.id=l.unit_id join courses c on c.id=u.course_id where x.is_published and l.is_published and u.is_published and c.is_published`,
+   question_options:await tx`select o.* from question_options o join exercise_questions q on q.id=o.question_id join exercises x on x.id=q.exercise_id join lessons l on l.id=x.lesson_id join units u on u.id=l.unit_id join courses c on c.id=u.course_id where x.is_published and l.is_published and u.is_published and c.is_published`,
+   exercise_revisions:await tx`select v.* from exercise_revisions v join exercises x on x.id=v.exercise_id join lessons l on l.id=x.lesson_id join units u on u.id=l.unit_id join courses c on c.id=u.course_id where x.is_published and l.is_published and u.is_published and c.is_published`,
+   achievements:await tx`select * from achievements where status='published'`,
+  }));
+  await database.transaction(async tx=>{
+   await tx.exec('set local session_replication_role=replica;delete from achievements');
+   for(const [table,rows]of Object.entries(snapshot))await tx.query(`insert into public.${table} select * from jsonb_populate_recordset(null::public.${table},$1::jsonb)`,[JSON.stringify(rows)]);
+  });
+  function tag(db:Pick<PGlite,'query'>){const sql=Object.assign(async(parts:TemplateStringsArray,...values:unknown[])=>(await db.query(parts.reduce((out,part,i)=>out+(i?'$'+i:'')+part,''),values)).rows,
+   {unsafe:async(statement:string,values:unknown[])=>(await db.query(statement,values)).rows});return sql;}
+  const sql=Object.assign(tag(database),{json:(value:unknown)=>JSON.stringify(value),begin:(mode:any,callback?:any)=>database.transaction(tx=>(typeof mode==='function'?mode:callback)(tag(tx)))}) as unknown as Sql;
+  return {database,sql};
+ }catch(error){await database.close();throw error;}
+}

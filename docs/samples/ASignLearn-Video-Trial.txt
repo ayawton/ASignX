@@ -1,0 +1,31 @@
+Course: ASL A and B - Video Trial
+Description: |
+  A small media trial using existing published sign-library entries named A and B.
+  Both entries must have working demonstration videos. Review those videos before publishing.
+
+Unit: Watch the letters
+Lesson: A and B demonstrations
+XP: 20
+Signs: A, B
+Content: |
+  ## Observe before answering
+  Watch the linked A and B demonstrations. Compare the handshapes and replay each video as needed.
+  Then identify a letter, choose its video, match the videos and arrange a fingerspelled sequence.
+
+Exercise: Watch and choose
+Question: multiple_choice | Which letter is demonstrated?
+Video: A
+* text: A
+- text: B
+Question: multiple_choice | Choose the video demonstrating B.
+- video: A
+* video: B
+
+Exercise: Match and arrange
+Question: matching | Match each demonstration to its letter.
+Pair: video: A | text: A
+Pair: video: B | text: B
+Question: sequencing | Arrange the demonstration videos to fingerspell AB.
+Item: video: B
+Item: video: A
+Order: 2, 1

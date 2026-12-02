@@ -7,6 +7,7 @@ type ImportUnit={id:string;title:string;lessons:{id:string;title:string;content:
 export async function writeLearningImport(tx:TransactionSql<{}>,course:string,units:ImportUnit[],startOrder:number,signs:Record<string,any>[]){
  const unitRows:any[]=[],lessons:any[]=[],links:any[]=[],exercises:any[]=[],questions:any[]=[],options:any[]=[],revisions:any[]=[];
  const cameraSigns=new Map(signs.map(s=>[String(s.gloss),s.id]));
+ const videoSigns=new Map(signs.map(s=>[String(s.demo_path),s.id]));
  for(const [ui,u]of units.entries()){
   unitRows.push({id:u.id,course_id:course,title:u.title,sort_order:startOrder+ui});
   for(const [li,l]of u.lessons.entries()){
@@ -20,7 +21,7 @@ export async function writeLearningImport(tx:TransactionSql<{}>,course:string,un
      delete answerConfig.options;delete answerConfig.correctOptionId;delete answerConfig.target;
      const camera=q.type==='camera',target=camera||q.type==='fingerspelling'?q.target:null;
      questions.push({id,exercise_id:e.id,answer_type:type,prompt,sign_id:camera?cameraSigns.get(target!)??null:null,target_word:target,answer_config:answerConfig,xp_value:xpValue??0,sort_order:qi+1});
-     if(q.type==='multiple_choice')for(const [oi,o]of q.options.entries())options.push({id:o.id,question_id:id,option_text:o.text,sign_id:o.signId??null,is_correct:o.id===q.correctOptionId,sort_order:oi+1});
+     if(q.type==='multiple_choice')for(const [oi,o]of q.options.entries())options.push({id:o.id,question_id:id,option_text:o.text,sign_id:o.signId??(o.videoPath?videoSigns.get(o.videoPath):null)??null,is_correct:o.id===q.correctOptionId,sort_order:oi+1});
     }
    }
   }

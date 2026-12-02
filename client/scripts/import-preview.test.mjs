@@ -7,11 +7,13 @@ globalThis.__importPreviewTest=h
 const vite=await createServer({cacheDir: "node_modules/.vite-tests/import-preview.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'import-preview-test',enforce:'pre',
  resolveId(source,importer){
+  if(importer?.replaceAll('\\','/').endsWith('/CourseImportOutline.jsx')&&source==='react')return '\0import-preview-memo'
   if(!importer?.replaceAll('\\','/').endsWith('/CourseTextImport.jsx'))return
   if(['../components/MarkdownContent','../components/CourseCover'].includes(source))return '\0import-preview-component'
   if(['react','react-router-dom','../auth','../useImportCardLayout'].includes(source))return '\0import-preview-test:'+source
  },
  load(id){
+  if(id==='\0import-preview-memo')return `export const memo=component=>component`
   if(id==='\0import-preview-component')return `export default function PreviewContent(){return null}`
   if(!id.startsWith('\0import-preview-test:'))return
   if(id.endsWith(':react'))return `const h=globalThis.__importPreviewTest;

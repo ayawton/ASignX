@@ -1,5 +1,21 @@
 # ASignX design system
 
+## Draft course publication review
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-approved bulk course publication
+Scope: administrator course editor
+
+Offer Publish course and contents for new draft courses. Use an inline review
+panel with real unit, lesson, exercise and question counts, shared loading
+skeletons, actionable validation issues, and explicit Confirm publication and
+Cancel actions. Revalidate the reviewed content before one atomic publication.
+Disable publication while local edits are unsaved. Keep individual publication
+for later updates and archive restoration: the current unpublished flag does not
+distinguish archived descendants from drafts. This supplements, rather than
+replaces, the individual lifecycle controls below. Reuse existing button and
+panel styles; successful publication uses the universal success toast.
+
 ## Relational course editor activation
 
 Status: Pending consistency review | Added: 2 December 2026

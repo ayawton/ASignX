@@ -8,6 +8,7 @@ import {learningSafe} from './learningRoutes.js';
 import {courseCover,readLearningAdminTree} from './learningViews.js';
 import {coverConfig} from './courseCover.js';
 import {createLearningImport} from './learningImport.js';
+import {reviewCoursePublication,publishCourseContents} from './learningPublication.js';
 type Tx=TransactionSql<{}>;
 const scopes={units:{table:'units',parent:'course_id'},lessons:{table:'lessons',parent:'unit_id'},sessions:{table:'exercises',parent:'lesson_id'}} as const;
 type Kind=keyof typeof scopes;
@@ -106,6 +107,15 @@ export function createLearningAdmin(sql:Sql){
   (exists(select 1 from units u where u.course_id=c.id and u.is_published) or exists(select 1 from learning_archive_20261202.courses old where old.id=c.id)) as has_published_lessons
   from courses c order by c.created_at desc,c.id`).map(c=>({...courseCover(c),is_archived:!c.is_published&&c.has_published_lessons,status:c.is_published?'published':c.has_published_lessons?'archived':'draft'})))));
  router.get('/courses/:id',learningSafe(async(req:any,res:any)=>res.json(await readLearningAdminTree(sql,String(req.params.id)))));
+ router.post('/courses/:id/publication-review',learningSafe(async(req:any,res:any)=>{
+  res.json(await sql.begin('isolation level repeatable read',tx=>reviewCoursePublication(tx,String(req.params.id))));
+ }));
+ router.post('/courses/:id/publish-contents',learningSafe(async(req:any,res:any)=>{
+  if(typeof req.body?.token!=='string'||!/^[a-f0-9]{64}$/.test(req.body.token))throw Error('invalid_publication');
+  const result=await sql.begin(tx=>publishCourseContents(tx,String(req.params.id),req.body.token));
+  if(!result.published){res.status(409).json({error:result.stale?'Content changed. Review the updated summary before publishing.':'Fix the listed issues before publishing.',fields:{review:result}});return;}
+  res.json(result);
+ }));
  router.post('/courses',learningSafe(async(req:any,res:any)=>{
   const b=req.body??{};if(typeof b.title!=='string'||!b.title.trim()||b.title.length>150||typeof(b.description??'')!=='string')throw Error('invalid_course');
   const [course]=await sql`insert into courses(title,description,cover_config) values(${b.title.trim()},${b.description??''},${JSON.stringify(coverConfig(b))}::text::jsonb) returning id`;res.json(course);

@@ -86,22 +86,28 @@ sign-videos preference and legacy playback fallback. The live Storage update was
 not executed: the local server environment has no privileged Storage key. Apply
 the new migration and run the documented Storage command locally to finish cutover.
 
-## Blur-up previews — 3 December 2026
+## Blur-up previews — server generation
 
-The shared media loader reserves its dimensions and shows a tiny blurred JPEG until
-the full image or video frame decodes, then fades the original in. New image/video
-uploads generate previews automatically in the browser. Each is approximately 1 KB
-(the accepted cap is 4 KB), with original width/height metadata. No recording is
-recompressed or replaced. Media without a preview uses the shared skeleton fallback.
+Updated 3 December 2026. FFmpeg extracts a representative video frame; Sharp
+creates a tiny JPEG for that frame or directly from a sign image. Browser Canvas
+and headless-browser generation have been removed. The loading UI, saved preview
+format, immutable paths and existing previews stay compatible. Originals are
+read-only and are not recompressed or replaced.
 
-The additive `media_blur_previews` migration adds one JSONB column,
-`signs.media_previews`, keyed by immutable object path. The application table count
-remains 23. Old preview entries remain available to saved exercise revisions.
-Private/admin preview writes validate path ownership and small JPEG metadata;
-learners/guests can read metadata only where media is readable. Guest snapshots
-include previews. No image/video bucket or filename is changed.
+The existing media_blur_previews migration is still required once. There is no
+additional migration for this generator replacement. It adds signs.media_previews,
+keyed by object path, and the protected backfill function. The active table count
+stays 23. Guest snapshots include saved previews.
 
-From server, initialize existing uploads after applying the migration:
+Successful uploads enqueue generation after their media attachment commits. A
+process-local queue runs at most two jobs, deduplicates paths, limits pending jobs
+to 200 and retries temporary failures twice. Existing previews are skipped. Failed
+jobs never undo uploads: the shared skeleton fallback remains usable. Generate
+missing preview(s) in the administrator editor retries saved media. Refresh shortly
+after generation to see the result. Queue state is not durable across API restarts;
+the missing-preview backfill recovers jobs interrupted by a restart or queue limit.
+
+From server:
 
 ```powershell
 npm run db:migrate
@@ -109,17 +115,32 @@ npm run storage:previews
 npm run storage:previews -- --apply
 ```
 
-The preview command audits by default. --apply uses the existing local privileged
-Storage key and headless Edge/Chrome to decode originals and store only tiny preview
-metadata via an atomic database function. It does not modify or delete source media.
-Set CHROME_PATH if the browser is not in a standard location. Windows Edge is
-auto-detected and launched hidden. A rerun skips already-generated previews; failed
-items are reported by object path. Refresh the website afterward; start a fresh
-guest session to include new preview metadata in its isolated snapshot.
+The first command is only needed if the earlier preview migration is pending.
+The preview command audits by default. --apply downloads existing media, uses the
+same FFmpeg/Sharp generator (two jobs at a time), and writes only preview metadata.
+It skips saved previews and reports failed paths. No Chrome/Edge or CHROME_PATH is
+needed. Set the existing server-only privileged Storage key for downloads and
+backfill; never expose it in client variables. FFMPEG_PATH optionally overrides the
+bundled ffmpeg-static executable. Sharp and ffmpeg-static are locked production
+dependencies, installed by npm ci, including in the Docker runtime image.
 
-Preview validation: all 97 server tests, the full client checks and production
-build passed. Browser checks at 1440/768/390px confirmed a blurred preview before
-full-image readiness, its replacement afterward, unchanged frame dimensions and
-no page overflow. Existing-media backfill was not run because the direct database
-connection for the additive migration was blocked (EACCES). Run the documented
-migration and preview commands locally; the original uploads remain untouched.
+Generation accepts the existing upload size limits, restricts raster decoding to
+40 megapixels and 10,000px per side, and uses a 20-second FFmpeg timeout with capped
+output and restricted input protocols. Video files are processed in isolated
+system temporary folders, removed after processing. JPEG previews retain the
+existing 4 KB maximum and original dimensions/orientation. Preview reads retain
+published-media permissions. Client-supplied preview bytes are no longer accepted.
+
+Validation includes real Sharp image/orientation processing, a real generated MP4
+through FFmpeg, invalid inputs, unchanged original bytes and queue concurrency,
+deduplication/retry behavior. The source media is never deleted by this command.
+
+FFmpeg/Sharp verification (3 December 2026): 100 server tests and the full client
+suite passed; the client production build passed. Tests decode real image and MP4
+fixtures, verify preview dimensions/size and unchanged sources, and exercise queue
+limits, deduplication, retries and server-only preview requests. Docker configuration
+was updated but a container image was not built here. A browser regression rerun
+timed out before interaction; no browser-pass claim is made for that rerun. The
+live backfill audit confirmed the earlier media_previews column is still absent,
+so backfill is blocked until that already-prepared migration is applied locally.
+No new migration was added for the generator replacement.

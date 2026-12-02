@@ -1,4 +1,5 @@
 import {Router} from 'express';
+import {enqueueMediaPreview} from './previewJobs.js';
 import type {Sql} from 'postgres';
 import {validUuid} from './gamification.js';
 export type SignImage={id:string;image_path:string;label:string|null;alt_text:string};
@@ -44,7 +45,7 @@ export function createSignImageAdmin(sql:Sql){
     on conflict(id) do update set label=excluded.label,alt_text=excluded.alt_text,sort_order=excluded.sort_order
     where sign_images.sign_id=excluded.sign_id and sign_images.image_path=excluded.image_path`;
    return {status:200,images:(await tx`select * from sign_images where sign_id=${sign} order by sort_order`),removed_paths:current.filter(i=>!images.some(n=>n.image_path===i.image_path)).map(i=>i.image_path)};
-  });res.status(result.status).json(result);
+  });if(result.status===200&&result.images)for(const image of result.images)enqueueMediaPreview(sql,sign,image.image_path);res.status(result.status).json(result);
  }catch(e){next(e);}});
  return router;
 }

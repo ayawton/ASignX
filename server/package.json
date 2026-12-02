@@ -23,7 +23,7 @@
     "db:learning:check": "tsx scripts/curriculum-transition.ts --check",
     "db:learning:rehearse": "npm run build && node scripts/rehearse-curriculum.mjs",
     "storage:update": "node scripts/update-sign-buckets.mjs",
-    "storage:previews": "node scripts/backfill-media-previews.mjs"
+    "storage:previews": "npm run build --silent && node scripts/backfill-media-previews.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.11",
@@ -33,9 +33,11 @@
     "drizzle-orm": "^1.0.0-rc.4",
     "esbuild": "^0.28.2",
     "express": "^5.3.0",
+    "ffmpeg-static": "^5.3.0",
     "pg": "^8.23.1",
     "postgres": "^3.4.9",
-    "scripts": "^0.1.0"
+    "scripts": "^0.1.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

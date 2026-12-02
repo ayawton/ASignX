@@ -1,5 +1,6 @@
 import {createSignImageAdmin,withSignImages} from './signImages.js';
 import { coverConfig } from './courseCover.js';
+import {enqueueMediaPreview} from './previewJobs.js';
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { connection as sql } from './db/index.js';
@@ -68,6 +69,7 @@ admin.post('/signs/:id/video',async(req,res)=>{
  if(!object || object.metadata?.mimetype!=='video/mp4' || !(Number(object.metadata?.size)>0) || Number(object.metadata?.size)>20971520){res.status(400).json({error:'Upload an MP4 no larger than 20 MB before saving.'});return;}
  const [sign]=await sql`update signs set demo_path=${path} where id=${id} returning id,demo_path`;
  if(!sign){res.status(404).json({error:'Sign not found.'});return;}
+ enqueueMediaPreview(sql,id,path);
  res.json(sign);
 });
 function signValues(body: Record<string,unknown>) {

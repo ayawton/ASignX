@@ -4,7 +4,7 @@ import type {Sql} from 'postgres';
 import {ImportError} from './courseImport.js';
 import {parseCourseStructure,type MediaRef} from './courseStructureImport.js';
 import {allocateXp,validUuid} from './gamification.js';
-import {saveLearningRevision} from './learningRuntime.js';
+import {writeLearningImport} from './learningImportWrite.js';
 import {verifyCurriculumTargets} from './learningRecognition.js';
 import {coverConfig} from './courseCover.js';
 import {importCover} from './importCover.js';
@@ -24,7 +24,7 @@ export function createLearningImport(sql:Sql,verifyTargets=verifyCurriculumTarge
     and not exists(select 1 from units u where u.course_id=c.id and u.is_published)
     and not exists(select 1 from learning_archive_20261202.courses old where old.id=c.id) for update`;
     if(!course)throw Error('Only an unpublished draft course can receive imported units.');title=course.title;description=course.description??'';}
-   const cover=importCover(request),signs=await tx`select * from signs where is_published order by gloss`;
+   const cover=importCover(request),signs=await tx`select id,gloss,demo_path from signs where is_published order by gloss`;
    function sign(label:string,line:number){const matches=signs.filter(s=>s.gloss.toLowerCase()===label.toLowerCase()),match=matches.find(s=>s.gloss===label)??(matches.length===1?matches[0]:null);if(!match)throw new ImportError('Choose an unambiguous published sign: '+label,line);return match;}
    function media(ref:MediaRef,line:number,label:string){if(ref.kind==='text')return {label:ref.value,videoPath:null,signId:null};const s=sign(ref.value,line);if(!s.demo_path)throw new ImportError('A video reference needs a published sign video: '+ref.value,line);return {label,videoPath:String(s.demo_path),signId:String(s.id)};}
    const units=plan.units.map((u,ui)=>({title:u.title,id:stable(`${request}:unit:${ui}`),lessons:u.lessons.map((l,li)=>{
@@ -63,21 +63,11 @@ export function createLearningImport(sql:Sql,verifyTargets=verifyCurriculumTarge
    if((await tx`select id from units where id=${units[0]!.id}`).length)throw Error('This import was already saved. Open the course to review it.');
    if(!existing){if((await tx`select id from courses where id=${target}`).length)throw Error('This import request already created a course.');await tx`insert into courses(id,title,description,cover_config) values(${target},${title},${description},${JSON.stringify(coverConfig(cover))}::text::jsonb)`;}
    const [order]=await tx`select coalesce(max(sort_order),0)+1 as n from units where course_id=${target}`;
-   for(const [ui,u]of units.entries()){
-    await tx`insert into units(id,course_id,title,sort_order) values(${u.id},${target},${u.title},${Number(order!.n)+ui})`;
-    for(const [li,l]of u.lessons.entries()){
-     await tx`insert into lessons(id,unit_id,title,content,sort_order,xp_reward) values(${l.id},${u.id},${l.title},${l.content},${li+1},${l.xp_reward})`;
-     for(const [j,id]of l.linked.entries())await tx`insert into lesson_signs(lesson_id,sign_id,sort_order) values(${l.id},${id},${j+1})`;
-     for(const [ei,e]of l.exercises.entries()){
-      await tx`insert into exercises(id,lesson_id,title,sort_order,is_required) values(${e.id},${l.id},${e.title},${ei+1},${e.required})`;
-      await saveLearningRevision(tx,e.id,0,e.questions,false);
-     }
-    }
-   }
+   await writeLearningImport(tx,target,units,Number(order!.n),signs);
    return {id:target,lesson_count:counts.lessons,unit_id:units[0]!.id,counts};
   });res.status(save?201:200).json(result);
  }catch(error){if(error instanceof ImportError){res.status(400).json({error:error.message,line:error.line});return;}
-  const message=error instanceof Error?error.message:'';if(/already|unpublished/.test(message)){res.status(409).json({error:message,course_id:req.params.id??req.body?.import_id});return;}next(error);}}
+  const message=error instanceof Error?error.message:'';if(/already|unpublished/.test(message)||(error as {code?:string}).code==='23505'){res.status(409).json({error:message&&/already|unpublished/.test(message)?message:'This import conflicts with saved content. Reload the course before retrying.',course_id:req.params.id??req.body?.import_id});return;}next(error);}}
  router.post('/courses/import/preview',(req,res,next)=>handle(req,res,next,false));
  router.post('/courses/import',(req,res,next)=>handle(req,res,next,true));
  router.post('/courses/:id/import/preview',(req,res,next)=>handle(req,res,next,false));

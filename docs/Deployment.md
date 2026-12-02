@@ -272,3 +272,15 @@ configured and tested for production use.
 Pricing and limits change. Check the provider's current pricing pages before
 selecting plans. Vercel Hobby is intended for personal noncommercial use; Railway
 is usage-billed, and Supabase video egress is separate from Railway/Vercel usage.
+
+### Preview-generation runtime
+
+Sign-media previews now use the production sharp and ffmpeg-static packages on the
+API server. The server Dockerfile installs them for the target platform via npm ci;
+it also includes migration/runtime scripts and the checked-in migration chain.
+No headless browser is required. FFMPEG_PATH can override the bundled executable.
+The server-only Supabase secret/service-role key must be configured for background
+preview downloads. Uploaded originals remain usable if preview generation fails.
+Run npm run storage:previews -- --apply in server to fill missing previews after
+the existing media_blur_previews migration. An API restart can interrupt the small
+in-process queue; use the backfill or administrator retry controls to recover.

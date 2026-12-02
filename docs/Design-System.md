@@ -1438,3 +1438,17 @@ preserve retryable errors, controls, muted autoplay and exercise looping. Previe
 must be generated from the actual uploaded media, never fabricated signing imagery.
 This applies to learning media and previews; camera capture and vector UI artwork
 retain their current behavior. Draft preview metadata follows media permissions.
+
+## Server-generated preview maintenance
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian approval of FFmpeg/Sharp preview generation
+Scope: administrator media upload and maintenance controls
+Supersedes: client Canvas/headless-browser preview generation; the blur-up visual rule remains
+
+Generate blurred previews on the server after successful uploads. Keep upload
+success independent of preview processing. Reuse existing text-link buttons for
+Generate missing preview(s), disabled during other saves or unsaved image edits.
+Show queued/retry notices using the editor's existing status/error treatment.
+The media viewer retains its fixed frame, blur-up transition, reduced-motion
+support, skeleton fallback and normal playback controls.

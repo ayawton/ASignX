@@ -13,3 +13,11 @@
 .fingerspelling-progress .is-captured { background:#edf6f0; color:#36734f; border-color:#36734f; }
 .fingerspelling-progress [aria-current=step] { border:2px solid var(--accent); color:var(--accent); }
 @media(max-width:600px) { .exercise-video-grid { grid-template-columns:1fr; } }
+
+.exercise-choice-image img {
+ display: block;
+ width: 100%;
+ max-height: 320px;
+ object-fit: contain;
+ border-radius: var(--radius-control);
+}

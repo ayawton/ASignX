@@ -83,9 +83,7 @@ export default function AchievementNotice() {
 
   async function check(event) {
    const sequence = ++request
-   const path = event?.detail?.path || ''
    const completedRun = event?.detail?.completedRun || null
-   const midActivity = !completedRun && /\/(attempt|answer)$/.test(path)
    try {
     const { achievements, xp } = await api('/me/progress')
     if (!active || sequence !== request) return
@@ -120,7 +118,7 @@ export default function AchievementNotice() {
      for (const badge of added) {
       const rank = badgeTierRank(badge.tier)
       const isMajor = rank >= 6 || Boolean(badge.is_secret)
-      const mode = completedRun || (!midActivity && isMajor) ? 'center' : 'toast'
+        const mode = isMajor ? 'center' : 'toast'
       nextItems.push({ kind: 'badge', badge, rank, mode })
      }
     }

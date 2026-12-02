@@ -463,6 +463,12 @@
   font-size: 19px;
   overflow-wrap: anywhere;
 }
+.import-lesson-heading h4 { font-size: 17px; margin: 0; overflow-wrap: anywhere; }
+.import-lesson-heading { flex-wrap: wrap; }
+.import-exercise { margin-top: 24px; }
+.import-exercise h5 { font-size: 15px; margin: 0 0 6px; overflow-wrap: anywhere; }
+.import-exercise > p { font-size: 13px; color: var(--color-text-muted, #49618a); }
+.import-units > li > h3 { overflow-wrap: anywhere; }
 .import-lesson-heading > span {
   white-space: nowrap;
   color: #49618a;
@@ -872,3 +878,20 @@
     .course-content-editor .admin-field-pair { grid-template-columns: minmax(0,1fr); gap: 0; }
     .course-content-toolbar, .course-content-tools { align-items: stretch; }
 }
+
+.curriculum-authoring .admin-form .curriculum-correct-choice {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ min-height: 44px;
+}
+.curriculum-authoring .curriculum-correct-choice input[type="radio"] {
+ width: 20px;
+ height: 20px;
+ margin: 0;
+}
+.curriculum-authoring>.studio-lesson-card{margin-top:24px}
+.curriculum-authoring>.admin-actions{margin-bottom:24px}
+.curriculum-authoring .studio-lesson-card>section{margin-top:20px}
+.curriculum-authoring .studio-lesson-card .admin-actions{margin-block:12px}
+.curriculum-authoring .studio-lesson-card>section>.btn{margin-top:8px;margin-right:8px}

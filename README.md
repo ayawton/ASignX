@@ -1,5 +1,11 @@
 # ASignX
 
+The corrected ASignLearn schema and migration/startup instructions are documented in
+[the relational transition runbook](docs/ASignLearn-Migration-Runbook.md) and
+[the active ER schema](docs/final/Learning-ER-Schema.md). Existing learning content
+is archived; the new hierarchy starts empty. Apply the verified migration before
+opening the updated connected screens. The old curriculum staging commands are retired.
+
 ASignX uses React/Vite, Express/TypeScript, a private Python/FastAPI recognition
 service, and Supabase PostgreSQL, Auth and Storage.
 
@@ -14,6 +20,10 @@ The proposed ASignLearn curriculum and exercise behavior, current-source audit,
 reward example, and migration mapping are recorded in the
 [phase 1 specification](docs/ASignLearn-Phase-1-Specification.md). Confirmed user
 decisions and recommendations awaiting review are marked separately.
+
+Try the [navigable phase 2 preview](docs/ASignLearn-Phase-2-Preview.md) with
+`npm run dev:learn-preview` from `client/`. It uses isolated sample progress and
+does not change real learner or administrator data.
 
 ## Development
 

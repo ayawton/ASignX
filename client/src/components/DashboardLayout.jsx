@@ -69,7 +69,7 @@ export default function DashboardLayout() {
     <button type="button" onClick={leave} disabled={busy}><LogOut size={17} />{busy ? 'Logging out…' : 'Log out'}</button>
     </div>
    </aside>}
-   <div className="dashboard-page-content"><Suspense fallback={<p role="status">Loading page…</p>}><Outlet /></Suspense></div>
+   <div className="dashboard-page-content"><Suspense fallback={<p role="status">Loading page…</p>}><Outlet context={{isAdmin,userId:user?.id}} /></Suspense></div>
   </div>
  </div>
 }

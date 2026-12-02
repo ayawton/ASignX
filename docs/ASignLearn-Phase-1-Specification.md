@@ -119,25 +119,32 @@ Moving content across parents has additional enrollment and XP ownership consequ
 
 All types share stable ID/revision, instruction, optional prompt media, ordering and an assigned XP value. Learner payloads omit correctness flags, accepted answers, matching keys and expected sequences until permitted feedback/review. Correctness always comes from server grading.
 
-| Target type | Definition / protected answer data | Learner response | Initial grading |
+Revision: 1 December 2026. Source: Xian's approved ASL-focused interaction refinement.
+This replaces the original nine-type proposal for the initial release. Five interaction
+families remain; multiple choice and true/false continue testing material comprehension.
+
+| Target family | Definition / protected answer data | Learner response | Initial grading |
 |---|---|---|---|
-| multiple_choice | Option IDs and exactly one correct ID; optional video prompt | selected_option_id | One selected ID matches key |
-| image_choice | Choice IDs with image asset references and alt text; one correct ID | selected_option_id | Same choice grading; media loading failure blocks submission |
-| video_choice | Choice IDs referencing published sign demonstrations; one correct ID | selected_option_id | Same choice grading |
-| true_false | Two canonical boolean choices and expected value | value: true or false | Exact boolean match |
-| text_input | Accepted strings and a versioned normalization policy | text | Proposed: Unicode NFC, trim, collapse whitespace, case-insensitive comparison; no fuzzy spelling or automatic punctuation removal |
-| matching | Unique left/right item IDs, display media and private pair mapping | pairs of left/right IDs | All pairs correct; reject missing, duplicate or foreign items; one submission and heart decision for the whole set |
-| sequencing | Distinct item-instance IDs and private ordered ID list | ordered_item_ids | Exact order; repeated letters use separate instance IDs |
-| camera | Supported sign ID, recognition/capture policy | server capture/session evidence reference | Server verifies ownership, stable supported target and evidence; one graded submission |
-| fingerspelling | Target word and sequence policy | server capture/session evidence reference | Server verifies ordered letter sequence and repetition-release logic |
+| multiple_choice | One correct option; text, image or video options; optional prompt demonstration. True/false is a two-option format in this family. | selected_option_id | Selected ID matches the private key |
+| matching | Unique items and private pair mapping; at least one side contains sign images/videos | pairs of item IDs | All pairs correct; one graded submission for the whole set |
+| sequencing | Distinct tile-instance IDs and private ordered list; order fingerspelling videos, or watch a fingerspelled sequence and order letter tiles | ordered_item_ids | Exact intended sequence; repeated letters have distinct tile IDs |
+| camera | Supported sign ID and recognition/capture policy | server evidence reference | Verify stable supported target and ownership before grading |
+| fingerspelling | Target word and supported sequence policy | server evidence reference | Verify ordered letter sequence and repetition-release logic |
 
-Recommended storage: relational questions/options/media references plus private, type-discriminated validated JSONB for accepted text, pair keys and sequence keys. Responses use a validated per-type structured payload. Ordinary option truth can retain relational correctness. Enforce schemas on server writes/publication, use database type/check constraints, and protect key columns/tables through grants/RLS. Avoid an unvalidated universal JSON blob or duplicate sign/video URLs. Phase 3 must include the precise SQL constraints and field names.
+Comprehension questions may be entirely text-based. Keep multiple choice and
+true/false; remove standalone typed-response questions from the initial release.
+Image/video answers are media variants of the same choice interaction, not separate
+assessment engines. Moving signs need video rather than a static image. Matching
+must involve ASL media; uppercase-to-lowercase letter matching is removed. Sequencing
+is scoped to fingerspelling, not unreviewed lexical-sign sentence arrangement.
 
-Legacy mappings: choice → multiple_choice; watch_choice → multiple_choice with video prompt; video_choice → video_choice; boolean → true_false; recognition → camera; fingerspelling → fingerspelling. Legacy mixed text/video options remain representable; do not silently discard media when mapping a choice.
+Recommended storage: relational questions/options/media references plus private, type-discriminated validated JSONB for pair keys and sequence keys. Responses use a validated per-type structured payload. Ordinary option truth can retain relational correctness. Enforce schemas on server writes/publication, use database type/check constraints, and protect key columns/tables through grants/RLS. Avoid an unvalidated universal JSON blob or duplicate sign/video URLs. Phase 3 must include the precise SQL constraints and field names.
+
+Legacy mappings: choice → multiple_choice; watch_choice → multiple_choice with video prompt; video_choice → multiple_choice with video options; boolean → multiple_choice with true/false format; recognition → camera; fingerspelling → fingerspelling. Preserve existing question/option IDs and historical answer semantics through these format mappings. Legacy mixed text/video options remain representable; do not silently discard media. Any historical typed records remain historical; removing a format from new authoring does not authorize deleting old answers.
 
 Existing fingerspelling validation excludes J and Z (`^[A-IK-Y]{1,20}$`). The proposal's A–Z scope is a target, not proof of deployed motion recognition support. Validate actual recognition capabilities, repeated letters, and supported words before publishing assessments. Retain working restrictions until demonstrated support exists. Keyboard-accessible alternatives are required for matching and sequencing controls.
 
-Rollout: migrate working choice/video/boolean/camera/fingerspelling interactions first, then add image, text, matching and sequencing using the same player and response contract. All listed types remain in the target scope. Do not expose unsupported types as publishable placeholders.
+Rollout: migrate working choice/video/boolean/camera/fingerspelling interactions first, then add image media, ASL matching and fingerspelling sequencing using the same player and response contract. The five families above define the initial target scope. Do not expose unsupported types as publishable placeholders.
 
 ## 7. Proposed XP policy and worked example
 
@@ -145,7 +152,7 @@ The following is a recommendation for review, not a newly approved reward schedu
 
 - Keep xp_awards as the only awarded-XP ledger; preserve all existing row IDs, amounts, times and sources.
 - Retain each existing lesson's configured xp_reward as its initial first-completion budget. Allocate across the lesson's published questions, then sum allocations per exercise. Optional question rewards are included within that configured budget, not additional implicit bonuses.
-- Preserve the existing allocation behavior for migrated questions: type weights are choice/watch/video 3, boolean 2, camera 5, fingerspelling 6. The current allocator divides budget between type groups then between questions in each group. Use its deterministic largest-remainder rounding. Proposed new group weights: image 3, text 3, matching 4, sequencing 4. These weights and new-content budgets need reward review.
+- Preserve the existing allocation behavior for migrated questions: type weights are choice/watch/video 3, boolean 2, camera 5, fingerspelling 6. The current allocator divides budget between type groups then between questions in each group. Use its deterministic largest-remainder rounding. Proposed new group weights: matching 4, sequencing 4; image/video choices use the existing choice weight and true/false retains its existing variant weight. Standalone typing has no initial reward category. These weights and new-content budgets need reward review.
 - Freeze allocated question XP when starting an attempt. Requeueing and restoring never recalculate it. Reordering changes neither first-claim eligibility nor ledger history.
 - Credit eligible first-question awards only when that exercise attempt completes. A corrected question can receive its one first-time award; mistakes affect accuracy/hearts rather than removing that entitlement. Leaving preserves eligibility and grants no extra award.
 - Retain the existing 25% replay factor as a proposed initial policy, paid once per completed replay run; floor the exercise total, not each question. Recommend classifying replay by prior exercise completion, rather than the old perfected-lesson condition. A resumed attempt is never a replay. Different new completed replay runs can earn rewards; do not claim this prevents all XP farming. Any daily cap or decay is a separate reward decision.

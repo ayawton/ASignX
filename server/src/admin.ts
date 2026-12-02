@@ -10,6 +10,9 @@ import { achievementAdmin } from './achievementAdmin.js';
 import { courseImportRoutes } from './courseImportRoutes.js';
 import { recognitionCapabilities } from './recognitionTransport.js';
 import { validUuid } from './gamification.js';
+import { createCurriculumAdmin } from './curriculumAdmin.js';
+import {createLearningAdmin} from './learningAdmin.js';
+import {learningSwitch} from './learningSwitch.js';
 
 export const admin = Router();
 
@@ -20,7 +23,9 @@ export async function requireAdmin(_req: Request, res: Response, next: NextFunct
  next();
 }
 admin.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, authenticate, requireAdmin);
+admin.use(learningSwitch(sql,createLearningAdmin(sql)));
 admin.use(courseImportRoutes);
+admin.use(createCurriculumAdmin(sql,process.env.ASIGNX_CURRICULUM_AUTHORING==='1'));
 admin.use(achievementAdmin);
 admin.delete('/courses/:id', async (req, res) => {
  if (!validUuid(req.params.id)) { res.status(400).json({ error: 'Choose a valid course.' }); return; }

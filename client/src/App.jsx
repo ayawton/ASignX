@@ -20,7 +20,8 @@ const Practice = lazy(() => import('./pages/Practice'))
 const AccountLesson = lazy(() => import('./pages/AccountLesson'))
 const AdminCourseForm = lazy(() => import('./pages/AdminCourseForm'))
 const CourseTextImport = lazy(() => import('./pages/CourseTextImport'))
-const AdminCourse = lazy(() => import('./pages/AdminCourse'))
+const AdminCourse = lazy(() => import('./pages/AdminCurriculum'))
+const AdminCurriculum = lazy(() => import('./pages/AdminCurriculum'))
 const AdminAchievements = lazy(() => import('./pages/AdminAchievements'))
 const AdminSigns = lazy(() => import('./pages/AdminSigns'))
 const Live = lazy(() => import('./pages/Live'))
@@ -56,6 +57,7 @@ export default function App() {
    <Route path="admin/courses/new" element={<AdminCourseForm />} />
    <Route path="admin/courses/:id/edit" element={<AdminCourseForm />} />
    <Route path="admin/courses/:id" element={<AdminCourse />} />
+   <Route path="admin/courses/:id/curriculum" element={<AdminCurriculum/>}/>
    <Route path="live" element={<Live />} />
    <Route path="learn" element={<Learn />} />
    <Route path="learn/courses" element={<Courses />} />

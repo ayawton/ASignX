@@ -1,0 +1,81 @@
+Course: ASL Learning Starter - Guest Trial
+Description: |
+  Try the new ASignLearn course structure: two units, reading material, required exercises and an optional review.
+  This introductory comprehension trial needs no camera or sign videos. It is not a complete signing course.
+
+Unit: Getting to know ASL
+Lesson: A visual language
+XP: 12
+Content: |
+  ## ASL uses visual communication
+  American Sign Language (ASL) is a language with its own grammar. It is not simply English spelled with the hands.
+  Hand movements, facial expressions and body position can carry meaning.
+  Read the material, choose an answer, press **Check answer**, then **Continue**.
+
+Exercise: Recognize the basics
+Required: true
+Question: multiple_choice | What does ASL stand for?
+* American Sign Language
+- American Spoken Language
+- Alphabet Sound Lessons
+Question: true_false | Facial expressions can carry meaning in ASL.
+Answer: true
+
+Exercise: Check your understanding
+Required: true
+Question: true_false | ASL is simply English spelled with the hands.
+Answer: false
+Question: multiple_choice | Which description best fits ASL?
+* A visual language with its own grammar
+- A spelling system without grammar
+- A language based only on sound
+
+Lesson: Fingerspelling and signs
+XP: 8
+Content: |
+  ## Letters and whole signs
+  Fingerspelling represents letters using handshapes. It can be used for names and words.
+  ASL also has signs for concepts and words. Learning ASL involves more than memorizing the alphabet.
+
+Exercise: Letters and meaning
+Question: multiple_choice | What does fingerspelling represent?
+* Letters
+- Spoken volume
+- Punctuation sounds
+Question: true_false | Learning ASL involves more than learning the alphabet.
+Answer: true
+
+Unit: Practice and reflect
+Lesson: Learning from mistakes
+XP: 10
+Content: |
+  ## Take another look
+  A wrong answer uses a heart and returns the question to the end of the exercise.
+  Getting the same question wrong again can use another heart. Correct the questions to complete the exercise.
+  Refreshing preserves answers already submitted. Guest activity is temporary and separate from registered accounts.
+  After completing a lesson, Practice can help restore a heart without adding course XP.
+
+Exercise: Try again with care
+Question: multiple_choice | Where does a wrong question go?
+* To the end of the exercise to be answered again
+- It disappears permanently
+- It is automatically marked correct
+Question: true_false | Getting a requeued question wrong can use another heart.
+Answer: true
+Question: true_false | Guest progress is permanent account history.
+Answer: false
+
+Exercise: Optional reflection
+Required: false
+Question: multiple_choice | What is a useful response to a mistake?
+* Revisit the material and try again carefully
+- Keep guessing without reviewing
+- Assume the question no longer matters
+
+Lesson: Before learning real signs
+XP: 0
+Content: |
+  ## Ready for the sign library
+  This was a comprehension and navigation trial. It did not teach you how to produce a sign.
+  For real signing practice, use reviewed demonstration videos and camera exercises added by your administrator.
+  Finish this reading-only lesson to try the material completion screen.

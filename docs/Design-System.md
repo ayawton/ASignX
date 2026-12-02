@@ -1,5 +1,58 @@
 # ASignX design system
 
+## Relational course editor activation
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user-approved direct hierarchy, protected attempts and permanent unlocks
+Scope: connected course editor and learner course/lesson screens
+
+Manage course content opens the unit/lesson/exercise editor directly. Reuse the
+existing workspace shell, course form, shared selectors, Markdown editor, lesson
+sign picker and skeletons. Course, unit, lesson and exercise publication are
+explicit. Questions keep stable IDs when reordered; edits save a new revision.
+Unit-title, material and question edits block navigation until saved or discarded.
+Keep 24px separation between large editor panels and use the existing form/action
+spacing inside them. This replaces the separate preview-only editor entry point
+and supersedes the intermediate curriculum-image uploader: image authoring is
+deferred to the sign-library update. No fabricated content fills an empty course.
+
+Completion notifications use the confirmed exercise continuation response. Regular
+badge tiers keep their toast treatment; tiers 6–10 and secret badges use the major
+celebration treatment. This resolves the earlier compiled-guide discrepancy that
+centered every badge associated with a completed run. Existing login/logout toast
+exceptions remain unchanged.
+
+## Published unit navigation
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: approved course → unit → lesson hierarchy; implementation alignment
+Scope: connected learner course view behind the curriculum player flag
+
+Group published lessons under their published unit titles in saved unit/lesson
+order. Reuse the workspace shell, course cover, progress panel, lesson rows and
+shared loading skeletons. Show current published lesson coverage; retain historical
+awards separately. Empty courses and units explain that content is awaiting
+publication, without fabricated progress or a start action without a destination.
+This replaces the flat lesson outline only in the new curriculum course view.
+
+### Curriculum entry-screen progress
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user-approved continuation of dashboard/catalog alignment
+Scope: authenticated ASignLearn dashboard and catalog behind the player flag
+
+Use the same current published-coverage calculation as the course page. Published
+unit and lesson counts exclude archived parents and draft content. Empty courses
+offer View course rather than Start; no empty course is completed. Label permanent
+lesson-completion history separately from current course coverage, preserving earned
+XP and achievements. Reuse course cards, workspace navigation and shared skeletons.
+This supersedes legacy lesson-progress counts for current course cards in this mode.
+
+For enrolled-course rows at phone widths up to 450px, keep the 88px cover in the
+first column and put the title/progress and action in successive rows of the
+second column. Keep the action target at least 44px high. This replaces the
+wrapping flex row that squeezed course titles beside the action.
+
 This is the implementation reference for future ASignX interface work. Keep these
 decisions consistent across new screens. Extend shared components before creating
 a competing visual style. The user approved the blue-and-white achievement gallery
@@ -1228,3 +1281,109 @@ Use the original xp_awards ledger for weekly rankings: archive retains XP, while
 permanent deletion of beta test content removes its XP and ranking contribution.
 No duplicate ranking ledger or copying trigger remains. Do not finalize this
 revision before the compiled consistency review.
+
+## ASignLearn curriculum preview
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: Xian's curriculum proposal, confirmed correction-queue/persistence rules,
+and authorization to develop phase 2. Author: Codex.
+Scope: the isolated `client/learn-preview.html` prototype; proposed future learner
+path, exercise player and curriculum builder. Supersedes: automatic advance after
+answer feedback and restart-on-leave proposals within this overhaul only.
+
+Keep the existing blue/white palette, Outfit/DM Sans typography, shared buttons,
+control/panel squircles, course graphics, dialogs, toasts and skeleton primitives.
+Use a quiet workspace frame and one clear next action. Course progress belongs
+with the course; exercise progress counts unique resolved questions, not submitted
+responses. Mark optional and locked activities in words with icons where useful.
+After grading, keep feedback visible until Continue; distinguish eventual
+completion from first-try accuracy. Zero-heart recovery states retain saved progress
+and link to Practice and lesson material. Leave preserves the current attempt.
+
+Keep prototype-only state selectors, reset controls, local publishing and simulated
+camera outcomes in clearly labelled review controls. Do not represent sample
+recognition as a real assessment. Missing ASL assets use explicitly labelled media
+slots; do not invent educational handshapes. Preview persistence uses an isolated
+browser key and does not imply permanent guest progress or implemented server
+storage. Use shared skeletons for the layout's loading state. Compiled visual
+consistency review remains pending; preview checks do not finalize these rules.
+
+### ASL interaction families
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: Xian's approved refinement of the learner preview. Author: Codex.
+Scope: choice, matching and sequencing samples, gallery and authoring controls.
+Supersedes: separate image/video interaction categories, standalone typing,
+uppercase/lowercase matching and letter-only sequencing without sign media in
+this overhaul's initial preview and target specification.
+
+Keep text multiple choice and true/false for understanding lesson material.
+Choices share an interaction with text/image/video answer content and optional
+prompt media; true/false is a two-option format. Group the gallery into choices,
+matching, sequencing, camera signing and fingerspelling. Matching must include sign
+media. Sequencing either arranges fingerspelling clips or arranges letter tiles
+after watching a fingerspelled sequence. Two occurrences of a letter get two
+distinct tiles. Provide independently labelled 44px reorder buttons and visible
+keyboard focus. Do not imply that these spelling activities teach ASL sentence
+word order. Continue to label unconnected media and camera simulations clearly.
+
+### Connected curriculum question controls
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user's instruction to align the builder with this guide and the approved ASL interactions
+Scope: AdminCurriculum and CurriculumQuestionFields
+Supersedes: none; extends the approved curriculum preview guidance
+
+Use the existing admin sheet, shared CustomSelect, form skeleton, brand buttons and
+success toast. Group prompt, XP, answer key and media under each question's fieldset.
+Use published sign-library choices for videos rather than entering storage paths.
+Keep correct matching pairs and sequence order labelled explicitly in the admin
+editor. Movement controls need accessible names and the existing button targets;
+show their disabled boundary states. Text multiple choice and true/false share the
+choice family. New controls require desktop/phone visual review before final approval.
+
+### Connected curriculum hierarchy actions
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user's instruction to align builder creation and ordering with this guide
+Scope: CurriculumHierarchyControls
+Supersedes: none; extends Connected curriculum question controls
+
+Use the shared admin surface and selects for choosing a creation parent. Keep the
+title and Create draft action together. Structural edits remain disabled while
+question edits are unsaved. Reuse brand secondary buttons for movement controls,
+name the affected item and direction accessibly, and disable boundary moves.
+Creation retries retain the submitted identity and prevent editing the pending
+request until it is recovered. Verify density and keyboard flow in the browser
+before marking the combined builder design reviewed.
+
+### Sign image choices
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: approved image/video choice family and existing design guide
+Scope: CurriculumImageLibrary, LearningImage and ExerciseChoices
+Supersedes: placeholder-only image choices in the connected player
+
+Use the existing admin card and shared selects for sign-image upload and choice
+selection. Show images in the shared media-choice grid, contain their aspect ratio
+without cropping hand details, and use the control-radius token. Name learner
+choices by position, as video choices do. Image loading uses the shared skeleton;
+unavailable media has an explicit error and disables choice selection. Review the
+combined image/video layouts at desktop and phone widths before final approval.
+
+## Hierarchical text-import preview
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user-requested latest-structure text import and guest sample
+Scope: CourseTextImport and CourseImportOutline
+Supersedes: flat lesson/question import preview and Add lessons to draft wording
+
+Keep the existing equal-column importer, shared Markdown, course cover, skeletons,
+form actions and sticky footer rules. The preview follows Unit → Lesson → Exercise
+→ Question in source order. Show totals from the resolved plan, lesson XP budgets,
+exercise required/optional status and actual per-question XP. Distinguish reading-
+only lessons. Correct keys appear only in this administrator preview. Video choices
+keep neutral labels; matching and sequence previews show their saved correct order.
+Wrap long headings and stack at the existing breakpoint. Save remains disabled
+until the current source has a successful preview. Use Add units to draft for append.
+The example is an explicitly loaded draft template, never seeded catalog content.

@@ -4,6 +4,7 @@ export function courseCover(row:Record<string,any>){return {...row,...Object.fro
 export async function learningRows(sql:DB,user:string){
  return sql`select u.id as unit_id,u.course_id,u.title as unit_title,u.sort_order as unit_position,l.id as lesson_id,l.title as lesson_title,l.sort_order as lesson_position,
   x.id,x.title,x.is_required,x.sort_order,
+  (select s.demo_path from lesson_signs ls join signs s on s.id=ls.sign_id where ls.lesson_id=l.id and s.is_published and s.demo_path is not null order by ls.sort_order limit 1) as preview_path,
   not exists(select 1 from exercises draft where draft.lesson_id=l.id and draft.is_required) as material_only,
   exists(select 1 from lesson_progress p where p.lesson_id=l.id and p.enrollment_id=e.id and p.completed_at is not null) as material_completed,
   exists(select 1 from exercise_attempts a where a.exercise_id=x.id and a.enrollment_id=e.id and a.completed_at is not null) as completed,
@@ -20,7 +21,7 @@ export function courseCoverage(rows:Record<string,any>[],course:string){
   let unit=units.find(u=>u.id===row.unit_id);if(!unit){unit={id:row.unit_id,title:row.unit_title,lessons:[]};units.push(unit);}
   if(!row.lesson_id)continue;
   let lesson=unit.lessons.find((l:any)=>l.id===row.lesson_id);
-  if(!lesson){lesson={id:row.lesson_id,title:row.lesson_title,material_only:row.material_only,materialCompleted:row.material_completed,sessions:[]};unit.lessons.push(lesson);}
+  if(!lesson){lesson={id:row.lesson_id,title:row.lesson_title,preview_path:row.preview_path,material_only:row.material_only,materialCompleted:row.material_completed,sessions:[]};unit.lessons.push(lesson);}
   if(row.id)lesson.sessions.push({id:row.id,title:row.title,required:row.is_required,completed:row.completed,started:row.started,unlocked:row.unlocked,active_run_id:row.active_run_id});
  }
  for(const unit of units){for(const lesson of unit.lessons){const required=lesson.sessions.filter((s:any)=>s.required);lesson.required_count=required.length;
@@ -28,6 +29,8 @@ export function courseCoverage(rows:Record<string,any>[],course:string){
   unit.complete=unit.lessons.length>0&&unit.lessons.every((l:any)=>l.complete);
  }
  const lessons=units.flatMap(u=>u.lessons);
+ let blocked=false;
+ for(const lesson of lessons){lesson.available=!blocked||lesson.complete||lesson.sessions.some((s:any)=>s.unlocked||s.completed);if(!lesson.complete)blocked=true;}
  return {course_id:course,units,complete:units.length>0&&units.every(u=>u.complete),total_units:units.length,total_lessons:lessons.length,completed_lessons:lessons.filter(l=>l.complete).length,started_lessons:lessons.filter(l=>l.materialCompleted||l.sessions.some((s:any)=>s.started)).length};
 }
 export async function readLearningCatalog(sql:DB,user:string):Promise<Record<string,any>[]>{

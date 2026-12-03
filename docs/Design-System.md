@@ -1,5 +1,31 @@
 # ASignX design system
 
+## Friendly Journey learning path
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-selected Friendly Journey concept and approved development plan
+Scope: learner and guest ASignLearn landing page, course path and exercise media
+
+Use a gently winding stepping-stone path inside a course, grouped under actual
+unit titles. Each stone represents one lesson. Completed stones have checkmarks;
+the next available lesson has an Up next label; locked stones explain the earlier
+lesson requirement. Preserve permanent exercise unlocks and completed history.
+Selecting a stone opens an inline lesson preview, with a real published sign video
+when available, and Start, Continue or Review lesson. Never fabricate preview
+media or lesson goals. Keep the existing workspace, blue/white brand, button
+tokens, skeletons and keyboard focus treatment. Respect reduced motion.
+
+The ASignLearn landing page leads with the next enrolled course, or an available
+course invitation. Guest progress is explicitly temporary. Existing course lists
+and practice modes remain reachable. This supersedes the flat course lesson-row
+presentation, while retaining the published hierarchy and progress calculations.
+
+Matching and sequencing videos use dedicated readable media rows, with stacked
+controls on mobile, rather than compact navigation thumbnails. Stable camera
+recognition must not disappear on the next empty frame. Captured answers remain
+ready for checking until retried or their server evidence expires; recognition
+does not itself mark an answer correct. Server grading remains authoritative.
+
 ## Draft course publication review
 
 Status: Pending consistency review | Added: 3 December 2026

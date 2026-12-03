@@ -1,10 +1,12 @@
+import LearningInvitation from './components/LearningInvitation'
+import './components/LearningJourney.css'
 import { CourseGridSkeleton } from './components/Skeleton'
 import { useEffect, useState } from 'react'
 import Link from './components/WorkspaceLink'
 import CourseCard from './components/CourseCard'
 import { api, useAuth } from './auth'
 import { showSuccessToast } from './data/successToast'
-export default function PublishedCourses() {
+export default function PublishedCourses({invitation=false}) {
  const { user } = useAuth()
  const userId = user?.id
  const curriculum=Boolean(userId)
@@ -25,10 +27,11 @@ export default function PublishedCourses() {
  const enrolledIds = new Set(enrollments.map(row => row.course_id))
  const filtered = courses?.filter(course => `${course.title} ${course.description || ''}`.toLowerCase().includes(query.toLowerCase()))
  return <section className="published-catalog" aria-labelledby="published-courses-title">
-  <div className="section-title"><h2 id="published-courses-title">Explore full courses</h2></div>
+  <div className="section-title"><h2 id="published-courses-title">Choose your learning journey</h2></div>
+  {invitation&&courses&&<LearningInvitation courses={courses} guest={user?.role==='guest'} onEnrolled={async()=>{const rows=await api('/me/curriculum/catalog');setCourses(rows.filter(c=>c.is_published));setEnrollments(rows.filter(c=>c.enrollment_id))}}/>}
   {!user && <p>Browse course descriptions here. Create an account to enroll and save your learning progress.</p>}
   {error && <div role="alert"><p>{error}</p><button className="btn btn-secondary" onClick={() => { setCourses(null); setError(''); setRetry(value => value + 1) }}>Try again</button></div>}
-  {!courses ? !error && <p role="status">Loading courses…</p> : !courses.length ? <div className="studio-empty"><h3>New courses are on the way.</h3><p>Courses will appear here when they are published.</p></div> : <>
+  {!courses ? !error && <CourseGridSkeleton label="Loading courses."/> : !courses.length ? <div className="studio-empty"><h3>New courses are on the way.</h3><p>Courses will appear here when they are published.</p></div> : <>
    <div className="course-toolbar"><input className="search-input" aria-label="Search courses" placeholder="Find a course…" value={query} onChange={e => setQuery(e.target.value)} /></div>
    {user ? <>
     <section className="learner-course-collection" aria-labelledby="my-learning-courses"><div className="section-title"><h3 id="my-learning-courses">My courses</h3><span>{filtered.filter(course=>enrolledIds.has(course.id)).length} courses</span></div>

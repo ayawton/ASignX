@@ -1,0 +1,28 @@
+.sign-media,.sign-image-guide,.sign-images-editor { min-width:0; }
+.sign-images-editor { margin-top:24px; padding-top:24px; border-top:1px solid var(--line); }
+.sign-image-frame { width:100%; aspect-ratio:4/3; display:grid; place-items:center; overflow:hidden; background:var(--surface-neutral); border-radius:var(--radius-control,8px); }
+.sign-image-frame img { display:block; width:100%; height:100%; object-fit:contain; }
+.sign-image-frame > .skeleton-group { width:100%; }
+.sign-image-thumbnails { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; }
+.sign-image-thumbnail { width:120px; padding:6px; border:1px solid var(--line); border-radius:var(--radius-control,8px); background:var(--paper); color:inherit; cursor:pointer; font:inherit; }
+.sign-image-thumbnail[aria-pressed=true] { border-color:var(--accent); outline:1px solid var(--accent); }
+.sign-image-thumbnail span { display:block; padding:6px 0 0; overflow-wrap:anywhere; font-size:13px; }
+.sign-image-selected { margin:16px 0; max-width:640px; }
+.sign-image-selected figcaption { margin-top:12px; overflow-wrap:anywhere; }
+.sign-image-selected figcaption p { margin:6px 0; }
+.sign-image-enlarged .sign-image-frame { max-height:60vh; aspect-ratio:4/3; }
+.sign-image-navigation { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.sign-image-editor-list { list-style:none; padding:0; margin:16px 0; }
+.sign-image-editor-row { display:grid; grid-template-columns:110px minmax(0,1fr) auto; gap:16px; padding:20px 0; border-bottom:1px solid var(--line); }
+.sign-image-editor-row>.sign-image-frame { align-self:start; }
+.sign-image-fields { min-width:0; display:grid; gap:12px; }
+.sign-image-fields label { margin:0; }
+.sign-image-fields input[type=file] { max-width:100%; min-width:0; }
+.sign-image-row-actions { display:flex; flex-direction:column; gap:8px; align-items:center; }
+.sign-images-editor .admin-actions { flex-wrap:wrap; }
+.sign-images-editor .admin-actions>span { margin-right:auto; font-size:13px; }
+@media(max-width:600px){.sign-image-editor-row{grid-template-columns:80px minmax(0,1fr);gap:12px}.sign-image-row-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-end}.sign-image-thumbnail{width:100px}.sign-images-editor .admin-actions>span{flex-basis:100%}}
+
+.sign-image-thumbnail { corner-shape:squircle; min-height:44px; }
+.sign-image-thumbnail:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.sign-image-frame img { object-position:50% 50%; }

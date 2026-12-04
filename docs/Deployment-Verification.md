@@ -1,5 +1,46 @@
 # ASignX deployment verification — 16 November 2026
 
+## Production release verification — 1 December 2026
+
+Backup follow-up: [Database backup and cleanup readiness](Database-Backup-Recovery.md)
+records completed application restoration and a required guest snapshot fix
+before database cleanup. This supersedes the backup-pending note later in this
+section; the guest fix has not yet been deployed.
+
+The merged production revision is `81fa0600b395efcb160b180eeabd53dc315dc3eb`
+(PR #26). Railway API deployment `644afc8d-462b-435e-acc7-cec8e181e461`
+reports SUCCESS for that revision. Vercel deployment
+`asignx-k5h0pgmce-ayawton.vercel.app` reports READY for the same revision.
+The production alias `asignx.vercel.app` was used for the checks below.
+Recognition remains on `6ca42849-394d-46c5-9cc2-3ad56d240768`.
+
+| Check | Observed result |
+|---|---|
+| API database readiness | HTTP 200, ready=true |
+| API recognition readiness | HTTP 200, ready=true |
+| Production frontend | HTML 200 |
+| Frontend course API rewrite | JSON 200, one published course |
+| Unauthenticated `/api/me/profile` | 401 |
+| Unauthenticated admin course endpoint | 401 |
+| Temporary guest creation | 201 |
+| Guest session, dashboard, profile and progress | All 200 |
+| Hosted NLP through frontend rewrite | 200 |
+| Temporary guest cleanup | 204; subsequent session check 401 |
+
+Only the newly created temporary guest was deleted. No account grades, XP,
+awards, shared content, compatibility objects or migration history were changed.
+These HTTP checks do not verify interactive browser rendering, actual learner
+login, full camera signing accuracy, or first/replay XP in a real account.
+
+Database compatibility cleanup remains gated on a confirmed current backup and
+recovery procedure. A backup question was sent to the owner; no backup has been
+created or restore-tested in this release verification. Preserve the achievement
+compatibility view and legacy cover bridge until the cleanup migration is tested
+and that recovery gate is satisfied. See `Database-Cleanup-Audit.md`.
+
+The sections below are historical 16 November evidence, not the current release
+revision or current hosting source configuration.
+
 ## Live services
 
 - Frontend: https://asignx.vercel.app — Vercel Hobby, production deployment READY.
@@ -36,7 +77,7 @@ application-data changes, commits or Git pushes were required.
 | Recognition origin checks | Untrusted origin rejected 403; production origin accepted |
 | Complete hosted frame path | Synthetic blank JPEG passed through Vercel, Express and private Python; no false hands or emissions |
 | Hosted reset, NLP and cleanup | Passed; HXLLO suggested HELLO; temporary session deleted |
-| Video Storage configuration | Private learning-media bucket, 20 MiB MP4 limit and all three expected policies present |
+| Video Storage configuration | Private sign-videos bucket, 20 MiB MP4 limit and all three expected policies present |
 | Production Auth URL settings | Site URL is https://asignx.vercel.app; callback and reset-password redirects added; existing localhost redirects retained |
 
 Latest verified API TLS deployment: `14d2a695-f1c9-4640-a55c-463c31d428b5`.

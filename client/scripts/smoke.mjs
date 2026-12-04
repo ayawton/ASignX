@@ -15,7 +15,7 @@ try {
   output.on('data',chunk=>{html+=chunk}).on('end',()=>resolve(html)).on('error',reject)
   const stream=renderToPipeableStream(h(MemoryRouter,{initialEntries:[path]},h(AuthProvider,null,h(App))),{onAllReady(){stream.pipe(output)},onError:reject})
  })
- for (const [path, text] of [['/', 'Connection'], ['/learn', 'Try your first ASL lesson.'], ['/learn/courses', 'Explore full courses'], ['/live', 'Room for a conversation'], ['/login', 'Hello again'], ['/guest', 'Continue as guest'], ['/register', 'Start something good'], ['/auth/callback', 'Confirming your email'], ['/forgot-password', 'Forgot password?'], ['/reset-password', 'A fresh start'], ['/about', 'Understanding'], ['/learn/lesson/1', 'Meet the letter A'], ['/missing', 'Let’s find your way']]) {
+ for (const [path, text] of [['/', 'Connection'], ['/learn', 'Try your first ASL lesson.'], ['/learn/courses', 'Choose your learning journey'], ['/live', 'Room for a conversation'], ['/login', 'Hello again'], ['/guest', 'Continue as guest'], ['/register', 'Start something good'], ['/auth/callback', 'Confirming your email'], ['/forgot-password', 'Forgot password?'], ['/reset-password', 'A fresh start'], ['/about', 'Understanding'], ['/learn/lesson/1', 'Meet the letter A'], ['/missing', 'Let’s find your way']]) {
   const html = await render(path)
   assert.ok(html.includes(text), `${path}: expected content`)
   assert.equal((html.match(/<main/g) || []).length, 1)

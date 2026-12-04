@@ -83,6 +83,7 @@ export async function recordRunAnswer(tx:Tx,user:string,runId:string,exercise:st
  return {status:200,body:{correct:saved.is_correct,hearts,run:await runView(tx,runId,user)}};
 }
 export async function lessonAction(user:string,lesson:string,action:string,body:Record<string,unknown>){
+ if(process.env.ASIGNX_CURRICULUM_WRITES==='1')return {status:409,body:{error:'Use the updated curriculum player for graded activities.'}};
  return sql.begin(async tx=>{
   if(action==='attempt'){
    if(![body.run_id,body.attempt_id,body.exercise_id,body.selected_option_id].every(validUuid))return {status:400,body:{error:'Choose an answer and valid lesson attempt.'}};

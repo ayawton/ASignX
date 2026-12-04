@@ -1,3 +1,4 @@
+import { showSuccessToast } from '../data/successToast'
 import { showErrorDialog } from '../data/errorDialog'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -98,6 +99,7 @@ function CourseForm({ id }) {
         setFieldErrors({}); setBusy(true); setError('')
         try {
             const saved = await api(id ? `/admin/courses/${id}` : '/admin/courses', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(value) })
+            showSuccessToast(id ? 'Course updated.' : 'Draft course created.')
             navigate(`/dashboard/admin/courses/${saved.id}`)
         } catch (failure) {
             const fields = Object.fromEntries(Object.entries(failure.fields || {}).filter(([name]) => ['title', 'description', 'cover_text'].includes(name)))

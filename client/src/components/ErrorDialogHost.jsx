@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import ErrorDialog from './ErrorDialog'
+import { allowsErrorDialog } from '../data/feedbackScope'
 
 export default function ErrorDialogHost() {
     const { pathname } = useLocation()
-    return <ErrorDialogSession key={pathname} />
+    return allowsErrorDialog(pathname) ? <ErrorDialogSession key={pathname} /> : null
 }
 
 function ErrorDialogSession() {

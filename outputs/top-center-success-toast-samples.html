@@ -1,0 +1,74 @@
+<div id="sx-top-toast-samples" class="viz-carousel viz-dotted-background" aria-label="Top-center success toast samples">
+  <section data-variant="Desktop">
+    <div class="st-stage" data-ui>
+      <header class="st-header"><strong>ASignX</strong><span>Course editor</span></header>
+      <div class="st-toast-area" aria-live="polite"><div class="st-toast"><i data-lucide="circle-check" aria-hidden="true"></i><span>Lesson saved.</span><button type="button" aria-label="Dismiss success notification"><i data-lucide="x" aria-hidden="true"></i></button></div></div>
+      <main class="st-content"><p class="st-breadcrumb">Courses / Fingerspelling Foundations</p><h2>Recognizing A, B, and C</h2><article class="st-editor"><div class="st-section-heading"><h3>Knowledge check</h3><span>1 question</span></div><div class="st-question"><i data-lucide="chevron-right" aria-hidden="true"></i><strong>Question 1</strong><span>Form the letter H.</span><i data-lucide="camera" aria-hidden="true"></i></div><footer><button type="button" class="st-secondary">Close editor</button><button type="button" class="st-primary" data-replay="Lesson saved.">Save lesson</button></footer></article></main>
+    </div>
+  </section>
+  <section data-variant="Longer message" hidden>
+    <div class="st-stage" data-ui>
+      <header class="st-header"><strong>ASignX</strong><span>Manage courses</span></header>
+      <div class="st-toast-area" aria-live="polite"><div class="st-toast"><i data-lucide="circle-check" aria-hidden="true"></i><span>Course deleted. Its lessons and dependent learner records were removed.</span><button type="button" aria-label="Dismiss success notification"><i data-lucide="x" aria-hidden="true"></i></button></div></div>
+      <main class="st-content"><p class="st-breadcrumb">Administration / Courses</p><h2>Manage courses</h2><article class="st-editor"><div class="st-section-heading"><h3>Current courses</h3><span>Published</span></div><div class="st-course"><strong>Fingerspelling Foundations</strong><p>Learn to recognize letters and practise clear handshapes.</p></div><footer><button type="button" class="st-primary" data-replay="Course deleted. Its lessons and dependent learner records were removed.">Replay notification</button></footer></article></main>
+    </div>
+  </section>
+  <section data-variant="Mobile" hidden>
+    <div class="st-stage st-mobile" data-ui>
+      <header class="st-header"><strong>ASignX</strong><span>Course editor</span></header>
+      <div class="st-toast-area" aria-live="polite"><div class="st-toast"><i data-lucide="circle-check" aria-hidden="true"></i><span>Lesson saved.</span><button type="button" aria-label="Dismiss success notification"><i data-lucide="x" aria-hidden="true"></i></button></div></div>
+      <main class="st-content"><p class="st-breadcrumb">Fingerspelling Foundations</p><h2>Recognizing A, B, and C</h2><article class="st-editor"><div class="st-section-heading"><h3>Knowledge check</h3></div><div class="st-question"><strong>Question 1</strong><span>Form the letter H.</span></div><footer><button type="button" class="st-secondary">Close editor</button><button type="button" class="st-primary" data-replay="Lesson saved.">Save lesson</button></footer></article></main>
+    </div>
+  </section>
+</div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Outfit:wght@500;600&display=swap');
+#sx-top-toast-samples { color-scheme:light; color:#18294c; font-family:'DM Sans',sans-serif; }
+#sx-top-toast-samples * { box-sizing:border-box; }
+#sx-top-toast-samples .st-stage { position:relative; min-height:500px; background:#f4f8ff; border:1px solid #e0e7f0; border-radius:20px; overflow:hidden; }
+#sx-top-toast-samples .st-header { height:64px; padding:16px 24px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#fff; border-bottom:1px solid #e0e7f0; font-size:13px; }
+#sx-top-toast-samples .st-header strong { font:600 21px 'Outfit',sans-serif; }
+#sx-top-toast-samples .st-toast-area { position:absolute; z-index:2; top:76px; left:50%; transform:translateX(-50%); width:min(420px,calc(100% - 32px)); }
+#sx-top-toast-samples .st-toast { display:flex; align-items:center; gap:12px; min-height:60px; padding:7px 7px 7px 16px; border:1px solid #78ad8e; border-radius:12px; corner-shape:squircle; background:#e0f2e7; color:#204f36; font-size:14px; line-height:1.5; }
+#sx-top-toast-samples .st-toast[hidden] { display:none; }
+#sx-top-toast-samples .st-toast > svg { width:20px; height:20px; flex-shrink:0; color:#237344; }
+#sx-top-toast-samples .st-toast > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+#sx-top-toast-samples .st-toast button { display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; border:0; padding:0; border-radius:12px; background:transparent; color:#35694e; }
+#sx-top-toast-samples .st-toast button:hover { background:#c8e6d4; }
+#sx-top-toast-samples .st-toast button svg { width:18px; height:18px; }
+#sx-top-toast-samples .st-content { padding:104px 24px 24px; }
+#sx-top-toast-samples .st-breadcrumb { margin:0 0 8px; color:#5d6b82; font-size:13px; }
+#sx-top-toast-samples h2 { margin:0 0 20px; font:600 26px/1.25 'Outfit',sans-serif; }
+#sx-top-toast-samples h3 { margin:0; font:600 19px/1.3 'Outfit',sans-serif; }
+#sx-top-toast-samples .st-editor { padding:20px; background:#fff; border:1px solid #e0e7f0; border-radius:20px; }
+#sx-top-toast-samples .st-section-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+#sx-top-toast-samples .st-section-heading > span { font-size:12px; color:#5d6b82; }
+#sx-top-toast-samples .st-question { display:flex; align-items:center; flex-wrap:wrap; gap:12px; border:1px solid #9aa4b2; border-radius:12px; corner-shape:squircle; padding:16px; font-size:14px; }
+#sx-top-toast-samples .st-question > span { flex:1; min-width:110px; color:#5d6b82; }
+#sx-top-toast-samples .st-question svg { width:18px; height:18px; }
+#sx-top-toast-samples .st-course { padding:0; font-size:15px; }
+#sx-top-toast-samples .st-course p { margin:8px 0 0; color:#5d6b82; line-height:1.6; }
+#sx-top-toast-samples footer { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:24px; }
+#sx-top-toast-samples footer button { min-height:44px; padding:10px 16px; border-radius:12px; corner-shape:squircle; font:500 14px 'DM Sans',sans-serif; }
+#sx-top-toast-samples .st-primary { background:#2962f5; border:1px solid #2962f5; color:#fff; }
+#sx-top-toast-samples .st-secondary { background:#fff; border:1px solid #c4d3f2; color:#2962f5; }
+#sx-top-toast-samples .st-mobile { max-width:390px; margin:auto; min-height:500px; }
+#sx-top-toast-samples .st-mobile .st-content { padding:104px 16px 20px; }
+#sx-top-toast-samples .st-mobile .st-editor { padding:16px; }
+@media(max-width:480px) { #sx-top-toast-samples .st-stage { min-height:560px; } #sx-top-toast-samples .st-content { padding:112px 16px 20px; } #sx-top-toast-samples h2 { font-size:24px; } #sx-top-toast-samples .st-header { padding-inline:16px; } }
+</style>
+<script>
+(() => {
+  const root=document.getElementById('sx-top-toast-samples');
+  root.querySelectorAll('.st-stage').forEach(stage=>{
+    const toast=stage.querySelector('.st-toast');
+    let timer,remaining=5000,started=null;
+    const pause=()=>{clearTimeout(timer);if(started!==null)remaining=Math.max(0,remaining-(Date.now()-started));started=null;};
+    const resume=()=>{if(toast.hidden||toast.matches(':hover')||toast.contains(document.activeElement))return;started=Date.now();timer=setTimeout(()=>{toast.hidden=true;},remaining);};
+    toast.querySelector('button').addEventListener('click',()=>{pause();toast.hidden=true;});
+    stage.querySelector('[data-replay]').addEventListener('click',event=>{pause();toast.querySelector('span').textContent=event.currentTarget.dataset.replay;toast.hidden=false;remaining=5000;resume();});
+    toast.addEventListener('mouseenter',pause);toast.addEventListener('mouseleave',resume);
+    toast.addEventListener('focusin',pause);toast.addEventListener('focusout',()=>setTimeout(resume,0));
+  });
+})();
+</script>

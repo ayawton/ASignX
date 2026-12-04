@@ -1,0 +1,108 @@
+<div id="sx-success-dialog-options" class="viz-carousel viz-dotted-background" aria-label="Success dialog options">
+  <section data-variant="Compact confirmation">
+    <div class="sd-stage" data-ui>
+      <div class="sd-page" inert><header><strong>ASignX</strong><span>Course editor</span></header><main><p>Fingerspelling Foundations</p><h2>Recognizing A, B, and C</h2><article><h3>Knowledge check</h3><div class="sd-question">Question 1 <span>Form the letter H.</span></div><footer><button class="sd-blue sd-reopen" type="button">Save lesson</button></footer></article></main></div>
+      <div class="sd-overlay">
+        <section class="sd-dialog sd-compact" role="dialog" aria-modal="true" aria-labelledby="sd-compact-title" aria-describedby="sd-compact-message">
+          <button type="button" class="sd-close" aria-label="Close success dialog"><i data-lucide="x" aria-hidden="true"></i></button>
+          <i class="sd-status" data-lucide="circle-check" aria-hidden="true"></i>
+          <h2 id="sd-compact-title">Lesson saved</h2>
+          <p id="sd-compact-message">Your changes are saved to this draft course.</p>
+          <footer><button type="button" class="sd-green sd-dismiss">Done</button></footer>
+        </section>
+      </div>
+    </div>
+  </section>
+  <section data-variant="With summary" hidden>
+    <div class="sd-stage" data-ui>
+      <div class="sd-page" inert><header><strong>ASignX</strong><span>Course editor</span></header><main><p>Fingerspelling Foundations</p><h2>Recognizing A, B, and C</h2><article><h3>Knowledge check</h3><div class="sd-question">Question 1 <span>Form the letter H.</span></div><footer><button class="sd-blue sd-reopen" type="button">Save lesson</button></footer></article></main></div>
+      <div class="sd-overlay">
+        <section class="sd-dialog sd-summary" role="dialog" aria-modal="true" aria-labelledby="sd-summary-title" aria-describedby="sd-summary-message">
+          <header class="sd-success-header"><i class="sd-status" data-lucide="circle-check" aria-hidden="true"></i><h2 id="sd-summary-title">Lesson saved</h2><button type="button" class="sd-close" aria-label="Close success dialog"><i data-lucide="x" aria-hidden="true"></i></button></header>
+          <div class="sd-dialog-body"><p id="sd-summary-message">Your draft course has been updated.</p><dl><div><dt>Lesson</dt><dd>Recognizing A, B, and C</dd></div><div><dt>Status</dt><dd>Draft</dd></div></dl><footer><button type="button" class="sd-green sd-dismiss">Continue editing</button></footer></div>
+        </section>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Top-center dialog" hidden>
+    <div class="sd-stage" data-ui>
+      <div class="sd-page" inert><header><strong>ASignX</strong><span>Course editor</span></header><main><p>Fingerspelling Foundations</p><h2>Recognizing A, B, and C</h2><article><h3>Knowledge check</h3><div class="sd-question">Question 1 <span>Form the letter H.</span></div><footer><button class="sd-blue sd-reopen" type="button">Save lesson</button></footer></article></main></div>
+      <div class="sd-overlay sd-at-top">
+        <section class="sd-dialog sd-top" role="dialog" aria-modal="true" aria-labelledby="sd-top-title" aria-describedby="sd-top-message">
+          <button type="button" class="sd-close" aria-label="Close success dialog"><i data-lucide="x" aria-hidden="true"></i></button>
+          <div class="sd-title-row"><i class="sd-status" data-lucide="circle-check" aria-hidden="true"></i><h2 id="sd-top-title">Lesson saved</h2></div>
+          <p id="sd-top-message">Your changes are saved to this draft course.</p>
+          <footer><button type="button" class="sd-green sd-dismiss">Continue editing</button></footer>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Outfit:wght@500;600&display=swap');
+#sx-success-dialog-options { color-scheme:light; font-family:'DM Sans',sans-serif; color:#18294c; }
+#sx-success-dialog-options * { box-sizing:border-box; }
+#sx-success-dialog-options .sd-stage { position:relative; min-height:500px; border:1px solid #e0e7f0; border-radius:20px; overflow:hidden; background:#f4f8ff; }
+#sx-success-dialog-options .sd-page header { display:flex; align-items:center; justify-content:space-between; gap:12px; height:64px; padding:16px 24px; background:#fff; border-bottom:1px solid #e0e7f0; font-size:13px; }
+#sx-success-dialog-options .sd-page header strong { font:600 21px 'Outfit',sans-serif; }
+#sx-success-dialog-options .sd-page main { padding:28px 24px; }
+#sx-success-dialog-options h2 { margin:0; font:600 24px/1.25 'Outfit',sans-serif; }
+#sx-success-dialog-options .sd-page main > p { margin:0 0 8px; font-size:13px; color:#5d6b82; }
+#sx-success-dialog-options .sd-page article { margin-top:24px; padding:20px; background:#fff; border:1px solid #e0e7f0; border-radius:20px; }
+#sx-success-dialog-options h3 { margin:0 0 16px; font:600 19px 'Outfit',sans-serif; }
+#sx-success-dialog-options .sd-question { display:flex; flex-wrap:wrap; gap:12px; padding:16px; border:1px solid #9aa4b2; border-radius:12px; font-size:14px; font-weight:600; }
+#sx-success-dialog-options .sd-question span { color:#5d6b82; font-weight:400; }
+#sx-success-dialog-options footer { display:flex; justify-content:flex-end; gap:8px; margin-top:24px; }
+#sx-success-dialog-options button { min-height:44px; padding:10px 18px; border-radius:12px; corner-shape:squircle; font:500 14px 'DM Sans',sans-serif; }
+#sx-success-dialog-options .sd-blue { border:1px solid #2962f5; background:#2962f5; color:#fff; }
+#sx-success-dialog-options .sd-overlay { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(24,41,76,.28); }
+#sx-success-dialog-options .sd-overlay[hidden] { display:none; }
+#sx-success-dialog-options .sd-dialog { position:relative; width:min(400px,100%); border:1px solid #8cbb9e; border-radius:20px; corner-shape:squircle; background:#fff; color:#18294c; }
+#sx-success-dialog-options .sd-close { position:absolute; top:8px; right:8px; display:flex; align-items:center; justify-content:center; width:44px; height:44px; border:0; padding:0; background:transparent; color:#35694e; }
+#sx-success-dialog-options .sd-close:hover { background:#cce8d6; }
+#sx-success-dialog-options .sd-close svg { width:18px; height:18px; }
+#sx-success-dialog-options .sd-status { color:#237344; width:36px; height:36px; flex-shrink:0; }
+#sx-success-dialog-options .sd-dialog p { margin:12px 0 0; font-size:15px; line-height:1.6; }
+#sx-success-dialog-options .sd-green { background:#237344; color:#fff; border:1px solid #237344; }
+#sx-success-dialog-options .sd-green:hover { background:#195b34; border-color:#195b34; }
+#sx-success-dialog-options .sd-compact { padding:28px 24px 24px; background:#e0f2e7; color:#204f36; }
+#sx-success-dialog-options .sd-compact > .sd-status { margin-bottom:16px; }
+#sx-success-dialog-options .sd-compact h2 { padding-right:28px; }
+#sx-success-dialog-options .sd-success-header { display:flex; align-items:center; gap:12px; padding:24px 56px 24px 24px; background:#e0f2e7; color:#204f36; border-radius:20px 20px 0 0; }
+#sx-success-dialog-options .sd-success-header .sd-status { width:28px; height:28px; }
+#sx-success-dialog-options .sd-success-header h2 { font-size:22px; }
+#sx-success-dialog-options .sd-dialog-body { padding:8px 24px 24px; }
+#sx-success-dialog-options dl { margin:20px 0 0; font-size:14px; }
+#sx-success-dialog-options dl > div { display:grid; grid-template-columns:70px minmax(0,1fr); gap:12px; margin-top:12px; }
+#sx-success-dialog-options dt { color:#5d6b82; }
+#sx-success-dialog-options dd { margin:0; font-weight:500; }
+#sx-success-dialog-options .sd-at-top { align-items:flex-start; padding-top:76px; }
+#sx-success-dialog-options .sd-top { width:min(384px,100%); padding:36px 24px 24px; background:#e7f5ec; border-color:#8cbb9e; color:#204f36; text-align:center; }
+#sx-success-dialog-options .sd-title-row { display:flex; flex-direction:column; align-items:center; gap:20px; }
+#sx-success-dialog-options .sd-title-row .sd-status { width:72px; height:72px; stroke-width:1.7; color:#237344; }
+#sx-success-dialog-options .sd-title-row h2 { font-size:26px; line-height:1.2; }
+#sx-success-dialog-options .sd-top > p { max-width:29ch; margin:12px auto 0; color:#35694e; }
+#sx-success-dialog-options .sd-top footer { justify-content:center; margin-top:28px; }
+#sx-success-dialog-options .sd-top .sd-green { width:100%; min-height:48px; font-weight:600; }
+#sx-success-dialog-options .sd-top .sd-close { top:10px; right:10px; }
+@media(max-width:480px) { #sx-success-dialog-options .sd-stage { min-height:520px; } #sx-success-dialog-options .sd-overlay { padding-inline:16px; } #sx-success-dialog-options .sd-page main { padding-inline:16px; } #sx-success-dialog-options .sd-dialog p { font-size:14px; } #sx-success-dialog-options .sd-compact { padding:28px 20px 20px; } #sx-success-dialog-options .sd-top { padding:32px 20px 20px; } }
+</style>
+<script>
+(() => {
+ const root=document.getElementById('sx-success-dialog-options');
+ root.querySelectorAll('.sd-stage').forEach(stage=>{
+  const page=stage.querySelector('.sd-page'), overlay=stage.querySelector('.sd-overlay'), confirm=stage.querySelector('.sd-dismiss'), reopen=stage.querySelector('.sd-reopen');
+  const close=()=>{overlay.hidden=true;page.inert=false;reopen.focus({preventScroll:true});};
+  reopen.addEventListener('click',()=>{page.inert=true;overlay.hidden=false;confirm.focus({preventScroll:true});});
+  overlay.querySelectorAll('.sd-dismiss,.sd-close').forEach(button=>button.addEventListener('click',close));
+  overlay.addEventListener('keydown',event=>{
+   if(event.key==='Escape'){event.preventDefault();close();}
+   if(event.key==='Tab'){
+    const buttons=[...overlay.querySelectorAll('button')];
+    if(event.shiftKey&&document.activeElement===buttons[0]){event.preventDefault();buttons.at(-1).focus();}
+    else if(!event.shiftKey&&document.activeElement===buttons.at(-1)){event.preventDefault();buttons[0].focus();}
+   }
+  });
+ });
+})();
+</script>

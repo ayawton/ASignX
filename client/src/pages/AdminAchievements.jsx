@@ -1,3 +1,4 @@
+import { showSuccessToast } from '../data/successToast'
 import MarkdownContent from '../components/MarkdownContent'
 import MarkdownEditor from '../components/MarkdownEditor'
 import AppDialog from '../components/AppDialog'
@@ -41,9 +42,7 @@ export default function AdminAchievements() {
  const [previewEarned, setPreviewEarned] = useState(false)
  const [previewDate] = useState(() => new Date().toISOString())
  const [busy, setBusy] = useState(false)
- const [error, setError] = useState('')
- const [message, setMessage] = useState('')
- async function load() {
+ const [error, setError] = useState('') async function load() {
   try { setBadges(await api('/admin/achievements')) }
   catch (failure) { setError(failure.message) }
  }
@@ -58,7 +57,7 @@ export default function AdminAchievements() {
   setView(next)
   try { localStorage.setItem('asignx-badge-view', next) } catch { /* Preferences are optional. */ }
  }
- function edit(badge) { setForm({ ...empty, ...badge }); setSelected(null); setEditorTab('details'); setFieldErrors({}); setPreviewEarned(false); setError(''); setMessage('') }
+ function edit(badge) { setForm({ ...empty, ...badge }); setSelected(null); setEditorTab('details'); setFieldErrors({}); setPreviewEarned(false); setError(''); }
  function field(key, value) {
   const next = { ...form, [key]: value }; setForm(next)
   const validation = badgeFieldErrors(next)
@@ -77,7 +76,7 @@ export default function AdminAchievements() {
   if (busy) return
   const validation = badgeFieldErrors(form)
   if (Object.keys(validation).length) { setError('Check the highlighted fields.'); showErrors(validation); return }
-  setError(''); setMessage(''); setBusy(true)
+  setError(''); setBusy(true)
   const status = event.nativeEvent.submitter?.value || form.status
   try {
    await api(form.id ? '/admin/achievements/' + form.id : '/admin/achievements', {
@@ -85,7 +84,7 @@ export default function AdminAchievements() {
    })
    setForm(null)
    setPage(1)
-   setMessage(status === 'published' ? 'Achievement published. Eligible learners receive it automatically.' : status === 'retired' ? 'Achievement retired.' : 'Changes saved.')
+   showSuccessToast(status === 'published' ? 'Achievement published. Eligible learners receive it automatically.' : status === 'retired' ? 'Achievement retired.' : 'Changes saved.')
    await load()
   } catch (failure) { setError(failure.message); if (Object.keys(failure.fields || {}).length) showErrors(failure.fields) }
   finally { setBusy(false) }
@@ -96,7 +95,7 @@ export default function AdminAchievements() {
   try {
    await api('/admin/achievements/' + deleteTarget.id, { method: 'DELETE', silentErrorDialog: true })
    setBadges(rows => rows.filter(row => row.id !== deleteTarget.id)); setSelected(null); setDeleteTarget(null)
-   setMessage('Achievement deleted. Earned awards and featured-profile references were removed.')
+   showSuccessToast('Achievement deleted. Earned awards and featured-profile references were removed.')
    requestAnimationFrame(() => heading.current?.focus())
   } catch (failure) { setDeleteError(failure.message) }
   finally { setBusy(false) }
@@ -121,7 +120,7 @@ export default function AdminAchievements() {
    {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
   </AppDialog>}
   {error && <p className="badge-feedback is-error" role="alert">{error} {!badges && <button className="text-link" onClick={() => { setError(''); load() }}>Retry</button>}</p>}
-  {message && <p className="badge-feedback" role="status">{message}</p>}
+
   {form ? <div className="badge-editor">
    <form className="studio-progress-panel admin-form" onSubmit={save} noValidate>
     <div className="badge-editor-tabs" role="tablist" aria-label="Badge authoring" onKeyDown={event => {

@@ -13,6 +13,7 @@ try {
         'departments', 'subjects', 'user_achievements', 'model_versions', 'practice_attempts',
         'recognition_sessions', 'recognition_results', 'heart_practice_rounds',
         'heart_practice_questions', 'heart_practice_submissions',
+        'curriculum_sessions','curriculum_revisions','curriculum_runs','curriculum_unlocks','curriculum_images','curriculum_lessons','curriculum_units','exercise_options','lesson_runs','lesson_run_questions',
     ];
     const legacy = rows.filter(row => retiredTables.includes(row.table_name)).map(row => row.table_name);
     // A legacy name can survive as a rolling-deployment compatibility VIEW.

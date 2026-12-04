@@ -1,16 +1,17 @@
+import { showSuccessToast } from '../data/successToast'
 import MarkdownContent from '../components/MarkdownContent'
 import courseFormatGuide from '../../../docs/Course-Text-Import.md?raw'
 import CourseCover from '../components/CourseCover'
+import CourseImportOutline from '../components/CourseImportOutline'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FileText, Download, ArrowLeft, ArrowDown, ArrowUp, CheckCircle2 } from 'lucide-react'
+import { FileText, Download, ArrowLeft, ArrowDown, ArrowUp } from 'lucide-react'
 import { api } from '../auth'
 import { courseTemplate, lessonsTemplate } from '../data/courseTemplate'
 import { FormPanelSkeleton } from '../components/Skeleton'
 import './Admin.css'
 import useImportCardLayout from '../useImportCardLayout'
 import { shouldShowPreviewReturn } from '../data/importLayout'
-const types = { choice: 'Multiple choice', boolean: 'True / false', recognition: 'Sign with camera', fingerspelling: 'Fingerspell a word', watch_choice: 'Multiple choice | question video', video_choice: 'Multiple choice | video answers' }
 export default function CourseTextImport() {
     const { id } = useParams()
     return <TextImport key={id || 'new'} id={id} />
@@ -20,7 +21,7 @@ function TextImport({ id }) {
     const [structureOpen, setStructureOpen] = useState(false)
     const [showBackToTop, setShowBackToTop] = useState(false)
     function backToTop() { previewHeading.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }
-    const [text, setText] = useState(''), [preview, setPreview] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [course, setCourse] = useState(null), [loadError, setLoadError] = useState('')
+    const [text, setText] = useState(''), [preview, setPreview] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [course, setCourse] = useState(null), [loadError, setLoadError] = useState(''), [saving, setSaving] = useState(false)
     const template = id ? lessonsTemplate : courseTemplate, back = id ? `/dashboard/admin/courses/${id}` : '/dashboard/admin/courses'
     useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
     useEffect(() => { if (!id) return; let active = true; api(`/admin/courses/${id}`).then(value => { if (active) setCourse(value) }).catch(e => { if (active) setLoadError(e.message) }); return () => { active = false } }, [id])
@@ -55,10 +56,9 @@ function TextImport({ id }) {
         try { const value = await api(id ? `/admin/courses/${id}/import/preview` : '/admin/courses/import/preview', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) { setPreview(value); showPreview() } } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
     }
     async function save() {
-        if (busy || !preview || unavailable) return; setBusy(true); setError(''); requestId.current ??= crypto.randomUUID()
-        try { const result = await api(id ? `/admin/courses/${id}/import` : '/admin/courses/import', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) navigate(`/dashboard/admin/courses/${result.id}`) } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) setBusy(false) }
+        if (busy || !preview || unavailable) return; setSaving(true); setBusy(true); setError(''); requestId.current ??= crypto.randomUUID()
+        try { const result = await api(id ? `/admin/courses/${id}/import` : '/admin/courses/import', { method: 'POST', body: JSON.stringify({ text, import_id: requestId.current }) }); if (mounted.current) { showSuccessToast(id ? 'Units added to the draft course.' : 'Draft course imported.'); navigate(`/dashboard/admin/courses/${result.id}`) } } catch (e) { if (mounted.current) setError(e.message) } finally { if (mounted.current) { setBusy(false); setSaving(false) } }
     }
-    const questions = preview?.lessons.reduce((total, l) => total + l.exercises.length, 0) || 0
     return <section className="admin-authoring studio-section studio-page course-text-import editor-workspace">
         <Link className="text-link editor-back-link" to={back}>
             <ArrowLeft size={16} aria-hidden="true" />
@@ -67,18 +67,18 @@ function TextImport({ id }) {
         <header className="page-heading">
             <div>
                 <h1>
-                    {id ? 'Add lessons from text'
+                    {id ? 'Add units from text'
                         : 'Create a course from text'}
                 </h1>
                 <p>
-                    {id ? `Append lessons to ${course?.title
-                        || 'your draft course'}. Existing lessons stay in place.`
-                        : 'Turn a structured outline into a draft course, complete with lessons and exercises.'}
+                    {id ? `Append units to ${course?.title
+                        || 'your draft course'}. Existing content stays in place.`
+                        : 'Turn a structured outline into a draft course, complete with units, lessons, exercise sessions and questions.'}
                     Preview the result before saving.
                 </p>
             </div>
-        </header>
-        {loadError ? <p role="alert">{loadError}</p> : id && !course ? <FormPanelSkeleton fields={3} label="Loading course…" /> : unavailable ? <p role="alert">This course is published or archived. Create a draft copy before importing lessons.</p> : <>
+        </header><p className="admin-notice">Use Unit → Lesson → Exercise → Question to define the hierarchy. Everything stays draft until you review and publish it. Older lesson-only files still import into an Imported lessons unit.</p>
+        {loadError ? <p role="alert">{loadError}</p> : id && !course ? <FormPanelSkeleton fields={3} label="Loading course…" /> : unavailable ? <p role="alert">This course is published or archived. Create a draft copy before importing units.</p> : <>
             <div className="course-import-grid">
                 <form ref={source} id="course-import-source" className="studio-progress-panel admin-form import-source" onSubmit={inspect} aria-busy={busy}>
                     <header className="import-card-header">
@@ -128,13 +128,13 @@ function TextImport({ id }) {
                             }
                             disabled={busy}
                             aria-describedby="import-format-help" placeholder={
-                                id ? 'Lesson: Your lesson title'
+                                id ? 'Unit: Your unit title'
                                     : 'Course: Your course title'
                             } />
                     </label>
 
                     <p id="import-format-help" className="import-help">
-                        Up to 100 KB and 25 lessons per import. Questions support choice, boolean, recognition, fingerspelling, watch_choice and video_choice. Use * for a correct choice and - for other choices. Indent multiline content with two spaces.
+                        Up to 100 KB, 25 units and 100 lessons per import. Use multiple_choice, true_false, matching, sequencing, camera or fingerspelling. Use * for a correct choice and - for other choices. Indent multiline content with two spaces. Download the guide for media and XP syntax.
                     </p>
 
                     <details>
@@ -187,62 +187,9 @@ function TextImport({ id }) {
                                 <MarkdownContent className="import-description">{preview.description}</MarkdownContent>
                             }
                             <p className="import-summary">
-                                {preview.lessons.length} lessons | {questions} questions | {preview.lessons.reduce((n, l) => n + l.xp_reward, 0)} total XP
+                                {preview.counts.units} units | {preview.counts.lessons} lessons | {preview.counts.exercises} exercises | {preview.counts.questions} questions | {preview.counts.xp} XP budget
                             </p>
-                            <ol className="import-outline">
-                                {preview.lessons.map((lesson, i) =>
-                                    <li key={i}>
-                                        <div className="import-lesson-heading">
-                                            <h3>
-                                                {lesson.sort_order}. {lesson.title}
-                                            </h3>
-                                            <span>
-                                                {lesson.xp_reward} XP
-                                            </span>
-                                        </div>
-                                        <MarkdownContent className="import-material">{lesson.content}</MarkdownContent>
-                                        {lesson.sign_labels.length > 0 &&
-                                            <p>
-                                                Linked signs: {lesson.sign_labels.join(', ')}
-                                            </p>
-                                        }
-                                        {!lesson.exercises.length ?
-                                            <p>
-                                                No exercises; material-only lesson.
-                                            </p> : lesson.exercises.map((q, j) =>
-                                                <div className="import-question" key={j}>
-                                                    <span>
-                                                        {types[q.answer_type]}
-                                                    </span>
-                                                    <MarkdownContent variant="prompt" className="question-prompt">{q.prompt}</MarkdownContent>
-                                                    {['recognition', 'fingerspelling'].includes(q.answer_type) ?
-                                                        <p>
-                                                            Target: {q.target}
-                                                        </p> :
-                                                        <ul>
-                                                            {
-                                                                q.options.map((o, k) =>
-                                                                    <li key={k} className={o.is_correct ? 'import-correct' : ''}>
-                                                                        <MarkdownContent variant="inline">{o.option_text}</MarkdownContent>
-                                                                        {o.is_correct && <>
-
-                                                                            <CheckCircle2 size={15} aria-hidden="true" />
-
-                                                                            <span className="sr-only"> (correct answer)
-                                                                            </span>
-                                                                        </>
-                                                                        }
-                                                                    </li>
-                                                                )
-                                                            }
-                                                        </ul>
-                                                    }
-                                                </div>
-                                            )
-                                        }
-                                    </li>
-                                )}
-                            </ol>
+                            <CourseImportOutline units={preview.units} />
                             <p className="admin-notice">
                                 Everything is saved as a draft. Review the content and graphic in the course editor before publishing.
                             </p>
@@ -251,7 +198,7 @@ function TextImport({ id }) {
                             <div className="import-preview-empty">
                                 <FileText size={36} aria-hidden="true" />
                                 <h3>
-                                    Your lesson outline will appear here
+                                    Your course hierarchy will appear here
                                 </h3>
                                 <p>
                                     Preview checks the structure, choices and sign labels without creating any records.
@@ -279,7 +226,7 @@ function TextImport({ id }) {
                         <div className="import-card-actions">
                             <Link className="text-link" to={back}>Cancel</Link>
                             <button className="btn" type="button" onClick={save} disabled={busy || !preview}>
-                                {id ? 'Add lessons to draft' : 'Create draft course'}
+                                {saving ? 'Saving draft…' : id ? 'Add units to draft' : 'Create draft course'}
                             </button>
                         </div>
                     </footer>

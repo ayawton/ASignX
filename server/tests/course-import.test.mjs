@@ -4,7 +4,7 @@ import { readFile,readdir } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { PGlite } from '@electric-sql/pglite';
 import { parseCourseText } from '../dist/courseImport.js';
-import { courseTemplate,lessonsTemplate } from '../../client/src/data/courseTemplate.js';
+import { courseTemplate,lessonsTemplate } from './legacy-course-template.mjs';
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const text='Course: Imported course\nDescription: A reviewed course\nLesson: Intro\nXP: 12\nContent: |\n  First line.\n  Second line.\nQuestion: choice | Choose one.\n* Correct\n- Other\nQuestion: boolean | Is this true?\nAnswer: false';
 test('text templates parse multiline content, all answer types, CRLF and BOM',()=>{
@@ -41,7 +41,7 @@ before(async()=>{
  create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz, is_anonymous boolean NOT NULL DEFAULT false);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;`);
- for(const folder of (await readdir(new URL('../drizzle/',import.meta.url))).sort())await db.exec(await readFile(new URL(`../drizzle/${folder}/migration.sql`,import.meta.url),'utf8'));
+ for(const folder of (await readdir(new URL('../drizzle/',import.meta.url))).filter(folder=>folder<'20261202125609_relational_learning_transition').sort())await db.exec(await readFile(new URL(`../drizzle/${folder}/migration.sql`,import.meta.url),'utf8'));
  await db.exec(`insert into auth.users(id,email_confirmed_at) values ('${id(1)}',now()),('${id(2)}',now());update profiles set role='admin' where id='${id(1)}';insert into signs(id,gloss,meaning,is_published) values ('${id(3)}','A','Letter A',true),('${id(4)}','Hidden','Unpublished',false)`);
  globalThis.__importSql=async(parts,...values)=>(await db.query(parts.reduce((s,p,i)=>s+(i?`$${i}`:'')+p,''),values)).rows;
  globalThis.__importSql.begin=async callback=>{await db.exec('savepoint import_write');try{const result=await callback(globalThis.__importSql);await db.exec('release import_write');return result}catch(e){await db.exec('rollback to import_write;release import_write');throw e}};
@@ -79,6 +79,7 @@ test('import saves an editable draft atomically, guards retries and appends in o
  const preview=await call('/courses/import/preview',{text,import_id:id(10)});
  const created=await call('/courses/import',{text,import_id:id(10)});assert.equal(created.code,201);assert.equal(created.body.lesson_count,1);
  const cover=await db.query('select cover_config from courses');
+ assert.deepEqual(Object.fromEntries(Object.entries(cover.rows[0].cover_config).map(([key,value])=>['cover_'+key,value])),preview.body.cover,'Saved graphic must match preview');
  assert.deepEqual((await db.query('select cover_config from courses')).rows[0].cover_config,Object.fromEntries(Object.entries(preview.body.cover).map(([key,value])=>[key.slice(6),value])),'Import stores the preview recipe in JSONB');
  assert.equal(await scalar('select is_published from courses'),false);assert.equal(await scalar('select is_published from lessons'),false);assert.equal(await scalar('select count(*) from exercise_options'),4);
  assert.equal((await call('/courses/import',{text,import_id:id(10)})).code,409);assert.equal(await scalar('select count(*) from courses'),1);

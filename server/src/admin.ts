@@ -1,4 +1,6 @@
+import {createSignImageAdmin,withSignImages} from './signImages.js';
 import { coverConfig } from './courseCover.js';
+import {enqueueMediaPreview} from './previewJobs.js';
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { connection as sql } from './db/index.js';
@@ -10,6 +12,9 @@ import { achievementAdmin } from './achievementAdmin.js';
 import { courseImportRoutes } from './courseImportRoutes.js';
 import { recognitionCapabilities } from './recognitionTransport.js';
 import { validUuid } from './gamification.js';
+import { createCurriculumAdmin } from './curriculumAdmin.js';
+import {createLearningAdmin} from './learningAdmin.js';
+import {learningSwitch} from './learningSwitch.js';
 
 export const admin = Router();
 
@@ -20,7 +25,10 @@ export async function requireAdmin(_req: Request, res: Response, next: NextFunct
  next();
 }
 admin.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, authenticate, requireAdmin);
+admin.use(learningSwitch(sql,createLearningAdmin(sql)));
+admin.use(createSignImageAdmin(sql));
 admin.use(courseImportRoutes);
+admin.use(createCurriculumAdmin(sql,process.env.ASIGNX_CURRICULUM_AUTHORING==='1'));
 admin.use(achievementAdmin);
 admin.delete('/courses/:id', async (req, res) => {
  if (!validUuid(req.params.id)) { res.status(400).json({ error: 'Choose a valid course.' }); return; }
@@ -51,16 +59,17 @@ admin.param('id', (req, res, next, id) => {
 });
 admin.get('/recognition-signs',async(_req,res)=>{try{res.json(await recognitionCapabilities())}catch{res.status(503).json({error:'Start the recognition service to choose supported target signs.'})}});
 admin.get('/signs', async (_req,res) => {
- res.json(await sql`select id,gloss,meaning,category,instructions,is_published,demo_path from signs order by gloss`);
+ res.json(await withSignImages(sql,await sql`select id,gloss,meaning,category,instructions,is_published,demo_path from signs order by gloss`));
 });
 admin.post('/signs/:id/video',async(req,res)=>{
  const path=req.body?.demo_path;
  const id=req.params.id as string;
  if(typeof path!=='string' || !path.startsWith(`signs/${id}/`) || !/^signs\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.mp4$/.test(path)){res.status(400).json({error:'Choose an MP4 uploaded for this sign.'});return;}
- const [object]=await sql`select metadata from storage.objects where bucket_id='learning-media' and name=${path}`;
+ const [object]=await sql`select metadata from storage.objects where bucket_id='sign-videos' and name=${path}`;
  if(!object || object.metadata?.mimetype!=='video/mp4' || !(Number(object.metadata?.size)>0) || Number(object.metadata?.size)>20971520){res.status(400).json({error:'Upload an MP4 no larger than 20 MB before saving.'});return;}
  const [sign]=await sql`update signs set demo_path=${path} where id=${id} returning id,demo_path`;
  if(!sign){res.status(404).json({error:'Sign not found.'});return;}
+ enqueueMediaPreview(sql,id,path);
  res.json(sign);
 });
 function signValues(body: Record<string,unknown>) {

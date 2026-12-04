@@ -1,12 +1,21 @@
 # Production database cleanup audit — 1 December 2026
 
-## Current local cleanup follow-up
+## Current cleanup follow-up
+
+The user reported a successful production migration on 1 December 2026.
+Post-migration database and application checks remain unverified.
 
 Prepared forward migration `20261201090000_retire_legacy_compatibility` with a
 matching schema snapshot. It locks course writes, rejects divergent cover mirrors
 or an achievement relation that is not a view, and removes the compatibility view,
 eight cover mirrors and sync trigger/function without CASCADE. Existing
 `profile_achievements` records and `cover_config` recipes are retained.
+
+Merge resolution retains the earlier `20261130164423` retirement migration.
+The later migration accepts a fully retired schema, refuses partial retirement,
+and links its schema snapshot to the earlier migration. Regression tests cover
+both the standalone cleanup and the combined migration sequence. These local
+checks do not establish the current production migration journal.
 
 Guest catalog copying now derives legacy mirror values from JSONB, supporting both
 old bundled guest templates and newly migrated templates. Regression coverage
@@ -25,6 +34,29 @@ apply the migration using `npm run db:migrate` from `server` in a trusted releas
 environment; run `npm run db:check` and verify existing awards, course graphics and
 two isolated guest sessions. Do not roll back to a backend that queries the old
 view or columns after removal. Never apply all pending migrations without review.
+
+## Earlier release evidence
+
+Latest backup/dependency result: [Database backup and cleanup readiness](Database-Backup-Recovery.md).
+Snapshot-consistent backups now exist and application restoration passed. A
+cleanup rehearsal exposed a guest snapshot dependency; the local fix and new
+regression test pass, but must be deployed before production column removal.
+This supersedes the earlier backup-pending status below. No production objects
+were removed.
+
+## Release follow-up
+
+The owner has merged to main. Railway API and Vercel now report deployed revision
+`81fa0600b395efcb160b180eeabd53dc315dc3eb`; the old-live-code blocker described
+in the original audit below is resolved for those services. Live readiness and
+temporary guest smoke tests passed; see `Deployment-Verification.md` for the
+exact scope. Current backup/recovery confirmation is still pending. No cleanup
+objects have been removed, and the service rollback still points to code that
+uses the compatibility objects; do not roll back old code after removing them.
+
+The remaining work is to confirm recovery, test a forward cleanup migration and
+its data-preservation checks, then apply and verify it. Do not infer authenticated
+learner login or full XP workflows from the guest-only live smoke checks.
 
 ## Confirmed target
 

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { createFrameStream } from '../src/recognition/frameStream.js'
+import { selectPrediction, videoAspectScale } from '../src/recognition/browserFrameStream.js'
 import { bodyFeatures, bodyFrameVisible, bodySequence } from '../src/recognition/bodyFeatures.js'
-import { createRecognitionEngine } from '../src/recognition/recognitionEngine.js'
+import { createRecognitionEngine, staticFeatures } from '../src/recognition/recognitionEngine.js'
 
 const id = 'a'.repeat(43)
 const empty = { hands: [], readings: [], emissions: [], dynamic: null, moving: false }
@@ -250,3 +251,32 @@ assert.equal(altEmission?.label, 'A')
 assert.equal(altEmission?.confidence, 0.62)
 assert.deepEqual(altEmission?.alternatives, [{ label: 'S', confidence: 0.34 }])
 console.log('PASS recognition engine forwards static letter alternatives and confidence')
+
+// Aspect-ratio correction maps 4:3, 16:9, and 9:16 cameras into identical 4:3 static hand geometry
+assert.equal(videoAspectScale({ videoWidth: 640, videoHeight: 480 }), 1)
+assert.ok(Math.abs(videoAspectScale({ videoWidth: 1280, videoHeight: 720 }) - 4 / 3) < 1e-6)
+assert.ok(Math.abs(videoAspectScale({ videoWidth: 720, videoHeight: 1280 }) - 27 / 64) < 1e-6)
+assert.equal(videoAspectScale({ videoWidth: 0, videoHeight: 0 }), 1)
+const base4x3 = Array.from({ length: 21 }, (_, i) => [0.2 + i * 0.015, 0.3 + i * 0.01, -0.005 * i])
+const expected4x3 = staticFeatures(base4x3, 'Right', 'left_x_reflection_v1', 1)
+for (const [w, h] of [[1280, 720], [720, 1280]]) {
+ const scale = videoAspectScale({ videoWidth: w, videoHeight: h })
+ const distorted = base4x3.map(([x, y, z]) => [x / scale, y, z / scale])
+ const restored = staticFeatures(distorted, 'Right', 'left_x_reflection_v1', scale)
+ for (let i = 0; i < expected4x3.length; i++) {
+  assert.ok(Math.abs(restored[i] - expected4x3[i]) < 1e-5, `Mismatch at ${i} for ${w}x${h}`)
+ }
+}
+console.log('PASS 4:3 static aspect-ratio correction across 4:3, 16:9, and 9:16 cameras')
+
+// Metadata-driven OOD cosine gate and BACKGROUND filtering
+const baseMeta = { labels: ['A', 'B', 'BACKGROUND'] }
+assert.equal(selectPrediction([5, 0, 0], baseMeta, 'static')[0], 'A')
+assert.equal(selectPrediction([0, 0, 5], baseMeta, 'static')[0], null)
+const gatedMeta = { labels: ['A', 'B', 'BACKGROUND'], cosine_scale: 16, min_cosine: 0.9 }
+assert.equal(selectPrediction([15.0, 0, 0], gatedMeta, 'static')[0], 'A')
+assert.equal(selectPrediction([13.5, 0, 0], gatedMeta, 'static')[0], null, 'Low cosine score rejected even with high softmax confidence')
+const [gatedLabel, , gatedAlts] = selectPrediction([15.0, 12.5, 13.0], gatedMeta, 'static')
+assert.equal(gatedLabel, 'A')
+assert.equal(gatedAlts[0]?.label, 'B', 'BACKGROUND is never suggested as a runner-up alternative')
+console.log('PASS metadata-driven cosine gate and BACKGROUND filtering')

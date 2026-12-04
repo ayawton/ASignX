@@ -203,3 +203,13 @@ erDiagram
     profiles ||--o{ profile_achievements : "user_id"
     achievements ||--o{ profile_achievements : "achievement_id"
 ```
+
+
+## Weekly leaderboard integration — 1 December 2026
+
+Profiles adds leaderboard_visible boolean NOT NULL DEFAULT true. Rankings use the
+existing xp_awards-to-enrollments relationship and awarded_at weekly boundaries.
+The redundant leaderboard_xp_awards table is removed by the forward single-ledger
+migration. Archiving preserves XP; deleting test content removes its XP through
+existing cascades. ER-Schema.mmd reflects the source; older rendered images remain
+historical pending regeneration.

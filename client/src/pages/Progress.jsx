@@ -32,7 +32,7 @@ export default function Progress() {
      {badges.length ? <BadgeCollection badges={badges} /> : <p>No achievements are available yet.</p>}
     </section>
     <section className="studio-progress-panel"><h2>Learning record</h2>
-     {data.lessons.length ? <ul className="badge-list">{data.lessons.map(lesson => <li className="learning-record-row" key={lesson.lesson_id}>{lesson.title}<span>{lesson.completed_at ? 'Completed' : 'In progress'}</span></li>)}</ul> : <p>No lessons started yet.</p>}
+     {data.lessons.length ? <ul className="badge-list">{data.lessons.map(lesson => <li className="learning-record-row" key={lesson.lesson_id}>{lesson.title}<span>{lesson.archived?'Archived | ':''}{lesson.completed_at ? 'Completed' : 'In progress'}</span></li>)}</ul> : <p>No lessons started yet.</p>}
      <Link className="text-link" to="/learn">Explore learning</Link>
     </section>
    </>}

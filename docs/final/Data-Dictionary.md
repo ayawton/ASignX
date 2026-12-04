@@ -1,6 +1,23 @@
+# Sign-library image extension — 3 December 2026
+
+The active target now contains **23 application tables**, including `sign_images`.
+See [Learning-ER-Schema.md](Learning-ER-Schema.md) for current fields and relationships
+and [Sign-Library-Media.md](../Sign-Library-Media.md) for upload/access behavior.
+The 22-table count below describes the preceding relational transition.
+
+# Active learning schema correction — 2 December 2026
+
+The authoritative active learning dictionary and relationships are now in
+[Learning-ER-Schema.md](Learning-ER-Schema.md). The relational transition uses 22
+application tables. This supersedes the intermediate `curriculum_*` definitions
+below for the active system. Those definitions describe the development/archival
+history only. Existing learning content is archived privately; no curriculum is
+imported into the empty active hierarchy. Accounts, signs, enrollments, hearts,
+earned badges and historical XP are preserved.
+
 # ASignX Current Data Dictionary
 
-This dictionary documents the current ASignX application schema: 19 tables, 111 fields and 31 foreign keys. It covers account profiles, learning content, enrollment, lesson activity, practice, hearts, XP and achievements. Supabase manages auth.users separately.
+This dictionary documents the current ASignX application schema: 19 tables, 118 fields and 32 foreign keys. It covers account profiles, learning content, enrollment, lesson activity, practice, hearts, XP and achievements. Supabase manages auth.users separately.
 
 - Prepared 25 November 2026 from server/src/db/schema/app.ts and the checked-in migration and service rules. This is a source-based snapshot; the live Supabase deployment was not inspected.
 - PK means primary key, FK means foreign key and UK means single-column unique. Multiple PK fields form one composite key. Composite foreign keys apply to the combination of fields.
@@ -48,6 +65,7 @@ Application profile and authorization role linked to a Supabase identity.
 | role | varchar(10) | — | No | 'learner' | ASignX authorization role: learner or admin. Separate from Supabase Auth database roles. |
 | timezone | varchar(64) | — | No | 'UTC' | Valid IANA time zone used when deriving learning streaks. |
 | avatar | varchar(24) | — | No | 'wave' | Preset avatar identifier chosen for the profile header. |
+| leaderboard_visible | boolean | - | No | true | Learners are visible by default and may opt out; hidden learners retain private XP and read access. |
 | featured_achievements | jsonb | — | No | '[]'::jsonb | Ordered JSON array of up to 3 unlocked achievement UUIDs showcased in the Achievement Hall. |
 | created_at | timestamp with time zone | — | No | now() | Profile creation time. |
 | updated_at | timestamp with time zone | — | No | now() | Profile modification time; refreshed by the validation trigger on UPDATE. |
@@ -128,7 +146,12 @@ types. Text is at most 32 characters; size is an integer from 60–180, angle fr
 -45–45 and density from 1–5. Weight is a string (400, 600 or 700). Font, style and
 tone retain the editor's existing allowed values.
 
-Migration `20261201090000_retire_legacy_compatibility` removes the eight deprecated cover columns and their sync trigger/function after checking equality with `cover_config`. The JSONB recipe and course IDs remain intact. Runtime API responses still project flat cover fields for existing clients. This describes the post-migration schema; production application remains pending.
+The forward retirement migration removes the eight legacy cover columns and their
+sync trigger/function after the JSONB-aware guest snapshot code is deployed.
+API responses still project flat cover_* fields from JSONB for existing clients.
+The old user_achievements compatibility view is retired; profile_achievements
+remains the earned-award table. Existing course IDs, graphics and awards are preserved.
+These are the target schema rules; apply the release gates before production cleanup.
 
 Cover options are also validated by the admin API. Draft and archived collections
 are application workflows; there is no separate archived status column.
@@ -578,3 +601,106 @@ always checked against the stored choice ID, never its displayed position.
 Existing attempts, runs, XP and guest storage are reused. See
 [Visual-And-Fingerspelling-Exercises.md](Visual-And-Fingerspelling-Exercises.md) for
 grading, publication and deployment details.
+
+
+## Leaderboard integration — 1 December 2026
+
+Current schema source: server/src/db/schema/app.ts and forward migration
+20261201102126_leaderboard_single_ledger. Counts above reflect its snapshot.
+This supersedes the initial separate ranking-ledger design.
+
+Weekly rankings aggregate xp_awards.amount through enrollments.user_id using the
+original awarded_at timestamps. The xp_awards_period_idx index covers
+(awarded_at, enrollment_id). No duplicated XP balance or ranking ledger remains.
+The forward migration removes leaderboard_xp_awards and its copying function and
+trigger. Historical migrations are retained and are not rewritten.
+
+Archiving real content preserves its enrollment, awards, and leaderboard XP.
+Permanent deletion during beta testing cascades through course activity and XP,
+which removes its contribution from both profile totals and weekly rankings.
+Accounts, unrelated courses and their awards retain existing behavior.
+
+profiles.leaderboard_visible defaults to true. The migration sets existing
+registered learner profiles visible once; they may hide themselves afterward.
+Admins and anonymous/guest identities remain excluded irrespective of the flag.
+
+Weekly boundaries are Monday 00:00 Asia/Manila, start inclusive/end exclusive.
+Ranked learners must have positive weekly XP and be visible. Hidden learners can
+still read the rankings and see private weekly XP without a rank. Public rows
+project display name, avatar, earned non-secret featured badge art, rank and XP;
+email and profile identifiers are omitted. Existing owner-scoped RLS is unchanged.
+Guest requests return only a preview marker without touching persistent rankings.
+Bundled older guest templates are upgraded locally to the single-ledger schema.
+
+## Curriculum transition structures (1 December 2026, pending cutover)
+
+Migration `20261201151330_bent_praxagora` introduces empty, server-only shadow
+structures. Legacy exercises, attempts, progress and XP remain authoritative during
+transition; these tables do not replace those records yet.
+
+| Table | Fields and constraints | Purpose |
+|---|---|---|
+| units | UUID id; course_id cascade FK; nonblank title; positive position unique per course; published default false | Stable ordered unit identity |
+| curriculum_sessions | UUID id; lesson_id and unit_id cascade FKs; nonblank title; positive position unique per lesson; required default true; published default false | Multi-question session definition, distinct from legacy exercise question IDs |
+| curriculum_revisions | UUID id; session_id cascade FK; positive revision unique per session; questions JSONB array of 1–200 snapshots; created_at | Immutable private delivery snapshot, including grading keys; UPDATE rejected |
+| curriculum_runs | UUID id; enrollment_id, session_id, revision_id cascade FKs; state JSONB object; started_at; nullable completed_at | Durable correction queue, responses and feedback; one unfinished run per enrollment/session |
+
+All four tables enable RLS without browser policies and revoke anon/authenticated
+grants. Runtime service access must perform explicit ownership checks. Triggers
+reject session lesson/unit course mismatches and run enrollment/session/revision
+mismatches. Snapshot JSON does not replace relational editable question definitions.
+Run state stores queue/resolved IDs, queue version, committed response events and
+pending feedback. XP is never stored as a second balance or awarded by this seam.
+Deleting owned course/account records cascades shadow dependencies; revision updates
+are prohibited while beta parent deletion remains possible.
+
+### Curriculum reward references
+
+Migration `20261201152526_red_living_tribunal` extends the existing `xp_awards`
+ledger with nullable `curriculum_run_id` (cascade FK to curriculum_runs) and
+`question_identity` (stable snapshot question ID). Sources `curriculum_first` and
+`curriculum_replay` distinguish the new workflow. Unique partial indexes enforce
+one first claim per enrollment/question and one replay total per curriculum run.
+Legacy columns, amounts, IDs and timestamps are preserved. A trigger rejects
+cross-owner/session/lesson references, unfinished run awards, nonexistent question
+identities and mixed legacy/curriculum references.
+
+On completion, the private pinned `xpValue` schedule supplies first claims;
+existing legacy claim/first_question records suppress equivalent first awards.
+Replay awards floor 25 percent of the exercise total. Missing schedule values
+default to zero; new starts reject negative or noninteger schedules. Rewards and
+final state commit in the same native transaction. This policy remains behind the
+curriculum write rollout flag until migration and reward review/cutover are complete.
+
+### Durable exercise unlocks
+
+Migration `20261201153513_magenta_photon` adds server-only `curriculum_unlocks`:
+composite PK `(enrollment_id, session_id)`, cascade FKs to enrollments/sessions,
+and `unlocked_at` timestamptz default now. RLS and revoked browser grants protect
+trusted progression writes; an ancestry trigger rejects cross-course unlocks.
+Required published predecessor sessions within a lesson must be complete before
+a new session unlocks. Existing unlocks survive sibling reorder/insertion; current
+publication is still checked independently. Completion grants newly eligible sibling
+unlocks in the same transaction. Lesson/unit/course progression is not yet integrated.
+
+### Explicit lesson/unit ownership (2 December 2026)
+
+Migration `20261202081509_familiar_william_stryker` adds `curriculum_lessons`:
+`lesson_id` UUID PK/cascade FK, `unit_id` UUID cascade FK, and positive integer
+`position` unique within its unit. RLS and revoked browser grants make it server-only.
+Triggers enforce same-course ancestry and consistency with session parentage;
+used lesson parent mappings cannot move. Existing session mappings are backfilled
+only when unambiguous; new sessions populate their mapping automatically. The
+staging backfill also maps material-only lessons, preserving their original IDs,
+progress, material runs and XP history. No fictitious empty exercise is created.
+
+### Curriculum sign images
+
+Migration `20261202092135_reflective_vengeance` adds private `curriculum_images`:
+UUID id, restricted sign FK, unique validated image path, nonblank label (150 max)
+and published flag. It creates a private `learning-images` bucket when Supabase
+storage is available, capped at 5 MB and PNG/JPEG/WebP. Admins may insert objects;
+published image/sign metadata controls signed reads through a narrowly scoped
+security-definer predicate. Learner question snapshots retain image IDs/paths for
+publication validation, while learner projections omit answer keys. Managed storage
+objects remain outside application dumps' file-byte recovery scope.

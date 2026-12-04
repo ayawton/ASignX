@@ -1,4 +1,5 @@
 import { showErrorDialog } from '../data/errorDialog'
+import { showSuccessToast } from '../data/successToast'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
@@ -31,18 +32,20 @@ function Auth({ register = false }) {
    if (register) {
     const data = await registerAccount(supabase, values, window.location.origin, next)
     form.reset()
+    showSuccessToast(data.session?.user?.email_confirmed_at ? 'Account created successfully.' : 'Registration submitted.')
     if (data.session?.user?.email_confirmed_at) navigate(next, { replace: true })
     else setRegisteredEmail(values.email.trim())
    } else {
     if (!supabase) throw new Error('Password reset is temporarily unavailable. Please try again later.')
     const { error } = await supabase.auth.updateUser({ password: values.password })
     if (error) throw error
-    navigate('/profile', { replace: true })
+    showSuccessToast('Password updated successfully.')
+    navigate('/dashboard/profile', { replace: true })
    }
   } catch (error) { showErrorDialog({message:error.message}); setMessage(error.message) } finally { setBusy(false) }
  }
  return <section className="container studio-auth">
-  <div className="studio-auth-form"><span className="text-label">Your ASignX journey</span><h1>{register ? 'Start something good.' : 'A fresh start.'}</h1><p>{register ? 'Create your account to keep your learning journey in one place. All four fields are required.' : 'Choose a new password to get back to your learning journey.'}</p>
+  <div className="studio-auth-form"><h1>{register ? 'Start something good.' : 'A fresh start.'}</h1><p>{register ? 'Create your account to keep your learning journey in one place. All four fields are required.' : 'Choose a new password to get back to your learning journey.'}</p>
    {register && registeredEmail ? <div className="studio-auth-message" role="status">
     <h2>Check your email.</h2><p>If this address is eligible, a confirmation link has been sent to <strong>{registeredEmail}</strong>. Open it to confirm your account, then log in.</p><p>Check your spam folder if you don’t see the message.</p>
     <ConfirmationResend key={registeredEmail} email={registeredEmail} next={next} />

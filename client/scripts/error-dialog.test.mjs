@@ -30,6 +30,15 @@ const vite=await createServer({cacheDir: "node_modules/.vite-tests/error-dialog.
 try{
  const {default:Host}=await vite.ssrLoadModule('/src/components/ErrorDialogHost.jsx')
  const {default:Dialog}=await vite.ssrLoadModule('/src/components/ErrorDialog.jsx')
+ for (const pathname of ['/', '/about', '/learn', '/learn/courses', '/live', '/dashboard-other']) {
+  window.location.pathname=pathname
+  assert.equal(Host(),null,`${pathname}: public pages do not mount shared popup listeners`)
+ }
+ for (const pathname of ['/login', '/register', '/forgot-password', '/reset-password', '/auth/callback', '/guest', '/dashboard', '/dashboard/admin/courses', '/dashboard/profile', '/profile', '/progress']) {
+  window.location.pathname=pathname
+  assert.ok(Host(),`${pathname}: workspace and account actions retain error dialogs`)
+ }
+ window.location.pathname='/dashboard/admin/courses'
  const Session=Host().type
  function render(){h.s=0;h.r=0;h.effects=[];return Session()}
  assert.equal(render(),null)

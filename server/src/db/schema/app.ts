@@ -1,4 +1,7 @@
+// Historical pre-transition definitions. Drizzle's active entry point exports
+// learning.ts only; these remain for historical migration/compatibility tests.
 import { coverDefaults, coverConfigCheck } from '../../courseCover.js';
+import { curriculumRuns } from './curriculum.js';
 import { sql } from 'drizzle-orm';
 import {
     boolean, check, foreignKey, index, integer, jsonb, pgPolicy, pgTable,
@@ -20,6 +23,7 @@ export const profiles = pgTable('profiles', {
     timezone: varchar('timezone', { length: 64 }).notNull().default('UTC'),
     avatar: varchar('avatar', { length: 24 }).notNull().default('wave'),
     featuredAchievements: jsonb('featured_achievements').$type<string[]>().notNull().default([]),
+    leaderboardVisible: boolean('leaderboard_visible').notNull().default(true),
     createdAt: instant('created_at'), updatedAt: instant('updated_at'),
 }, t => [
     check('profiles_display_name_nonblank', sql`length(btrim(${t.displayName})) > 0`),
@@ -199,8 +203,10 @@ export const lessonRunQuestions = pgTable('lesson_run_questions',{
 },t=>[primaryKey({columns:[t.runId,t.exerciseId]}),unique('lesson_run_question_order').on(t.runId,t.sortOrder),check('lesson_run_question_xp_nonnegative',sql`${t.xpValue}>=0`)]).enableRLS();
 
 export const xpAwards=pgTable('xp_awards',{
+ curriculumRunId:uuid('curriculum_run_id').references(()=>curriculumRuns.id,{onDelete:'cascade'}),
+ questionIdentity:text('question_identity'),
  id:id(),enrollmentId:uuid('enrollment_id').notNull().references(()=>enrollments.id,{onDelete:'cascade'}),lessonId:uuid('lesson_id').notNull().references(()=>lessons.id,{onDelete:'cascade'}),runId:uuid('run_id').references(()=>lessonRuns.id,{onDelete:'cascade'}),exerciseId:uuid('exercise_id').references(()=>exercises.id,{onDelete:'cascade'}),source:varchar('source',{length:20}).notNull(),amount:integer('amount').notNull(),awardedAt:instant('awarded_at'),
-},t=>[check('xp_awards_nonnegative',sql`${t.amount}>=0`),check('xp_awards_source',sql`${t.source} in ('legacy','claim','run_import','first_question','replay','material')`),uniqueIndex('xp_awards_first_claim').on(t.enrollmentId,t.exerciseId).where(sql`${t.source} in ('claim','first_question')`),uniqueIndex('xp_awards_run_total').on(t.runId).where(sql`${t.source} in ('run_import','replay','material')`),index('xp_awards_enrollment_idx').on(t.enrollmentId),index('xp_awards_run_idx').on(t.runId)]).enableRLS();
+},t=>[check('xp_awards_nonnegative',sql`${t.amount}>=0`),check('xp_awards_source',sql`${t.source} in ('legacy','claim','run_import','first_question','replay','material','curriculum_first','curriculum_replay')`),uniqueIndex('xp_awards_first_claim').on(t.enrollmentId,t.exerciseId).where(sql`${t.source} in ('claim','first_question')`),uniqueIndex('xp_awards_run_total').on(t.runId).where(sql`${t.source} in ('run_import','replay','material')`),uniqueIndex('xp_awards_curriculum_first').on(t.enrollmentId,t.questionIdentity).where(sql`${t.source} = 'curriculum_first'`),uniqueIndex('xp_awards_curriculum_replay').on(t.curriculumRunId).where(sql`${t.source} = 'curriculum_replay'`),index('xp_awards_period_idx').on(t.awardedAt,t.enrollmentId),index('xp_awards_enrollment_idx').on(t.enrollmentId),index('xp_awards_run_idx').on(t.runId)]).enableRLS();
 export const practiceRounds=pgTable('practice_rounds',{
  id:id(),userId:uuid('user_id').notNull().references(()=>profiles.id,{onDelete:'cascade'}),completedAt:timestamp('completed_at',{withTimezone:true}),createdAt:instant('created_at'),invalidatedAt:timestamp('invalidated_at',{withTimezone:true}),heartRestored:boolean('heart_restored').notNull().default(false),
 },t=>[uniqueIndex('practice_one_active').on(t.userId).where(sql`${t.completedAt} is null and ${t.invalidatedAt} is null`)]).enableRLS();

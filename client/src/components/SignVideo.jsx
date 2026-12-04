@@ -1,9 +1,13 @@
+import ProgressiveMedia from './ProgressiveMedia'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../auth'
 import { VideoSkeleton } from './Skeleton'
+import { signedSignVideo } from '../data/signVideo'
 
-export default function SignVideo({ path, label, loop = false, autoPlay = false, playbackGroup, onAvailabilityChange }) {
+export default function SignVideo({ path, label, loop = false, autoPlay = false, playbackGroup, preview, onAvailabilityChange }) {
  const [source,setSource]=useState(null),[error,setError]=useState(''),[revision,setRevision]=useState(0)
+ const [readyPath,setReadyPath]=useState(null)
+ const [legacyPath,setLegacyPath]=useState(null)
  const availability=useRef(onAvailabilityChange)
  const player=useRef(null)
  useEffect(()=>{const video=player.current;return()=>video?.pause()},[source?.url])
@@ -14,14 +18,13 @@ export default function SignVideo({ path, label, loop = false, autoPlay = false,
   async function load(){
    try{
     if(!supabase)throw new Error('Media service is not configured.')
-    const {data,error}=await supabase.storage.from('learning-media').createSignedUrl(path,3600)
-    if(error)throw error
-    if(active){setSource({path,url:data.signedUrl});setError('');availability.current?.(true)}
+    const url=await signedSignVideo(supabase.storage,path,legacyPath===path)
+    if(active){setSource({path,url});setError('');availability.current?.(true)}
    }catch{if(active){setError('The demonstration could not load. Try again.');availability.current?.(false)}}
   }
   load()
   return()=>{active=false}
- },[path,revision])
+ },[path,revision,legacyPath])
  if(!path)return null
- return <div className="sign-video">{error?<p role="alert">{error} <button className="text-link" type="button" onClick={()=>{setError('');setRevision(v=>v+1)}}>Retry video</button></p>:source?.path===path?<video ref={player} key={source.url} data-playback-group={playbackGroup} controls playsInline muted autoPlay={autoPlay} loop={loop} preload={autoPlay ? 'metadata' : 'none'} aria-label={`${label} sign demonstration`} onPlay={event=>{document.querySelectorAll('video').forEach(other=>{if(other!==event.currentTarget&&(!playbackGroup||other.dataset.playbackGroup!==playbackGroup))other.pause()})}} onError={()=>{setError('Video unavailable or link expired. Try again.');onAvailabilityChange?.(false)}}><source src={source.url} type="video/mp4" />Your browser does not support this video.</video>:<VideoSkeleton label="Loading demonstration…" />}</div>
+ return <div className="sign-video"><ProgressiveMedia path={path} bucket="sign-videos" preview={preview} video ready={readyPath===path||Boolean(error)}>{error?<p role="alert">{error} <button className="text-link" type="button" onClick={()=>{setError('');setReadyPath(null);setLegacyPath(null);setRevision(v=>v+1)}}>Retry video</button></p>:source?.path===path?<video ref={player} key={source.url} data-playback-group={playbackGroup} controls playsInline muted autoPlay={autoPlay} loop={loop} preload="auto" onLoadedData={()=>{setReadyPath(path);availability.current?.(true)}} onLoadedMetadata={event=>{const video=event.currentTarget;if(!autoPlay&&video.currentTime===0&&Number.isFinite(video.duration)&&video.duration>0)video.currentTime=Math.min(0.01,video.duration/2)}} aria-label={`${label} sign demonstration`} onPlay={event=>{document.querySelectorAll('video').forEach(other=>{if(other!==event.currentTarget&&(!playbackGroup||other.dataset.playbackGroup!==playbackGroup))other.pause()})}} onError={()=>{if(legacyPath!==path){setSource(null);setLegacyPath(path);return}setError('Video unavailable or link expired. Try again.');onAvailabilityChange?.(false)}}><source src={source.url} type="video/mp4" />Your browser does not support this video.</video>:<VideoSkeleton label="Loading demonstration…" />}</ProgressiveMedia></div>
 }

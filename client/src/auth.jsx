@@ -83,7 +83,7 @@ export async function api(path, options = {}) {
     expireGuest(headers.get('Authorization').slice(7))
   }
   if (!response.ok) { const error = new Error(body.error || 'Unable to complete the request.'); error.fields = body.fields || {}; throw error }
-  if (options.method === 'POST' && /^\/me\/(lessons\/[^/]+\/(start|attempt|complete)|practice\/answer)$/.test(path)) {
+  if (options.method === 'POST' && /^\/me\/(lessons\/[^/]+\/(start|attempt|complete)|practice\/answer|curriculum\/runs\/[^/]+\/continue|curriculum\/lessons\/[^/]+\/material)$/.test(path)) {
     const completedRun = body?.run?.completed_at ? body.run : null
     if (!/\/start$/.test(path) || completedRun) {
       window.dispatchEvent(new CustomEvent('asignx-learning-activity', { detail: { path, completedRun } }))

@@ -7,6 +7,18 @@ import express from 'express';
 import { createGuestAccess } from '../dist/guests.js';
 import { personal } from '../dist/personal.js';
 import { admin } from '../dist/admin.js';
+import { startAttempt } from '../dist/curriculumAttempt.js';
+import { saveCurriculumAnswer, acknowledgeCurriculumAnswer, startCurriculumRun } from '../dist/curriculumStore.js';
+import { createCurriculumReader } from '../dist/curriculumRoutes.js';
+import { curriculumInventory } from '../dist/curriculumInventory.js';
+import { backfillCurriculum } from '../dist/curriculumBackfill.js';
+import { completeCurriculumMaterial } from '../dist/curriculumMaterial.js';
+import { saveCurriculumRevision } from '../dist/curriculumAuthoring.js';
+import { createCurriculumAdmin } from '../dist/curriculumAdmin.js';
+import {createHierarchyItem,reorderHierarchy} from '../dist/curriculumHierarchy.js';
+import {readCurriculumCatalog} from '../dist/curriculumCatalog.js';
+import { recordCurriculumLessonCompletion } from '../dist/curriculumCompletion.js';
+import { unlockCurriculumSession,preserveNextUnlocks } from '../dist/curriculumProgression.js';
 
 // Disposable PostgreSQL engine; never reads .env or connects to the user's database.
 const db = new PGlite();
@@ -60,6 +72,8 @@ test('temporary guest sessions grade lessons independently and logout invalidate
         assert.notEqual(a.data.user.id, b.data.user.id);
         const first = a.data.token, second = b.data.token;
         assert.equal((await request('/me/profile', 'GET', first)).data.role, 'guest');
+        assert.deepEqual((await request('/me/leaderboard', 'GET', first)).data, { guest: true });
+        assert.equal((await request('/me/profile', 'PATCH', first, { leaderboard_visible: true })).status, 400, 'Guests cannot publish a persistent ranking profile');
         assert.equal((await request('/me/enrollments', 'POST', first, { course_id: c1 })).status, 200);
         const runId = uid(540);
         assert.equal((await request('/me/lessons/' + l1 + '/start', 'POST', first, { start_id: runId })).status, 200);
@@ -412,7 +426,7 @@ before(async () => {
         $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
         GRANT USAGE ON SCHEMA auth TO anon,authenticated,service_role;
         GRANT EXECUTE ON FUNCTION auth.uid() TO anon,authenticated,service_role;`);
-    for (const folder of (await readdir(new URL('../drizzle/', import.meta.url))).sort()) {
+    for (const folder of (await readdir(new URL('../drizzle/', import.meta.url))).filter(folder=>folder<'20261202125609_relational_learning_transition').sort()) {
         const path = new URL(`../drizzle/${folder}/migration.sql`, import.meta.url);
         const sql = await readFile(path, 'utf8');
         await db.exec(`BEGIN; ${sql} COMMIT;`);
@@ -437,6 +451,276 @@ before(async () => {
 after(async () => { await db.close(); });
 beforeEach(async () => { await db.exec('BEGIN'); });
 afterEach(async () => { await db.exec('ROLLBACK'); });
+
+test('hierarchy creation and reorder retain identities and reject stale order or reused IDs',async()=>{
+ const tx=Object.assign(async(parts,...args)=>(await db.query(parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args)).rows,
+  {unsafe:async(query,args)=>(await db.query(query,args)).rows});
+ const a=uid(1000),b=uid(1001),lesson=uid(1002),session=uid(1003);
+ await createHierarchyItem(tx,'units',c1,a,'First');
+ await createHierarchyItem(tx,'units',c1,b,'Second');
+ assert.equal((await createHierarchyItem(tx,'units',c1,a,'First')).duplicate,true);
+ await assert.rejects(createHierarchyItem(tx,'units',c1,a,'Different'),/identity_conflict/);
+ await reorderHierarchy(tx,'units',c1,[a,b],[b,a]);
+ await assert.rejects(reorderHierarchy(tx,'units',c1,[a,b],[a,b]),/order_conflict/);
+ await createHierarchyItem(tx,'lessons',b,lesson,'New lesson');
+ await createHierarchyItem(tx,'sessions',lesson,session,'New session');
+ assert.equal(await scalar(`select unit_id::text from curriculum_lessons where lesson_id='${lesson}'`),b);
+ assert.equal(await scalar(`select id::text from curriculum_sessions where lesson_id='${lesson}'`),session);
+ assert.equal(await scalar('select count(*)::int from xp_awards'),0);
+});
+
+test('learner course hierarchy includes published titles and distinguishes draft exercises from reading lessons',async()=>{
+ const tx=Object.assign(async(parts,...args)=>(await db.query(parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args)).rows,
+  {unsafe:async(query,args)=>(await db.query(query,args)).rows});
+ const unit=uid(1200),lesson=uid(1201),session=uid(1202);
+ await createHierarchyItem(tx,'units',c1,unit,'Published unit');
+ await createHierarchyItem(tx,'lessons',unit,lesson,'Reading lesson');
+ await db.query('update units set published=true where id=$1',[unit]);
+ await db.query('update lessons set is_published=true where id=$1',[lesson]);
+ const app=express();app.use((_req,res,next)=>{res.locals.user={id:u1};next()});app.use(createCurriculumReader(tx));
+ const server=await new Promise(resolve=>{const listener=app.listen(0,'127.0.0.1',()=>resolve(listener));});
+ try{
+  const base=`http://127.0.0.1:${server.address().port}/curriculum`;
+  const read=async()=>await(await fetch(`${base}/courses/${c1}`)).json();
+  const first=await read();assert.equal(first.units[0].title,'Published unit');
+  const firstCatalog=(await readCurriculumCatalog(tx,u1)).find(c=>c.id===c1);
+  assert.equal(firstCatalog.enrollment_id,enrollment);assert.equal(firstCatalog.total_units,1);assert.equal(firstCatalog.total_lessons,first.total_lessons);assert.equal(firstCatalog.complete,first.complete);
+  assert.equal(first.units[0].lessons[0].title,'Reading lesson');assert.equal(first.units[0].lessons[0].material_only,true);
+  await completeCurriculumMaterial(tx,u1,lesson,uid(1203));
+  assert.equal((await read()).units[0].lessons[0].complete,true);
+  assert.equal((await readCurriculumCatalog(tx,u1)).find(c=>c.id===c1).completed_lessons,1);
+  const other=(await readCurriculumCatalog(tx,u2)).find(c=>c.id===c1);assert.equal(other.enrollment_id,null);assert.equal(other.completed_lessons,0,'catalog progress is private to the current learner');
+  await createHierarchyItem(tx,'sessions',lesson,session,'Private draft exercise');
+  const draft=(await read()).units[0].lessons[0];assert.equal(draft.material_only,false);assert.equal(draft.complete,false);assert.deepEqual(draft.sessions,[]);
+  assert.equal((await readCurriculumCatalog(tx,u1)).find(c=>c.id===c1).completed_lessons,0);
+  const detail=await(await fetch(`${base}/lessons/${lesson}`)).json();assert.equal(detail.material_only,false);assert.deepEqual(detail.sessions,[]);
+  await db.query('update curriculum_sessions set published=true where id=$1',[session]);
+  await db.query(`insert into curriculum_revisions(id,session_id,revision,questions) values($1,$2,1,'[{"id":"q"}]')`,[uid(1204),session]);
+  assert.equal((await readCurriculumCatalog(tx,u1)).find(c=>c.id===c1).completed_lessons,0,'publishing required work does not inherit material completion');
+  await db.query('insert into curriculum_runs(enrollment_id,session_id,revision_id,state,completed_at) values($1,$2,$3,$4,now())',[enrollment,session,uid(1204),JSON.stringify({...startAttempt(['q']),queue:[],resolved:['q'],completed:true})]);
+  const finished=await read();const finishedCatalog=(await readCurriculumCatalog(tx,u1)).find(c=>c.id===c1);
+  assert.equal(finishedCatalog.completed_lessons,finished.completed_lessons);assert.equal(finishedCatalog.completed_lessons,1);
+  await db.query('update units set published=false where id=$1',[unit]);
+  assert.deepEqual((await read()).units,[]);
+  const empty=(await readCurriculumCatalog(tx,u1)).find(c=>c.id===c1);assert.equal(empty.total_units,0);assert.equal(empty.total_lessons,0);assert.equal(empty.complete,false);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('curriculum publication validates ancestors, stale edits, media and the lesson XP budget',async()=>{
+ const tx=async(parts,...args)=>(await db.query(parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args)).rows;
+ const unit=uid(990),session=uid(991);
+ await db.query(`insert into units(id,course_id,title,position) values($1,$2,'Unit',1)`,[unit,c1]);
+ await db.query(`insert into curriculum_sessions(id,lesson_id,unit_id,title,position) values($1,$2,$3,'Session',1)`,[session,l1,unit]);
+ const questions=[{id:'q',prompt:'Choose A',type:'multiple_choice',xpValue:7,options:[{id:'a',text:'A'},{id:'b',text:'B'}],correctOptionId:'a'}];
+ await assert.rejects(saveCurriculumRevision(tx,session,0,questions,true,async()=>{}),/ancestor_unpublished/);
+ await db.query(`update units set published=true where id=$1`,[unit]);
+ const saved=await saveCurriculumRevision(tx,session,0,questions,true,async()=>{});
+ assert.equal(saved.revision,1);
+ await assert.rejects(saveCurriculumRevision(tx,session,0,questions,true,async()=>{}),/revision_conflict/);
+ await assert.rejects(saveCurriculumRevision(tx,session,1,[{...questions[0],promptVideoPath:'missing.mp4'}],true,async()=>{}),/media_unavailable/);
+ await assert.rejects(saveCurriculumRevision(tx,session,1,[{...questions[0],xpValue:999}],true,async()=>{}),/reward_budget/);
+ const imageId=uid(1100),imagePath=`images/${imageId}.png`;
+ const imageQuestion={...questions[0],options:questions[0].options.map((o,index)=>index===0?{...o,imageId,imagePath}:o)};
+ await assert.rejects(saveCurriculumRevision(tx,session,1,[imageQuestion],true,async()=>{}),/media_unavailable/);
+ await db.query(`insert into curriculum_images(id,sign_id,path,label,published) values($1,$2,$3,'Sign image',true)`,[imageId,sign,imagePath]);
+ await saveCurriculumRevision(tx,session,1,[imageQuestion],true,async()=>{});
+ assert.equal(await scalar(`select public.asignx_readable_curriculum_image('${imagePath}')`),true);
+ await saveCurriculumRevision(tx,session,2,[{...questions[0],correctOptionId:'b'}],true,async()=>{});
+ assert.equal(await scalar(`select questions->0->>'correctOptionId' from curriculum_revisions where id='${saved.id}'`),'a','old pinned keys remain unchanged');
+ const app=express();app.use(express.json());app.use(createCurriculumAdmin(Object.assign(tx,{begin:(mode,callback)=>typeof mode==='function'?mode(tx):callback(tx)}),true));
+ const server=await new Promise(resolve=>{const listener=app.listen(0,'127.0.0.1',()=>resolve(listener));});
+ try{
+  const base=`http://127.0.0.1:${server.address().port}/curriculum`;
+  const hierarchy=await(await fetch(`${base}/courses/${c1}`)).json();
+  assert.equal(hierarchy.units[0].lessons[0].sessions[0].revision,3);
+  const update=()=>fetch(`${base}/sessions/${session}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'Updated session',required:true,expected_revision:3})});
+  assert.equal((await update()).status,200);
+  assert.equal((await update()).status,409);
+  assert.equal(await scalar(`select title from curriculum_sessions where id='${session}'`),'Updated session');
+  const lifecycle=(kind,id,expected,published)=>fetch(`${base}/lifecycle/${kind}/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_published:expected,published})});
+  assert.equal((await lifecycle('units',unit,false,false)).status,409);
+  assert.equal((await lifecycle('units',unit,true,false)).status,200);
+  assert.equal((await lifecycle('lessons',l1,true,false)).status,200);
+  assert.equal((await lifecycle('lessons',l1,false,true)).status,409,'archived unit blocks lesson publication');
+  assert.equal((await lifecycle('units',unit,false,true)).status,200);
+  const editLesson=(xp=10)=>fetch(`${base}/lessons/${l1}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'Updated lesson',content:'## Read before signing',xp_reward:xp,expected:{title:'Letter A',content:null,xp_reward:10}})});
+  assert.equal((await editLesson(6)).status,409,'published question rewards must still fit the lesson budget');
+  assert.equal((await editLesson()).status,200);
+  assert.equal((await editLesson()).status,409,'stale material edits cannot overwrite a newer save');
+  assert.equal(await scalar(`select content from lessons where id='${l1}'`),'## Read before signing');
+  assert.equal((await lifecycle('lessons',l1,false,true)).status,200);
+  assert.equal((await editLesson()).status,409,'published lessons require archival before material edits');
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('material acknowledgement completes without hearts and grants the original reward once',async()=>{
+ const tx=async(parts,...args)=>(await db.query(parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args)).rows;
+ const material=uid(980);
+ await db.query(`insert into lessons(id,course_id,title,sort_order,xp_reward,is_published) values($1,$2,'Material',2,9,true)`,[material,c1]);
+ await db.query(`insert into learner_hearts(user_id,hearts) values($1,0) on conflict(user_id) do update set hearts=0`,[u1]);
+ const completed=await completeCurriculumMaterial(tx,u1,material,uid(981));
+ assert.equal(completed.completed,true);
+ assert.equal(await scalar('select sum(amount)::int from xp_awards'),9);
+ assert.equal(await scalar(`select hearts from learner_hearts where user_id='${u1}'`),0);
+ assert.equal((await completeCurriculumMaterial(tx,u1,material,uid(981))).run_id,completed.run_id);
+ assert.equal((await completeCurriculumMaterial(tx,u1,material,uid(982))).run_id,completed.run_id);
+ assert.equal(await scalar('select count(*)::int from lesson_runs'),1);
+ await assert.rejects(completeCurriculumMaterial(tx,u1,l1,uid(983)),/material_only_required/);
+ await assert.rejects(completeCurriculumMaterial(tx,u2,material,uid(984)),/lesson_unavailable/);
+});
+
+test('legacy staging backfill preserves frozen runs and refuses changed source on retry',async()=>{
+ const tx=async(parts,...args)=>(await db.query(parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args)).rows;
+ await assert.rejects(backfillCurriculum(tx,{legacyWritersStopped:false}),/stop_legacy/);
+ const legacyRun=uid(970);
+ await db.query(`insert into lesson_runs(id,enrollment_id,lesson_id) values($1,$2,$3)`,[legacyRun,enrollment,l1]);
+ await db.query(`insert into lesson_run_questions(run_id,exercise_id,xp_value,sort_order) values($1,$2,7,1)`,[legacyRun,exercise]);
+ await db.exec('savepoint rehearsal');
+ const imported=await backfillCurriculum(tx,{legacyWritersStopped:true});
+ assert.equal(imported.runs,1);
+ assert.equal(await scalar('select count(*)::int from curriculum_lessons'),2,'material-only lessons receive an explicit unit mapping');
+ assert.equal(imported.before.awarded_xp,imported.after.awarded_xp);
+ await db.exec('rollback to savepoint rehearsal');
+ assert.equal(await scalar('select count(*)::int from curriculum_runs'),0,'dry-run rollback leaves no staged rows');
+ await backfillCurriculum(tx,{legacyWritersStopped:true});
+ assert.equal(await scalar(`select published from curriculum_sessions limit 1`),false);
+ const first=(await db.query('select * from curriculum_runs')).rows[0];
+ assert.equal(first.id,legacyRun);
+ assert.deepEqual(first.state.queue,[exercise]);
+ assert.equal((await backfillCurriculum(tx,{legacyWritersStopped:true})).runs,1);
+ assert.equal(await scalar('select count(*)::int from curriculum_runs'),1);
+ // Ordinary draft edits after staging require a fresh reconciliation, not silently
+ // substituting an answer key for an already pinned attempt.
+ await db.exec(`update lessons set is_published=false where id='${l1}'; update exercises set prompt='Changed prompt' where id='${exercise}'`);
+ await assert.rejects(backfillCurriculum(tx,{legacyWritersStopped:true}),/source_changed/);
+});
+
+test('course path enforces earlier units and lessons while preserving durable unlocks',async()=>{
+ const tx=async(parts,...args)=>(await db.query(parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args)).rows;
+ const unit1=uid(950),unit2=uid(951),nextLesson=uid(952),first=uid(953),next=uid(954),revision=uid(955);
+ await db.query(`insert into units(id,course_id,title,position,published) values($1,$3,'First',1,true),($2,$3,'Next',2,true)`,[unit1,unit2,c1]);
+ await db.query(`insert into lessons(id,course_id,title,sort_order,is_published) values($1,$2,'Next lesson',2,true)`,[nextLesson,c1]);
+ await db.query(`insert into curriculum_sessions(id,lesson_id,unit_id,title,position,published) values($1,$2,$3,'First',1,true),($4,$5,$6,'Next',1,true)`,[first,l1,unit1,next,nextLesson,unit2]);
+ await assert.rejects(unlockCurriculumSession(tx,enrollment,next),/session_locked/);
+ await unlockCurriculumSession(tx,enrollment,first);
+ await db.query(`insert into curriculum_revisions(id,session_id,revision,questions) values($1,$2,1,'[{"id":"q"}]')`,[revision,first]);
+ await db.query(`insert into curriculum_runs(enrollment_id,session_id,revision_id,state,completed_at) values($1,$2,$3,$4,now())`,[enrollment,first,revision,JSON.stringify({...startAttempt(['q']),queue:[],resolved:['q'],completed:true})]);
+ await preserveNextUnlocks(tx,enrollment,first);
+ assert.equal(await scalar(`select count(*)::int from curriculum_unlocks where session_id='${next}'`),1);
+ await db.query(`insert into lesson_runs(id,enrollment_id,lesson_id) values($1,$2,$3)`,[uid(958),enrollment,l1]);
+ await recordCurriculumLessonCompletion(tx,enrollment,l1);
+ const completion=await scalar(`select completed_at::text from lesson_progress where enrollment_id='${enrollment}' and lesson_id='${l1}'`);
+ assert.ok(completion);
+ assert.ok(await scalar(`select completed_at from lesson_runs where id='${uid(958)}'`),'legacy active run finalizes without losing its ID');
+ await recordCurriculumLessonCompletion(tx,enrollment,l1);
+ assert.equal(await scalar('select count(*)::int from lesson_runs'),1,'one lesson fact, not one per exercise or retry');
+ assert.equal(await scalar('select count(*)::int from xp_awards'),0,'completion bridge issues no bonus reward');
+ const metrics=await scalar(`select asignx_private.achievement_metrics('${u1}'::uuid)`);
+ assert.equal(Number(metrics.completed_lessons),1);
+ assert.equal(Number(metrics.perfect_lessons),1,'perfect metrics stay at lesson scope');
+ await db.query(`insert into curriculum_sessions(id,lesson_id,unit_id,title,position,published) values($1,$2,$3,'New required work',2,true)`,[uid(956),l1,unit1]);
+ await unlockCurriculumSession(tx,enrollment,next);
+ await recordCurriculumLessonCompletion(tx,enrollment,l1);
+ assert.equal(await scalar(`select completed_at::text from lesson_progress where enrollment_id='${enrollment}' and lesson_id='${l1}'`),completion,'inserted work preserves historical completion');
+ assert.equal(await scalar(`select count(*)::int from curriculum_unlocks where session_id='${next}'`),1,'new requirements do not revoke saved access');
+});
+
+test('shadow curriculum persists corrections atomically without duplicate hearts or XP', async () => {
+    const unit=uid(910), session=uid(911), revision=uid(912), run=uid(913);
+    const questions=[{id:'q',type:'multiple_choice',prompt:'Choose',xpValue:12,options:[{id:'yes',text:'Yes'},{id:'no',text:'No'}],correctOptionId:'yes'}];
+    await db.query(`insert into units(id,course_id,title,position,published) values($1,$2,'Unit',1,true)`,[unit,c1]);
+    await db.query(`insert into curriculum_sessions(id,lesson_id,unit_id,title,position,published) values($1,$2,$3,'Session',1,true)`,[session,l1,unit]);
+    await db.query(`insert into curriculum_revisions(id,session_id,revision,questions) values($1,$2,1,$3)`,[revision,session,JSON.stringify(questions)]);
+    await db.exec(`insert into learner_hearts(user_id,hearts) values('${u1}',3) on conflict(user_id) do update set hearts=3`);
+    const tx=async(parts,...args)=>(await db.query(parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args)).rows;
+    const hearts=async()=>({hearts:Number(await scalar(`select hearts from learner_hearts where user_id='${u1}'`))});
+    await db.query(`insert into curriculum_sessions(id,lesson_id,unit_id,title,position,published) values($1,$2,$3,'Next session',2,true)`,[uid(921),l1,unit]);
+    await assert.rejects(startCurriculumRun(tx,u1,uid(921),uid(922),hearts),/session_locked/);
+    const started=await startCurriculumRun(tx,u1,session,run,hearts);
+    assert.equal(started.resumed,false);
+    assert.equal((await startCurriculumRun(tx,u1,session,run,hearts)).resumed,true);
+    assert.equal((await startCurriculumRun(tx,u1,session,uid(916),hearts)).id,run);
+    assert.equal(await scalar('select count(*)::int from curriculum_runs'),1);
+    const wrong={runId:run,submissionId:uid(914),questionId:'q',version:0,payload:{selectedOptionId:'no'}};
+    const first=await saveCurriculumAnswer(tx,u1,wrong,hearts);
+    assert.equal(first.hearts,2);
+    assert.equal((await saveCurriculumAnswer(tx,u1,wrong,hearts)).duplicate,true);
+    assert.equal(await scalar(`select hearts from learner_hearts where user_id='${u1}'`),2);
+    await assert.rejects(saveCurriculumAnswer(tx,u2,wrong,hearts),/run_unavailable/);
+    await acknowledgeCurriculumAnswer(tx,u1,run,1);
+    const right=await saveCurriculumAnswer(tx,u1,{...wrong,submissionId:uid(915),version:1,payload:{selectedOptionId:'yes'}},hearts);
+    assert.equal(right.state.completed,true);
+    assert.equal(await scalar(`select count(*)::int from curriculum_unlocks where enrollment_id='${enrollment}' and session_id='${uid(921)}'`),1,'completion preserves next unlock');
+    assert.ok(await scalar(`select completed_at from curriculum_runs where id='${run}'`));
+    assert.equal(await scalar('select sum(amount)::int from xp_awards'),12);
+    await saveCurriculumAnswer(tx,u1,{...wrong,submissionId:uid(915),version:1,payload:{selectedOptionId:'yes'}},hearts);
+    assert.equal(await scalar('select sum(amount)::int from xp_awards'),12,'final retry cannot award twice');
+    const replay=await startCurriculumRun(tx,u1,session,uid(917),hearts);
+    assert.equal(replay.state.replay,true);
+    await saveCurriculumAnswer(tx,u1,{runId:replay.id,submissionId:uid(918),questionId:'q',version:0,payload:{selectedOptionId:'yes'}},hearts);
+    assert.equal(await scalar('select sum(amount)::int from xp_awards'),15,'replay floors the session total at 25 percent');
+    const cameraRevision=uid(930),cameraRun=uid(931),cameraAnswer=uid(932);
+    await db.query(`insert into curriculum_revisions(id,session_id,revision,questions) values($1,$2,2,$3)`,
+        [cameraRevision,session,JSON.stringify([{id:'camera-q',type:'camera',target:'HELLO',prompt:'Sign HELLO',xpValue:12}])]);
+    await startCurriculumRun(tx,u1,session,cameraRun,hearts,async()=>{});
+    const capture={runId:cameraRun,submissionId:cameraAnswer,questionId:'camera-q',version:0,payload:{evidenceId:'x'.repeat(43)}};
+    await assert.rejects(saveCurriculumAnswer(tx,u1,capture,hearts),/trusted_evidence_required/);
+    const cameraWrong=await saveCurriculumAnswer(tx,u1,capture,hearts,()=>false);
+    assert.equal(cameraWrong.hearts,1);
+    assert.equal(cameraWrong.state.completed,false);
+    assert.equal((await saveCurriculumAnswer(tx,u1,capture,hearts,()=>{throw new Error('expired');})).duplicate,true);
+    await acknowledgeCurriculumAnswer(tx,u1,cameraRun,1);
+    const cameraRight=await saveCurriculumAnswer(tx,u1,{...capture,submissionId:uid(933),version:1},hearts,()=>true);
+    assert.equal(cameraRight.state.completed,true);
+    assert.equal(await scalar('select sum(amount)::int from xp_awards'),18);
+    const app=express();
+    app.use(express.json());
+    app.use((req,res,next)=>{res.locals.user={id:req.get('test-user')||u1};next();});
+    app.use(createCurriculumReader(Object.assign(tx,{begin:fn=>fn(tx)}),true));
+    const server=await new Promise(resolve=>{const listener=app.listen(0,'127.0.0.1',()=>resolve(listener));});
+    try {
+        const base=`http://127.0.0.1:${server.address().port}`;
+        const response=await fetch(`${base}/curriculum/runs/${run}`);
+        assert.equal(response.status,200);
+        const view=await response.json();
+        assert.equal(view.completed,true);
+        assert.equal(view.feedback.correct,true);
+        assert.equal(view.total_questions,1);
+        assert.equal('state' in view,false);
+        assert.equal('questions' in view,false);
+        assert.equal(JSON.stringify(view).includes('correctOptionId'),false);
+        const send=async(path,body)=>fetch(`${base}${path}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        const retryResponse=await send(`/curriculum/runs/${run}/answer`,{submission_id:uid(915),question_id:'q',version:1,answer:{selectedOptionId:'yes'}});
+        assert.equal(retryResponse.status,200);
+        assert.equal((await retryResponse.json()).xp_earned,12);
+        assert.equal(await scalar('select sum(amount)::int from xp_awards'),18);
+        assert.equal((await send(`/curriculum/runs/${run}/answer`,{submission_id:uid(920),question_id:'q',version:1,answer:{selectedOptionId:'yes'}})).status,409);
+        assert.equal((await send(`/curriculum/runs/${run}/continue`,{version:2})).status,200);
+        assert.equal((await send(`/curriculum/sessions/${session}/start`,{start_id:run})).status,200);
+        assert.equal((await fetch(`${base}/curriculum/runs/${run}`,{headers:{'test-user':u2}})).status,404);
+        const lesson=await (await fetch(`${base}/curriculum/lessons/${l1}`)).json();
+        assert.equal(lesson.sessions[0].id,session);
+        const coverage=await (await fetch(`${base}/curriculum/courses/${c1}`)).json();
+        assert.equal(coverage.units.length,1);
+        assert.equal(coverage.complete,false,'next required session is unfinished');
+        assert.equal(coverage.units[0].lessons[0].required_count,2);
+        assert.equal((await fetch(`${base}/curriculum/courses/${c1}`,{headers:{'test-user':u2}})).status,404);
+        const inventory=await curriculumInventory(tx);
+        assert.equal(inventory.invalid_answer_links,0);
+        assert.equal(inventory.awarded_xp,'18');
+        assert.equal(await scalar('select sum(amount)::int from xp_awards'),18,'inventory is read-only');
+        await db.exec(`update curriculum_sessions set published=false where id='${session}'`);
+        assert.equal((await fetch(`${base}/curriculum/runs/${run}`)).status,404);
+        await db.exec(`update curriculum_sessions set published=true where id='${session}'`);
+    } finally { await new Promise(resolve=>server.close(resolve)); }
+    await rejects(`update curriculum_revisions set revision=2 where id='${revision}'`,/immutable/);
+    await rejects(`insert into xp_awards(enrollment_id,lesson_id,curriculum_run_id,source,amount)
+        values('${enrollment}','${l1}','${run}','legacy',50)`,/Legacy XP/);
+    await rejects(`update curriculum_sessions set lesson_id='${l2}' where id='${session}'`,/same course/);
+    await rejects(`insert into curriculum_runs(enrollment_id,session_id,revision_id,state) values('${enrollment}','${session}','${revision}','{}'),('${enrollment}','${session}','${revision}','{}')`,/unique/);
+    await asUser(u1);
+    await rejects('select * from curriculum_revisions',/permission denied/);
+});
 
 test('course deletion cascades used content while preserving shared signs, other courses and mixed practice questions', async () => {
  const x2=uid(801),o2=uid(802),mixed=uid(803),only=uid(804);
@@ -489,9 +773,9 @@ test('achievement deletion removes earned and featured references but preserves 
  assert.equal(await scalar('select count(*) from profiles'),2);
 });
 
-test('migration replaces both practice tables with exactly 19 RLS-protected application tables', async () => {
+test('application has 26 RLS-protected tables with a single XP ledger', async () => {
     const { rows } = await db.query("SELECT relname,relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND relkind='r'");
-    assert.equal(rows.length, 19);
+    assert.equal(rows.length, 26);
     assert.ok(rows.every(r => r.relrowsecurity));
     assert.ok(!rows.some(r => ['departments', 'subjects', 'model_versions', 'practice_attempts', 'recognition_sessions', 'recognition_results'].includes(r.relname)));
 });
@@ -663,7 +947,7 @@ test('upgrade removes empty pending profiles, preserves confirmed profiles, and 
             CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
             GRANT USAGE ON SCHEMA auth TO anon,authenticated,service_role;
             GRANT EXECUTE ON FUNCTION auth.uid() TO anon,authenticated,service_role;`);
-        const folders = (await readdir(new URL('../drizzle/', import.meta.url))).sort();
+        const folders = (await readdir(new URL('../drizzle/', import.meta.url))).filter(folder=>folder<'20261202125609_relational_learning_transition').sort();
         for (const folder of folders.filter(name => !name.endsWith('_confirmed_profiles') && name < '20261123203000_guest_profiles')) {
             await upgradeDb.exec(await readFile(new URL(`../drizzle/${folder}/migration.sql`, import.meta.url), 'utf8'));
         }

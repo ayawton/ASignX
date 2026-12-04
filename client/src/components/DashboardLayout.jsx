@@ -59,6 +59,7 @@ export default function DashboardLayout() {
      <NavLink to="/dashboard/learn" end><BookOpen size={18} /> ASign Learn</NavLink>
      <NavLink to="/dashboard/learn/practice"><ClipboardCheck size={18} /> Practice</NavLink>
      <NavLink to="/dashboard/learn/arcade"><Gamepad2 size={18} /> Sign Strike</NavLink>
+     <NavLink to="/dashboard/leaderboard"><Trophy size={18} /> Leaderboard</NavLink>
      <NavLink to="/dashboard/progress"><Trophy size={18} /> My progress</NavLink></>}
      {isAdmin && <><NavLink to="/dashboard/admin" end><LayoutDashboard size={18} /> Overview</NavLink><NavLink to="/dashboard/admin/courses"><BookOpen size={18} /> Manage courses</NavLink><NavLink to="/dashboard/admin/achievements"><Trophy size={18} /> Achievements</NavLink><NavLink to="/dashboard/admin/signs"><Hand size={18} /> Sign library</NavLink></>}
      <NavLink to="/dashboard/profile"><UserRound size={18} /> My profile</NavLink>
@@ -68,7 +69,7 @@ export default function DashboardLayout() {
     <button type="button" onClick={leave} disabled={busy}><LogOut size={17} />{busy ? 'Logging out…' : 'Log out'}</button>
     </div>
    </aside>}
-   <div className="dashboard-page-content"><Suspense fallback={<p role="status">Loading page…</p>}><Outlet /></Suspense></div>
+   <div className="dashboard-page-content"><Suspense fallback={<p role="status">Loading page…</p>}><Outlet context={{isAdmin,userId:user?.id}} /></Suspense></div>
   </div>
  </div>
 }

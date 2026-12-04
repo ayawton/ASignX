@@ -1,5 +1,150 @@
 # ASignX design system
 
+## Center sign media
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-requested centering of sign photos and videos
+Scope: shared sign demonstrations, image guides, course previews and exercise media
+
+Center media horizontally and vertically within its reserved container. Use
+object-fit: contain and object-position: 50% 50% to keep the full signing frame
+visible, with neutral space when the source and container proportions differ.
+Apply the same alignment to blurred previews so loading does not shift the sign.
+
+## Combined ASignLearn welcome
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-approved clean ASignLearn dashboard sample
+Scope: learner and guest ASignLearn landing page
+
+Combine the page welcome and course invitation into one compact section. Use one
+H1, Ready to learn a new sign?, followed by the real featured course title, saved
+lesson progress for enrolled learners, and one Start, Continue or Review action.
+Use a published lesson video beside the copy when available; stack it below on
+mobile. Retain the existing course cards and enrollment controls underneath.
+Empty, loading and error states still have one main heading and shared skeletons.
+No decorative labels or bottom mode-card row. This supersedes the separate page
+welcome and invitation headings in the earlier Friendly Journey landing layout.
+
+## Remove decorative heading labels throughout the system
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: explicit user request for less visual clutter
+Scope: public pages, authentication, sample lessons and workspace pages
+
+Start headings directly without decorative text-label pills or eyebrow copy.
+This extends and supersedes the ASignLearn-only rule below. Retain meaningful
+status information, form labels and interactive controls. Remove the bottom
+Learning modules / Practice / Sign Strike card row from the ASignLearn landing
+page; workspace navigation still provides those destinations. This supersedes
+the earlier decision to repeat practice-mode cards below the course catalog.
+
+## ASignLearn heading labels
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-requested removal of decorative pill text above headings
+Scope: ASignLearn landing page heading and learning invitation
+
+Begin these sections directly with their heading. Omit the decorative labels
+Your learning studio, Your next step and Your journey starts here. Keep the
+available courses section intact. This supersedes the earlier invitation eyebrow
+labels; meaningful lesson states such as Up next remain on the course path.
+
+## Friendly Journey learning path
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-selected Friendly Journey concept and approved development plan
+Scope: learner and guest ASignLearn landing page, course path and exercise media
+
+Use a gently winding stepping-stone path inside a course, grouped under actual
+unit titles. Each stone represents one lesson. Completed stones have checkmarks;
+the next available lesson has an Up next label; locked stones explain the earlier
+lesson requirement. Preserve permanent exercise unlocks and completed history.
+Selecting a stone opens an inline lesson preview, with a real published sign video
+when available, and Start, Continue or Review lesson. Never fabricate preview
+media or lesson goals. Keep the existing workspace, blue/white brand, button
+tokens, skeletons and keyboard focus treatment. Respect reduced motion.
+
+The ASignLearn landing page leads with the next enrolled course, or an available
+course invitation. Guest progress is explicitly temporary. Existing course lists
+and practice modes remain reachable. This supersedes the flat course lesson-row
+presentation, while retaining the published hierarchy and progress calculations.
+
+Matching and sequencing videos use dedicated readable media rows, with stacked
+controls on mobile, rather than compact navigation thumbnails. Stable camera
+recognition must not disappear on the next empty frame. Captured answers remain
+ready for checking until retried or their server evidence expires; recognition
+does not itself mark an answer correct. Server grading remains authoritative.
+
+## Draft course publication review
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-approved bulk course publication
+Scope: administrator course editor
+
+Offer Publish course and contents for new draft courses. Use an inline review
+panel with real unit, lesson, exercise and question counts, shared loading
+skeletons, actionable validation issues, and explicit Confirm publication and
+Cancel actions. Revalidate the reviewed content before one atomic publication.
+Disable publication while local edits are unsaved. Keep individual publication
+for later updates and archive restoration: the current unpublished flag does not
+distinguish archived descendants from drafts. This supplements, rather than
+replaces, the individual lifecycle controls below. Reuse existing button and
+panel styles; successful publication uses the universal success toast.
+
+## Relational course editor activation
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user-approved direct hierarchy, protected attempts and permanent unlocks
+Scope: connected course editor and learner course/lesson screens
+
+Manage course content opens the unit/lesson/exercise editor directly. Reuse the
+existing workspace shell, course form, shared selectors, Markdown editor, lesson
+sign picker and skeletons. Course, unit, lesson and exercise publication are
+explicit. Questions keep stable IDs when reordered; edits save a new revision.
+Unit-title, material and question edits block navigation until saved or discarded.
+Keep 24px separation between large editor panels and use the existing form/action
+spacing inside them. This replaces the separate preview-only editor entry point
+and supersedes the intermediate curriculum-image uploader: image authoring is
+deferred to the sign-library update. No fabricated content fills an empty course.
+
+Completion notifications use the confirmed exercise continuation response. Regular
+badge tiers keep their toast treatment; tiers 6–10 and secret badges use the major
+celebration treatment. This resolves the earlier compiled-guide discrepancy that
+centered every badge associated with a completed run. Existing login/logout toast
+exceptions remain unchanged.
+
+## Published unit navigation
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: approved course → unit → lesson hierarchy; implementation alignment
+Scope: connected learner course view behind the curriculum player flag
+
+Group published lessons under their published unit titles in saved unit/lesson
+order. Reuse the workspace shell, course cover, progress panel, lesson rows and
+shared loading skeletons. Show current published lesson coverage; retain historical
+awards separately. Empty courses and units explain that content is awaiting
+publication, without fabricated progress or a start action without a destination.
+This replaces the flat lesson outline only in the new curriculum course view.
+
+### Curriculum entry-screen progress
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user-approved continuation of dashboard/catalog alignment
+Scope: authenticated ASignLearn dashboard and catalog behind the player flag
+
+Use the same current published-coverage calculation as the course page. Published
+unit and lesson counts exclude archived parents and draft content. Empty courses
+offer View course rather than Start; no empty course is completed. Label permanent
+lesson-completion history separately from current course coverage, preserving earned
+XP and achievements. Reuse course cards, workspace navigation and shared skeletons.
+This supersedes legacy lesson-progress counts for current course cards in this mode.
+
+For enrolled-course rows at phone widths up to 450px, keep the 88px cover in the
+first column and put the title/progress and action in successive rows of the
+second column. Keep the action target at least 44px high. This replaces the
+wrapping flex row that squeezed course titles beside the action.
+
 This is the implementation reference for future ASignX interface work. Keep these
 decisions consistent across new screens. Extend shared components before creating
 a competing visual style. The user approved the blue-and-white achievement gallery
@@ -171,6 +316,89 @@ attributes, and permit only http/https/mailto or relative document links. Block
 protocol-relative links, control characters and backslashes. Embedded media stays
 in the existing validated sign/video components. Server content-size validation
 and admin authorization remain required; formatting does not change grading IDs.
+
+### Universal success toast
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: user-approved success-toast sample and request to continue development
+Scope: SuccessToastHost and temporary success notices across course/sign/achievement
+administration, importing, enrollment and profile updates
+Supersedes: page-local temporary success banners for these actions
+
+Revision: 1 December 2026 | Source: user-approved option B with countdown bar.
+Status: Pending consistency review. Supersedes the original white surface and
+bottom-right placement.
+
+Refinement: 1 December 2026 | Source: user request for a softer border and dark
+green close-button hover. Status: Pending consistency review. Supersedes the
+strong green outline and neutral close-button hover. Use independent border and
+icon tokens. The close button keeps a 44px border-box squircle target with the
+shared control radius, an accessible name and visible keyboard focus. Its resting
+icon is dark green (#166534); hover uses a soft green fill (#d8efdf) with the
+dark green icon. Keep the countdown green unchanged.
+
+Refinement: 1 December 2026 | Source: user correction that hover was too dark.
+Status: Pending consistency review. Supersedes the dark green hover fill and
+white icon; use the softer green hover fill with a dark green X instead.
+
+Use one root SuccessToastHost and showSuccessToast helper. Show a compact pale
+green surface (#f0fdf4), soft green border (#b8dec5), green check (#16803d), normal-weight navy message
+and 44px dismiss control. Keep the shared 12px control radius. Center the stack
+16px from the viewport top (12px on phones), plus the safe-area inset, with
+16px minimum side insets on
+phones and safe-area clearance. Do not shift page content or move focus.
+A 4px green countdown bar sits flush inside the bottom edge, clipped to the card;
+it shrinks over the same five seconds as dismissal. Pause both countdown
+and expiration only while keyboard-focused; pointer hover does not pause or reset
+the five-second timeout or the bar. Reduced motion uses discrete
+one-second bar steps. No entrance animation. Announce additions politely, coalesce
+identical messages, retain at most three notices, and preserve them on navigation.
+
+Refinement: 1 December 2026 | Source: user request to continue dismissal on hover.
+Status: Pending consistency review. Supersedes hover-to-pause; retain keyboard
+focus pause so the dismiss control remains available during keyboard interaction.
+
+Notify only after the operation succeeds. Keep validation/errors, persistent
+account-confirmation instructions, Saved/Unsaved indicators, learning feedback
+and achievement unlock celebrations in their existing dedicated presentations.
+
+Refinement: 1 December 2026 | Source: user request for placement near the screen top.
+Status: Pending consistency review. Supersedes positioning below the header;
+anchor to the viewport top independently of header height.
+
+### Feedback scope and account actions
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: user approval of workspace dialogs and account-action exceptions
+Scope: global feedback hosts, authentication pages and logout
+Supersedes: workspace-only success-toast placement/scope interpretations
+
+Keep one root success-toast host so notifications survive navigation, including
+login to the workspace. Temporary successful login,
+registration submission, password-reset request/update, confirmation-email resend
+use the same toast. Only notify after a successful response; do not
+claim an email address exists or that delivery is guaranteed. Session restoration
+and passive redirects do not produce login toasts. Keep confirmation/reset email
+instructions and the email-confirmed Continue page persistent; these are next-step
+instructions rather than duplicate temporary banners.
+
+Refinement: 1 December 2026 | Source: user request to remove logout success messages.
+Status: Pending consistency review. Supersedes success toasts for logout and guest
+session ending. Successful logout redirects without a success notification; logout
+failures retain the account error dialog.
+
+Refinement: 1 December 2026 | Source: user request for silent login and logout.
+Status: Pending consistency review. Supersedes the earlier login success toast;
+login and logout use redirects as their success feedback. Account-action errors
+retain their dialogs and inline messages.
+
+Shared error popups mount only on /dashboard and its child routes, account routes
+(/login, /register, /forgot-password, /reset-password, /auth/callback and /guest),
+and the protected /profile and /progress legacy routes. Other public pages keep
+inline failures without shared popup interception of form validation. Leaving a
+route unmounts its error session and clears its dialog. Admin confirmations and
+content previews remain owned by their workspace screens; they do not mount on
+public marketing pages. This scope is presentation, not an authorization boundary.
 
 ### Universal error dialog
 
@@ -1078,3 +1306,241 @@ rather than plain `"Loading…"` paragraphs.
   classes so there is no layout shift when data resolves. Show skeletons on
   initial load (`data === null && !error`) without blanking out already-loaded
   content during background refreshes.
+
+
+## Weekly leaderboard — 1 December 2026
+
+Status: Pending consistency review | Source: user-approved leaderboard samples,
+privacy discussion and authorization to build Weekly XP first; implementation: Codex.
+Scope: DashboardLayout, Leaderboard, WeeklyStanding, LeaderboardVisibility,
+ProfileAvatar and shared leaderboard CSS/Skeleton primitives.
+Supersedes: the leaderboard proposal's standalone /leaderboard route, UTC reset,
+default-visible profiles and large podium treatment. Streaks/All-Time remain future
+work; no league, promotion or arcade-score board is introduced here.
+
+Place Leaderboard in learner/guest workspace navigation before My progress, at
+/dashboard/leaderboard. Admin navigation and role redirects remain unchanged.
+Reuse the existing white workspace shell, navy/cobalt tokens, Outfit/DM Sans,
+20px panel and 12px control squircles, preset avatar glyphs and BadgeArt renderer.
+Use a flat ranked list with a pale-blue current-user row. Three columns carry rank,
+learner identity and right-aligned tabular Weekly XP. Show up to three earned,
+non-secret featured badges; never expose email, IDs or locked/secret badge details.
+Equal scores share competition ranks (1, 1, 3); names only stabilize display order.
+
+Desktop keeps a compact Your standing panel beside the list, sticky below the
+workspace header; below 1000px it moves above the list. On phones wrap names and
+badge artwork inside the identity column without horizontal page scrolling.
+Initial results show 20 learners; Show more adds 20 up to 100 while the private
+standing remains available regardless of page position. A compact dashboard card
+links to the same page. Hidden learners get their private XP but no public rank.
+Zero-XP visible learners get Continue learning rather than a fabricated rank.
+A guest preview offers Log in/Create account without fetching live rankings.
+
+Add the Profile visibility setting only for registered learners. Default to off;
+explain exactly which profile fields become visible. Saving uses the shared
+success toast; failures preserve the checkbox draft. Hiding does not erase scores.
+The board uses Monday 00:00 Asia/Manila boundaries, stored as UTC instants, and
+retains the existing replay XP rate. Refresh after learning activity, visibility
+changes, returning to the page and the weekly boundary; avoid continuous polling.
+Keep already-loaded standings during refresh, with a stale-data notice on failure.
+Initial loading mirrors actual row geometry using shared Skeleton components.
+Empty weeks and recoverable errors have their own concise panels/actions. A board
+read failure uses its inline retry panel to avoid duplicate popup messages.
+
+Validation record: source/build and automated checks do not finalize these rules.
+A compiled visual consistency review of the page, dashboard and Profile is pending.
+
+Implementation validation — 1 December 2026: real-browser fixture checks at
+1440px, 768px and 390px verified the workspace route, no horizontal overflow,
+visibility save toast, hidden-name exclusion, and error/retry recovery with no
+JavaScript exceptions. Fixtures intercepted requests; no real learner writes.
+This is not the final compiled design approval or a live-database review.
+
+
+### Leaderboard visibility and XP source revision — 1 December 2026
+
+Status: Pending consistency review | Source: user clarification of archive versus
+beta test deletion, and request for everyone to be visible by default.
+Scope: leaderboard data source, Profile visibility setting and explanatory copy.
+Supersedes: default-off opt-in and separate preserved ranking history described
+above. The established leaderboard layout, mobile behavior and privacy control stay.
+
+Registered learners are visible by default, including existing learner profiles
+when the forward migration runs. The checkbox remains an opt-out control; learners
+can hide themselves afterward and still browse standings. Admins and guests remain
+excluded. Explain the default and hiding option beside the control.
+Use the original xp_awards ledger for weekly rankings: archive retains XP, while
+permanent deletion of beta test content removes its XP and ranking contribution.
+No duplicate ranking ledger or copying trigger remains. Do not finalize this
+revision before the compiled consistency review.
+
+## ASignLearn curriculum preview
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: Xian's curriculum proposal, confirmed correction-queue/persistence rules,
+and authorization to develop phase 2. Author: Codex.
+Scope: the isolated `client/learn-preview.html` prototype; proposed future learner
+path, exercise player and curriculum builder. Supersedes: automatic advance after
+answer feedback and restart-on-leave proposals within this overhaul only.
+
+Keep the existing blue/white palette, Outfit/DM Sans typography, shared buttons,
+control/panel squircles, course graphics, dialogs, toasts and skeleton primitives.
+Use a quiet workspace frame and one clear next action. Course progress belongs
+with the course; exercise progress counts unique resolved questions, not submitted
+responses. Mark optional and locked activities in words with icons where useful.
+After grading, keep feedback visible until Continue; distinguish eventual
+completion from first-try accuracy. Zero-heart recovery states retain saved progress
+and link to Practice and lesson material. Leave preserves the current attempt.
+
+Keep prototype-only state selectors, reset controls, local publishing and simulated
+camera outcomes in clearly labelled review controls. Do not represent sample
+recognition as a real assessment. Missing ASL assets use explicitly labelled media
+slots; do not invent educational handshapes. Preview persistence uses an isolated
+browser key and does not imply permanent guest progress or implemented server
+storage. Use shared skeletons for the layout's loading state. Compiled visual
+consistency review remains pending; preview checks do not finalize these rules.
+
+### ASL interaction families
+
+Status: Pending consistency review | Added: 1 December 2026
+Source: Xian's approved refinement of the learner preview. Author: Codex.
+Scope: choice, matching and sequencing samples, gallery and authoring controls.
+Supersedes: separate image/video interaction categories, standalone typing,
+uppercase/lowercase matching and letter-only sequencing without sign media in
+this overhaul's initial preview and target specification.
+
+Keep text multiple choice and true/false for understanding lesson material.
+Choices share an interaction with text/image/video answer content and optional
+prompt media; true/false is a two-option format. Group the gallery into choices,
+matching, sequencing, camera signing and fingerspelling. Matching must include sign
+media. Sequencing either arranges fingerspelling clips or arranges letter tiles
+after watching a fingerspelled sequence. Two occurrences of a letter get two
+distinct tiles. Provide independently labelled 44px reorder buttons and visible
+keyboard focus. Do not imply that these spelling activities teach ASL sentence
+word order. Continue to label unconnected media and camera simulations clearly.
+
+### Connected curriculum question controls
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user's instruction to align the builder with this guide and the approved ASL interactions
+Scope: AdminCurriculum and CurriculumQuestionFields
+Supersedes: none; extends the approved curriculum preview guidance
+
+Use the existing admin sheet, shared CustomSelect, form skeleton, brand buttons and
+success toast. Group prompt, XP, answer key and media under each question's fieldset.
+Use published sign-library choices for videos rather than entering storage paths.
+Keep correct matching pairs and sequence order labelled explicitly in the admin
+editor. Movement controls need accessible names and the existing button targets;
+show their disabled boundary states. Text multiple choice and true/false share the
+choice family. New controls require desktop/phone visual review before final approval.
+
+### Connected curriculum hierarchy actions
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user's instruction to align builder creation and ordering with this guide
+Scope: CurriculumHierarchyControls
+Supersedes: none; extends Connected curriculum question controls
+
+Use the shared admin surface and selects for choosing a creation parent. Keep the
+title and Create draft action together. Structural edits remain disabled while
+question edits are unsaved. Reuse brand secondary buttons for movement controls,
+name the affected item and direction accessibly, and disable boundary moves.
+Creation retries retain the submitted identity and prevent editing the pending
+request until it is recovered. Verify density and keyboard flow in the browser
+before marking the combined builder design reviewed.
+
+### Sign image choices
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: approved image/video choice family and existing design guide
+Scope: CurriculumImageLibrary, LearningImage and ExerciseChoices
+Supersedes: placeholder-only image choices in the connected player
+
+Use the existing admin card and shared selects for sign-image upload and choice
+selection. Show images in the shared media-choice grid, contain their aspect ratio
+without cropping hand details, and use the control-radius token. Name learner
+choices by position, as video choices do. Image loading uses the shared skeleton;
+unavailable media has an explicit error and disables choice selection. Review the
+combined image/video layouts at desktop and phone widths before final approval.
+
+## Hierarchical text-import preview
+
+Status: Pending consistency review | Added: 2 December 2026
+Source: user-requested latest-structure text import and guest sample
+Scope: CourseTextImport and CourseImportOutline
+Supersedes: flat lesson/question import preview and Add lessons to draft wording
+
+Keep the existing equal-column importer, shared Markdown, course cover, skeletons,
+form actions and sticky footer rules. The preview follows Unit → Lesson → Exercise
+→ Question in source order. Show totals from the resolved plan, lesson XP budgets,
+exercise required/optional status and actual per-question XP. Distinguish reading-
+only lessons. Correct keys appear only in this administrator preview. Video choices
+keep neutral labels; matching and sequence previews show their saved correct order.
+Wrap long headings and stack at the existing breakpoint. Save remains disabled
+until the current source has a successful preview. Use Add units to draft for append.
+The example is an explicitly loaded draft template, never seeded catalog content.
+
+## Sign-library video and image demonstrations
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian-approved administrator/learner sample and implementation request
+Scope: AdminSigns, SignImagesEditor, SignMedia, lesson material and sign previews
+Supersedes: video-only sign previews and the earlier deferral of sign-image authoring
+
+Retain the existing searchable list and detail editor in the workspace shell. Show
+video first and an ordered image collection beneath it. Labels are optional;
+accessible image descriptions are required. Use neutral repeated rows, existing
+shared form controls, primary/secondary buttons and reorder/remove icon buttons.
+Image edits are staged until Save images; include Discard and unsaved-change guards.
+Reuse shared skeletons, retryable media states and the workspace AppDialog. Preserve
+the whole hand with contain sizing. Thumbnails select an image, Enlarge opens a
+keyboard-accessible dialog. Image-only and single-image signs need no artificial
+stages. Stack rows and actions at phone widths without horizontal scrolling.
+Published text stays read-only; media maintenance updates linked lesson material.
+Do not use generated mockup hands as learning material; administrators supply the
+reviewed photographs and videos. Image question options remain a separate update.
+
+## Exercise video playback and paused previews
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian request for looping exercise videos and a visible paused preview
+Scope: ExerciseChoices, CurriculumAnswer and shared SignVideo
+Supersedes: click-to-play matching/sequencing clips and preload-none paused videos
+
+Exercise demonstrations and choice/matching/sequencing clips autoplay muted and
+loop. Clips in one question share a playback group so starting one does not pause
+its peers. Keep visible playback controls. Shared video playback preloads frames;
+non-autoplay demonstrations seek just into the recording on metadata load to
+show a real frame before Play rather than a blank rectangle. No fabricated poster
+or extra uploaded image is required. Browser autoplay restrictions still apply.
+
+## Progressive image and video loading
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian-approved LQIP/blur-up loading across shared learning media
+Scope: SignVideo, SignImage, LearningImage and ProgressiveMedia
+Supersedes: empty full-media containers while source bytes load
+
+Reserve a 16:9 video frame and 4:3 image frame before network requests complete;
+use contain sizing so the full hand remains visible. Show a decorative tiny JPEG
+blurred preview while decoding the original. Replace it with the loaded image or
+video frame over 160ms, without resizing the frame. Respect reduced-motion settings.
+Keep the existing shared skeleton as fallback for media without a preview, and
+preserve retryable errors, controls, muted autoplay and exercise looping. Previews
+must be generated from the actual uploaded media, never fabricated signing imagery.
+This applies to learning media and previews; camera capture and vector UI artwork
+retain their current behavior. Draft preview metadata follows media permissions.
+
+## Server-generated preview maintenance
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: Xian approval of FFmpeg/Sharp preview generation
+Scope: administrator media upload and maintenance controls
+Supersedes: client Canvas/headless-browser preview generation; the blur-up visual rule remains
+
+Generate blurred previews on the server after successful uploads. Keep upload
+success independent of preview processing. Reuse existing text-link buttons for
+Generate missing preview(s), disabled during other saves or unsaved image edits.
+Show queued/retry notices using the editor's existing status/error treatment.
+The media viewer retains its fixed frame, blur-up transition, reduced-motion
+support, skeleton fallback and normal playback controls.

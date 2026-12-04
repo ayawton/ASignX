@@ -71,7 +71,7 @@ test('admin checks current database roles and permits only validated draft write
   const videoPath=`signs/${newSign.body.id}/00000000-0000-4000-8000-000000000123.mp4`;
   assert.equal((await call('post','/signs/:id/video',{demo_path:'https://external.example/video.mp4'},newSign.body.id)).code,400);
   assert.equal((await call('post','/signs/:id/video',{demo_path:videoPath},newSign.body.id)).code,400);
-  await db.query('insert into storage.objects values ($1,$2,$3)', ['learning-media',videoPath,JSON.stringify({mimetype:'video/mp4',size:1024})]);
+  await db.query('insert into storage.objects values ($1,$2,$3)', ['sign-videos',videoPath,JSON.stringify({mimetype:'video/mp4',size:1024})]);
   assert.equal((await call('post','/signs/:id/video',{demo_path:videoPath},newSign.body.id)).body.demo_path,videoPath,'Published signs can receive media without changing frozen text');
   await db.query('update storage.objects set metadata=$1',[JSON.stringify({mimetype:'video/mp4',size:30000000})]);
   assert.equal((await call('post','/signs/:id/video',{demo_path:videoPath},newSign.body.id)).code,400);

@@ -13,11 +13,17 @@
     "test": "npm run build && node --test tests/*.test.mjs",
     "db:check": "tsx scripts/check-db.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "node scripts/repair-compatibility-migration.mjs && drizzle-kit migrate",
     "db:repair-visual": "node scripts/repair-visual-migration.mjs && npm run db:migrate",
     "recognition": "node scripts/recognition.mjs",
     "test:recognition": "node scripts/recognition.mjs --test",
-    "test:nlp": "node scripts/test-nlp.mjs"
+    "test:nlp": "node scripts/test-nlp.mjs",
+    "db:curriculum": "tsx scripts/curriculum-transition.ts",
+    "db:rehearse-curriculum": "npm run build && node scripts/rehearse-curriculum.mjs",
+    "db:learning:check": "tsx scripts/curriculum-transition.ts --check",
+    "db:learning:rehearse": "npm run build && node scripts/rehearse-curriculum.mjs",
+    "storage:update": "node scripts/update-sign-buckets.mjs",
+    "storage:previews": "npm run build --silent && node scripts/backfill-media-previews.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.11",
@@ -27,9 +33,11 @@
     "drizzle-orm": "^1.0.0-rc.4",
     "esbuild": "^0.28.2",
     "express": "^5.3.0",
+    "ffmpeg-static": "^5.3.0",
     "pg": "^8.23.1",
     "postgres": "^3.4.9",
-    "scripts": "^0.1.0"
+    "scripts": "^0.1.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

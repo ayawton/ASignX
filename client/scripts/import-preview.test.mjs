@@ -7,11 +7,13 @@ globalThis.__importPreviewTest=h
 const vite=await createServer({cacheDir: "node_modules/.vite-tests/import-preview.test", server:{middlewareMode:true},appType:'custom',ssr:{noExternal:['react','react-router-dom'],external:['react/jsx-dev-runtime','react/jsx-runtime']},plugins:[{
  name:'import-preview-test',enforce:'pre',
  resolveId(source,importer){
+  if(importer?.replaceAll('\\','/').endsWith('/CourseImportOutline.jsx')&&source==='react')return '\0import-preview-memo'
   if(!importer?.replaceAll('\\','/').endsWith('/CourseTextImport.jsx'))return
   if(['../components/MarkdownContent','../components/CourseCover'].includes(source))return '\0import-preview-component'
   if(['react','react-router-dom','../auth','../useImportCardLayout'].includes(source))return '\0import-preview-test:'+source
  },
  load(id){
+  if(id==='\0import-preview-memo')return `export const memo=component=>component`
   if(id==='\0import-preview-component')return `export default function PreviewContent(){return null}`
   if(!id.startsWith('\0import-preview-test:'))return
   if(id.endsWith(':react'))return `const h=globalThis.__importPreviewTest;
@@ -20,7 +22,7 @@ const vite=await createServer({cacheDir: "node_modules/.vite-tests/import-previe
    export function useEffect(){}`
   if(id.endsWith(':react-router-dom'))return `export const Link='a';export const useNavigate=()=>()=>{};export const useParams=()=>({});`
   if(id.endsWith(':../useImportCardLayout'))return `export default ()=>({more:{source:false,preview:false}})`
-  return `export async function api(){const h=globalThis.__importPreviewTest;h.calls++;if(h.fail)throw new Error('Preview failed');return {title:'Test',lessons:[]}}`
+  return `export async function api(){const h=globalThis.__importPreviewTest;h.calls++;if(h.fail)throw new Error('Preview failed');return {title:'Test',units:[],counts:{units:0,lessons:0,exercises:0,questions:0,xp:0}}}`
  }
 }]})
 try{

@@ -1,10 +1,13 @@
+import { showSuccessToast } from '../data/successToast'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bird, Cat, Check, Compass, Flame, Gamepad2, Hand, Heart, Lock, Pencil, Rocket, Sprout, Star, Trophy, X } from 'lucide-react'
+import { Check, Flame, Gamepad2, Lock, Pencil, Rocket, Trophy, X } from 'lucide-react'
 import Link from '../components/WorkspaceLink'
 import { api, useAuth } from '../auth'
 import { BadgeArt } from '../components/Achievements'
 import BadgeTypeGroups from '../components/BadgeTypeGroups'
+import LeaderboardVisibility from '../components/LeaderboardVisibility'
+import { AvatarGlyph } from '../components/ProfileAvatar'
 import PlayerShipSvg from '../components/PlayerShipSvg'
 import { SkeletonBlock, SkeletonGroup, SkeletonText } from '../components/Skeleton'
 import {
@@ -15,22 +18,6 @@ import { badgeTiers } from '../data/badge-design'
 import { DEFAULT_AVATAR, PRESET_AVATARS, levelFromXp, normalizeAvatar, readMinigameHighscores, resolveFeaturedBadges } from '../data/profile'
 import './Profile.css'
 
-const AVATAR_ICONS = {
-  wave: Hand,
-  love: Heart,
-  owl: Bird,
-  fox: Cat,
-  star: Star,
-  rocket: Rocket,
-  sprout: Sprout,
-  compass: Compass,
-}
-
-function AvatarGlyph({ avatarId, size = 40 }) {
-  const Icon = AVATAR_ICONS[normalizeAvatar(avatarId)] || Hand
-  return <Icon size={size} strokeWidth={1.75} aria-hidden="true" />
-}
-
 function avatarTone(avatarId) {
   const preset = PRESET_AVATARS.find(item => item.id === normalizeAvatar(avatarId))
   return preset?.tone || 'blue'
@@ -38,9 +25,7 @@ function avatarTone(avatarId) {
 
 export default function Profile() {
   const [profile, setProfile] = useState(null)
-  const [form, setForm] = useState({ display_name: '', timezone: '' })
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const [form, setForm] = useState({ display_name: '', timezone: '' })  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editingDetails, setEditingDetails] = useState(false)
   const [pickingAvatar, setPickingAvatar] = useState(false)
@@ -87,12 +72,11 @@ export default function Profile() {
   async function patchProfile(payload, successText) {
     setBusy(true)
     setError('')
-    setMessage('')
     try {
       const updated = await api('/me/profile', { method: 'PATCH', body: JSON.stringify(payload) })
       setProfile(updated)
       setForm({ display_name: updated.display_name || '', timezone: updated.timezone || 'UTC' })
-      setMessage(successText)
+      showSuccessToast(successText)
       return updated
     } catch (e) {
       setError(e.message)
@@ -168,7 +152,7 @@ export default function Profile() {
     const saved = saveFeaturedShipSkins(draftShips, unlockedSkins, user)
     setFeaturedShipIds(saved)
     setCustomizingShips(false)
-    setMessage('Your Ship Hangar is updated.')
+    showSuccessToast('Your Ship Hangar is updated.')
   }
 
   async function leave() {
@@ -235,7 +219,7 @@ export default function Profile() {
 
   return (
     <section className="container studio-section studio-page achievement-page profile-page">
-      {message && <p className="badge-feedback" role="status">{message}</p>}
+
       {error && <p className="badge-feedback is-error" role="alert">{error}</p>}
 
       {!profile ? (
@@ -656,6 +640,7 @@ export default function Profile() {
           )}
 
           <hr className="profile-divider" />
+          {!isAdmin && profile.role !== 'guest' && <LeaderboardVisibility key={profile.id} profile={profile} busy={busy} onSave={patchProfile} />}
 
           {/* Lower Area: User Information & Stats (Left) + Minigame Highscores (Right) */}
           <div className={`profile-lower-grid${isAdmin ? ' is-single' : ''}`}>

@@ -22,7 +22,7 @@ export default function LessonSigns({ signs, signIds, questions, readOnly, activ
                         }}><ArrowDown size={17} aria-hidden="true" /></button>
                     </>} afterToggle={!readOnly && <button type="button" className="danger-icon-button" aria-label={`Remove ${sign?.gloss||'unavailable sign'} from lesson`} title="Remove sign link" onClick={()=>onChange(signIds.filter(value=>value!==id))}><Trash2 size={17} aria-hidden="true" /></button>}>
                         <span className="lesson-sign-copy"><strong>{sign?.gloss||'Unavailable sign'}</strong><MarkdownContent variant="inline">{sign?.meaning}</MarkdownContent>
-                            <small>{!sign?.is_published?'Unavailable sign | ':!sign?.demo_path?'No video | ':''}{used?`Used in ${used} ${used===1?'question':'questions'}`:'Not used in questions'}</small></span>
+                            <small>{!sign?.is_published?'Unavailable sign | ':!sign?.demo_path&&!sign?.images?.length?'No demonstration | ':''}{used?`Used in ${used} ${used===1?'question':'questions'}`:'Not used in questions'}</small></span>
                     </SignPreview>
                 </li>
             })}

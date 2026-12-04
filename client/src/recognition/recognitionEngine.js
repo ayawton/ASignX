@@ -124,6 +124,15 @@ function stabilizer(required) {
  }
 }
 
+export function staticFeatures(points, side, staticMode, aspectScale = 1) {
+ const scaleX = Number.isFinite(aspectScale) && aspectScale > 0 ? aspectScale : 1
+ const scaled = scaleX === 1 ? points : points.map(([x, y, z]) => [x * scaleX, y, z * scaleX])
+ const scale = radius(scaled)
+ if (!(scale > 1e-8) || !Number.isFinite(scale)) return null
+ return Float32Array.from(scaled.flatMap(point => point.map((value, axis) =>
+  (value - scaled[0][axis]) / scale * (axis === 0 && side === 'Left' && staticMode === 'left_x_reflection_v1' ? -1 : 1))))
+}
+
 export function createRecognitionEngine(predict, staticMode, samplingFps, allSigns = false) {
  const interval = 1000 / samplingFps
  const motionThreshold = allSigns ? .015 : .045
@@ -160,14 +169,14 @@ export function createRecognitionEngine(predict, staticMode, samplingFps, allSig
  }
  return {
   reset,
-  async process(detected, timestamp, body) {
+  async process(detected, timestamp, body, aspectScale = 1) {
    const frame = sides.map(side => detected[side] ?? null)
    const readings = [], emissions = []
    let anyMoving = false
    for (const [i, side] of sides.entries()) {
     const points = frame[i]
-    const scale = points && radius(points)
-    if (!(scale > 1e-8) || !Number.isFinite(scale)) {
+    const features = points && staticFeatures(points, side, staticMode, aspectScale)
+    if (!features) {
      frame[i] = null
      motion[i].length = 0
      stable[i](null, timestamp)
@@ -178,8 +187,6 @@ export function createRecognitionEngine(predict, staticMode, samplingFps, allSig
      lastMotion = timestamp
      anyMoving = true
     }
-    const features = Float32Array.from(points.flatMap(point => point.map((value, axis) =>
-     (value - points[0][axis]) / scale * (axis === 0 && side === 'Left' && staticMode === 'left_x_reflection_v1' ? -1 : 1))))
     const [label, confidence, alternatives] = await predict('static', features)
     readings.push({ hand: side, label: moving ? null : label, confidence, ...(alternatives?.length ? { alternatives } : {}) })
    }

@@ -36,7 +36,7 @@ export default function Login() {
   } finally { submitted.current = false; setBusy(false) }
  }
  return <section className="container studio-auth">
-  <div className="studio-auth-form"><span className="text-label">Your ASignX journey</span><h1>Hello again.</h1><p>Log in to keep your learning journey going.</p>
+  <div className="studio-auth-form"><h1>Hello again.</h1><p>Log in to keep your learning journey going.</p>
    <form onSubmit={submit} aria-busy={busy}>
     <label htmlFor="login-email">Email address<input id="login-email" name="email" required type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" disabled={busy} value={email} onChange={e => { setEmail(e.target.value); setError(''); setNeedsConfirmation(false) }} /></label>
     <label htmlFor="login-password">Password<div className="studio-password"><input id="login-password" name="password" required type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" disabled={busy} value={password} onChange={e => { setPassword(e.target.value); setError('') }} /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>{show ? 'Hide' : 'Show'}</button></div></label>

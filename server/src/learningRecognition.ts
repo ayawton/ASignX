@@ -60,15 +60,17 @@ export function createLearningRecognition(sql:Sql,enabled:boolean) {
     s.empty=Array.isArray(data?.hands)&&data.hands.length===0?s.empty+1:0;
     const observed=appendObservedLetter({word:s.word,released:s.released},emission?.label??null,s.empty>=2);
     s.word=observed.word;s.released=observed.released;s.label=s.word||null;
-   }else s.label=emission?.label??null;
-   s.confidence=emission?.confidence??0;s.observed=Date.now();
+    if(emission){s.confidence=emission.confidence;s.observed=Date.now();}
+   }else if(emission&&!s.label){s.label=emission.label;s.confidence=emission.confidence;s.observed=Date.now();}
+   // Recognition emits stable signs intermittently. Empty frames must not erase
+   // a captured candidate before the learner can use the capture control.
    res.json({label:s.label,waiting:!s.label});
-  } catch {s.label=null;res.status(503).json({error:'Recognition is unavailable.'});}
+  } catch {res.status(503).json({error:'Recognition is unavailable.'});}
   finally{s.busy=false;}
  });
  router.post('/curriculum-camera/:id/capture',(_req,res)=>{
   const s=res.locals.capture as Session;
-  if(s.busy||!s.label||s.confidence<0.8||Date.now()-s.observed>5000){res.status(409).json({error:'Capture a stable sign first.'});return;}
+  if(!s.label||s.confidence<0.8||Date.now()-s.observed>60000){res.status(409).json({error:'Capture a stable sign first.'});return;}
   const evidenceId=curriculumEvidence.capture(s,s.label,s.confidence);
   res.json({evidence_id:evidenceId,label:s.label});
  });

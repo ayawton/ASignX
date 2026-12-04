@@ -25,3 +25,4 @@
 
 .sign-image-thumbnail { corner-shape:squircle; min-height:44px; }
 .sign-image-thumbnail:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.sign-image-frame img { object-position:50% 50%; }

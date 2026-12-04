@@ -1,5 +1,81 @@
 # ASignX design system
 
+## Center sign media
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-requested centering of sign photos and videos
+Scope: shared sign demonstrations, image guides, course previews and exercise media
+
+Center media horizontally and vertically within its reserved container. Use
+object-fit: contain and object-position: 50% 50% to keep the full signing frame
+visible, with neutral space when the source and container proportions differ.
+Apply the same alignment to blurred previews so loading does not shift the sign.
+
+## Combined ASignLearn welcome
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-approved clean ASignLearn dashboard sample
+Scope: learner and guest ASignLearn landing page
+
+Combine the page welcome and course invitation into one compact section. Use one
+H1, Ready to learn a new sign?, followed by the real featured course title, saved
+lesson progress for enrolled learners, and one Start, Continue or Review action.
+Use a published lesson video beside the copy when available; stack it below on
+mobile. Retain the existing course cards and enrollment controls underneath.
+Empty, loading and error states still have one main heading and shared skeletons.
+No decorative labels or bottom mode-card row. This supersedes the separate page
+welcome and invitation headings in the earlier Friendly Journey landing layout.
+
+## Remove decorative heading labels throughout the system
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: explicit user request for less visual clutter
+Scope: public pages, authentication, sample lessons and workspace pages
+
+Start headings directly without decorative text-label pills or eyebrow copy.
+This extends and supersedes the ASignLearn-only rule below. Retain meaningful
+status information, form labels and interactive controls. Remove the bottom
+Learning modules / Practice / Sign Strike card row from the ASignLearn landing
+page; workspace navigation still provides those destinations. This supersedes
+the earlier decision to repeat practice-mode cards below the course catalog.
+
+## ASignLearn heading labels
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-requested removal of decorative pill text above headings
+Scope: ASignLearn landing page heading and learning invitation
+
+Begin these sections directly with their heading. Omit the decorative labels
+Your learning studio, Your next step and Your journey starts here. Keep the
+available courses section intact. This supersedes the earlier invitation eyebrow
+labels; meaningful lesson states such as Up next remain on the course path.
+
+## Friendly Journey learning path
+
+Status: Pending consistency review | Added: 3 December 2026
+Source: user-selected Friendly Journey concept and approved development plan
+Scope: learner and guest ASignLearn landing page, course path and exercise media
+
+Use a gently winding stepping-stone path inside a course, grouped under actual
+unit titles. Each stone represents one lesson. Completed stones have checkmarks;
+the next available lesson has an Up next label; locked stones explain the earlier
+lesson requirement. Preserve permanent exercise unlocks and completed history.
+Selecting a stone opens an inline lesson preview, with a real published sign video
+when available, and Start, Continue or Review lesson. Never fabricate preview
+media or lesson goals. Keep the existing workspace, blue/white brand, button
+tokens, skeletons and keyboard focus treatment. Respect reduced motion.
+
+The ASignLearn landing page leads with the next enrolled course, or an available
+course invitation. Guest progress is explicitly temporary. Existing course lists
+and practice modes remain reachable. This supersedes the flat course lesson-row
+presentation, while retaining the published hierarchy and progress calculations.
+
+Matching and sequencing videos use dedicated readable media rows, with stacked
+controls on mobile, rather than compact navigation thumbnails. Stable camera
+recognition must not disappear on the next empty frame. Captured answers remain
+ready for checking until retried or their server evidence expires; recognition
+does not itself mark an answer correct. Server grading remains authoritative.
+
 ## Draft course publication review
 
 Status: Pending consistency review | Added: 3 December 2026

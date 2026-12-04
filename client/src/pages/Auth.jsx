@@ -45,7 +45,7 @@ function Auth({ register = false }) {
   } catch (error) { showErrorDialog({message:error.message}); setMessage(error.message) } finally { setBusy(false) }
  }
  return <section className="container studio-auth">
-  <div className="studio-auth-form"><span className="text-label">Your ASignX journey</span><h1>{register ? 'Start something good.' : 'A fresh start.'}</h1><p>{register ? 'Create your account to keep your learning journey in one place. All four fields are required.' : 'Choose a new password to get back to your learning journey.'}</p>
+  <div className="studio-auth-form"><h1>{register ? 'Start something good.' : 'A fresh start.'}</h1><p>{register ? 'Create your account to keep your learning journey in one place. All four fields are required.' : 'Choose a new password to get back to your learning journey.'}</p>
    {register && registeredEmail ? <div className="studio-auth-message" role="status">
     <h2>Check your email.</h2><p>If this address is eligible, a confirmation link has been sent to <strong>{registeredEmail}</strong>. Open it to confirm your account, then log in.</p><p>Check your spam folder if you don’t see the message.</p>
     <ConfirmationResend key={registeredEmail} email={registeredEmail} next={next} />

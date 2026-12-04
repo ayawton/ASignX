@@ -59,3 +59,13 @@
 .journey-intro progress::-webkit-progress-value{background:#2962ff;border-radius:999px}
 .journey-intro progress::-moz-progress-bar{background:#2962ff;border-radius:999px}
 .journey-course-heading>.course-cover strong{font-size:12px;line-height:1.3;overflow-wrap:anywhere;max-width:100%}
+.learning-invitation{background:#fff;margin-top:0;padding:28px;gap:28px;grid-template-columns:minmax(0,1.25fr) minmax(220px,.9fr)}
+.learning-invitation h1,.learning-welcome h1{font-size:clamp(28px,3.2vw,38px);line-height:1.2;margin:0 0 24px;letter-spacing:-.025em}
+.learning-invitation h2{font-size:clamp(23px,2.6vw,30px);line-height:1.25;margin:0 0 10px}
+.learning-invitation-progress{margin:22px 0}.learning-invitation-progress p{margin-bottom:10px;font-size:14px;color:#60718b}
+.learning-invitation-progress progress{display:block;width:100%;height:8px;appearance:none;border:0;border-radius:999px;overflow:hidden;background:#edf1f8;color:#2962ff}
+.learning-invitation-progress progress::-webkit-progress-bar{background:#edf1f8}.learning-invitation-progress progress::-webkit-progress-value{background:#2962ff}.learning-invitation-progress progress::-moz-progress-bar{background:#2962ff}
+.learning-welcome{margin-bottom:24px}@media(max-width:650px){.learning-invitation{grid-template-columns:1fr;padding:20px;gap:20px}.learning-invitation h1{font-size:27px;margin-bottom:20px}.learning-invitation>.sign-video{max-width:none}.learning-invitation .btn{width:100%}}
+.learning-invitation > .sign-video { width:100%; max-width:380px; min-width:0; align-self:center; justify-self:center; margin:0 auto; }
+.learning-invitation .sign-video .progressive-media-content > video,
+.journey-preview .sign-video .progressive-media-content > video { width:100%; height:100%; min-width:0; min-height:0; max-width:none; max-height:none; margin:0; object-fit:contain; object-position:50% 50%; align-self:center; justify-self:center; }

@@ -55,9 +55,7 @@ function LessonContent({ id }) {
           <span className="completion-medal">
             <Trophy size={42} />
           </span>
-          <span className="text-label">
-            One more step forward
-          </span>
+
           <h1>
             You made room<br />for a new sign.
           </h1>
@@ -80,9 +78,7 @@ function LessonContent({ id }) {
         </div>
 
         : <>
-          <span className="text-label">
-            {step === 0 ? 'Get to know the sign' : 'A quick knowledge check'}
-          </span>
+
           <h1>
             {step === 0 ? lesson.title :
               <MarkdownContent variant="inline">{lesson.question}</MarkdownContent>}

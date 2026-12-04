@@ -41,3 +41,4 @@
 .studio-confirmation-resend{margin-block:18px}
 .studio-confirmation-resend>.text-link{border:0;background:none;padding:0;font-size:12px;margin-top:14px}
 .studio-confirmation-resend>p{font-size:12px;line-height:1.7;margin-top:12px}
+.about-mission .mission-grid > div { grid-column: 1 / -1; }

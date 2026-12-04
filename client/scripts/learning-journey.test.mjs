@@ -20,9 +20,12 @@ try{
  assert.ok(empty.includes('No lessons are available yet')&&!empty.includes('Start lesson'))
  const course={id:'course',title:'ASL Alphabet',total_lessons:3,units:coverage.units}
  const guest=render(h(Invitation,{courses:[course],guest:true,onEnrolled(){}}))
- assert.ok(guest.includes('Try your first lesson.')&&guest.includes('Guest progress is temporary'))
+ assert.ok(guest.includes('Try this course')&&guest.includes('Guest progress is temporary'))
  const member=render(h(Invitation,{courses:[{...course,enrollment_id:'enrolled'}],guest:false,onEnrolled(){}}))
- assert.ok(member.includes('Continue learning')&&member.includes('Practise handshapes'))
- assert.equal(render(h(Invitation,{courses:[],guest:true,onEnrolled(){}})),'')
+ assert.ok(member.includes('Continue learning')&&member.includes('ASL Alphabet')&&member.includes('lesson completion'))
+ assert.ok(render(h(Invitation,{courses:[],guest:true,onEnrolled(){}})).includes('Ready to learn a new sign?'))
+ const complete=render(h(Invitation,{courses:[{...course,enrollment_id:'enrolled',complete:true,completed_lessons:3}],guest:false,onEnrolled(){}}))
+ assert.ok(complete.includes('Review course')&&complete.includes('3 of 3 lessons completed'))
+ assert.equal((member.match(/<h1/g)||[]).length,1)
  console.log('PASS journey states, locked destinations, next lesson, empty courses and guest invitation')
 }finally{await vite.close()}

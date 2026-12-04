@@ -2,7 +2,7 @@
 .progressive-media.is-video { aspect-ratio:16/9; }
 .progressive-media-placeholder,.progressive-media-content { position:absolute; inset:0; display:grid; place-items:center; }
 .progressive-media-placeholder>.skeleton-group { width:100%; }
-.progressive-media img,.progressive-media video { width:100%; height:100%; max-height:none; object-fit:contain; display:block; }
+.progressive-media img,.progressive-media video { width:100%; height:100%; max-height:none; object-fit:contain; object-position:50% 50%; display:block; margin:0; align-self:center; justify-self:center; }
 .progressive-media .progressive-media-blur { filter:blur(8px); transform:scale(1.04); }
 .progressive-media-content { opacity:0; transition:opacity 160ms ease; }
 .progressive-media.is-ready .progressive-media-content { opacity:1; }

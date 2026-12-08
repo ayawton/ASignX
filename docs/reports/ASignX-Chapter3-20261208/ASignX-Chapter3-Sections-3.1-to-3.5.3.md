@@ -120,6 +120,36 @@ The complete physical ERD is divided into four sheets for readability. Grey refe
 
 *3.5.1 ERD D Recovery Practice. Editable source: diagrams/3-5-1d-practice-erd.mmd.*
 
+### Chen notation
+
+The same schema is provided in Chen notation in four relationship sheets, followed by a complete attribute appendix. Rectangles are entities, diamonds are named FK-based relationships, and ovals show key attributes. Underlined key attributes jointly form composite primary keys. Numeric min-max labels express participation; double child connectors mean the FK is mandatory. The diagrams retain junction tables as explicit entities so they map directly to the implemented schema. Each physical FK appears exactly once, on its child entity's domain sheet. Repeated rectangles refer to the same entity. No FK is invented for question_responses.selected_option_id.
+
+
+![3.5.1 Chen ERD A: Content and Sign Media](diagrams/3-5-1-chen-a.svg)
+
+*3.5.1 Chen ERD A: Content and Sign Media. Editable source: diagrams/3-5-1-chen-a.dot.*
+
+
+
+![3.5.1 Chen ERD B: Enrollment and Attempts](diagrams/3-5-1-chen-b.svg)
+
+*3.5.1 Chen ERD B: Enrollment and Attempts. Editable source: diagrams/3-5-1-chen-b.dot.*
+
+
+
+![3.5.1 Chen ERD C: Profiles and Rewards](diagrams/3-5-1-chen-c.svg)
+
+*3.5.1 Chen ERD C: Profiles and Rewards. Editable source: diagrams/3-5-1-chen-c.dot.*
+
+
+
+![3.5.1 Chen ERD D: Recovery Practice](diagrams/3-5-1-chen-d.svg)
+
+*3.5.1 Chen ERD D: Recovery Practice. Editable source: diagrams/3-5-1-chen-d.dot.*
+
+
+All 148 stored attributes are shown as ovals in the standalone Chen-Attribute-Appendix.html and its 23 entity SVG sheets. The four relationship sheets show primary keys for readability. JSON and array columns remain single stored attributes; this is a schema-oriented Chen representation rather than a conceptual redesign. Double ovals and weak-entity notation are not inferred merely from column types or foreign keys. The data dictionary remains authoritative for checks, partial uniqueness and types. Editable relationship source is supplied as Graphviz DOT and JSON; Chen attribute sheets are editable SVG.
+
 ## 3.5.2 Database Schema
 
 The following inventory names the active tables and primary keys. The supplied 3-5-2-reference-schema.sql expands the full structural definitions, constraints and indexes. It is documentation, not a replacement deployment migration: operational triggers, functions, RLS policies, grants and Storage policies remain owned by the original migration files. Do not execute the reference listing against the working database.

@@ -1,5 +1,27 @@
 # ASignX design system
 
+## Exercise sign media sizing and alignment
+
+Status: Pending consistency review | Added: 9 December 2026 | Revised: 9 December 2026
+Source: Xian's sign ordering feedback and approved square exercise frames
+Scope: learner exercise question media, choices, matching and aligned sign ordering
+Supersedes: smaller sign ordering tiles, inconsistent placement and 16:9 / 4:3
+exercise video frames; the shared non-exercise video aspect ratio remains unchanged
+
+Use readable sign ordering media in both the reference row and the answer bank,
+with a responsive scrollable sequence on narrow screens. Center each image and
+video horizontally and vertically within its reserved frame, including loading
+previews. Keep the full hand shape visible with contain sizing. This extends the
+Center sign media rule to all exercise question types. For the Move up / Move down
+sequencing question, let each video fill the available row width and place the
+controls beside it on wide screens or below it on narrow screens; the former
+compact flex rows are superseded.
+Use square reserved frames for exercise question videos, answer choices, matching,
+aligned ordering and Move up / Move down sequencing. Center the complete video
+inside the frame with contain sizing; do not crop or stretch signing footage.
+Use the same frame for loading previews and limit the square's width according
+to the question layout, with full available width on narrow screens.
+
 ## Camera recognition recovery feedback
 
 Status: Pending consistency review | Added: 9 December 2026
@@ -256,7 +278,20 @@ not finalize them.
 
 ### Design rule changes and consistency review
 
-Status: Active process | Added: 30 November 2026 | Source: user instruction
+Status: Active process | Added: 30 November 2026 | Revised: 9 December 2026
+Source: Xian's instructions on recording design decisions and checking overlaps
+Supersedes: adding a pending rule before checking for an existing owning rule
+
+Before deciding or implementing any interface design change, search this guide
+for rules covering the same component, behavior, layout or shared token. Compare
+their scopes and any superseding decisions. If an established rule already covers
+the request, apply that rule and record any new implementation detail in its
+owning section only when it is a reusable design decision. If the request adds a
+new decision, record it here before or alongside implementation. If rules overlap,
+decide explicitly whether to keep the established rule, extend it, or supersede
+it based on the user's latest direction and the affected scope. Name the owning
+rule and the superseded wording; avoid parallel rules with ambiguous authority.
+Every design decision made from now on must be represented in this guide.
 
 Mark every newly added or revised shared design rule **Pending consistency review**.
 Record its date, author/source when known (do not invent attribution), affected

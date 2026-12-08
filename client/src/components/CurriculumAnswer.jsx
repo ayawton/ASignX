@@ -22,9 +22,9 @@ function Arrange({question:q,disabled,onChange}) {
    <option value="">Choose its meaning</option>{q.rightIds.map(right=><option key={right} value={right}>{byId.get(right)?.label||'Meaning unavailable'}</option>)}
   </CustomSelect>
  </div>)}</div>
- if(q.type==='sequencing')return <div className="exercise-sequence">{q.videoPath&&<SignVideo autoPlay loop playbackGroup={playbackGroup} path={q.videoPath} label="Fingerspelling demonstration"/>}{order.map((id,index)=><div className="lesson-navigation" key={id}>
+ if(q.type==='sequencing')return <div className="exercise-sequence">{q.videoPath&&<SignVideo autoPlay loop playbackGroup={playbackGroup} path={q.videoPath} label="Fingerspelling demonstration"/>}{order.map((id,index)=><div className="exercise-sequence-row" key={id}>
   {byId.has(id)?<SignItem item={byId.get(id)} playbackGroup={playbackGroup}/>:<span>Sequence media unavailable</span>}
-  {[-1,1].map(direction=><button type="button" className="btn btn-secondary" key={direction} disabled={disabled||!byId.has(id)||index+direction<0||index+direction>=order.length} aria-label={`Move item ${index+1} ${direction<0?'up':'down'}`} onClick={()=>{const next=[...order];[next[index],next[index+direction]]=[next[index+direction],next[index]];setOrder(next);onChange({orderedItemIds:next})}}>{direction<0?'Move up':'Move down'}</button>)}
+  <div className="exercise-sequence-actions">{[-1,1].map(direction=><button type="button" className="btn btn-secondary" key={direction} disabled={disabled||!byId.has(id)||index+direction<0||index+direction>=order.length} aria-label={`Move item ${index+1} ${direction<0?'up':'down'}`} onClick={()=>{const next=[...order];[next[index],next[index+direction]]=[next[index+direction],next[index]];setOrder(next);onChange({orderedItemIds:next})}}>{direction<0?'Move up':'Move down'}</button>)}</div>
  </div>)}</div>
  return <p role="alert">This question format is unavailable.</p>
 }

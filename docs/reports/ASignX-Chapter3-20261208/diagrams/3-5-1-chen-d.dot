@@ -1,0 +1,34 @@
+graph Chen {
+graph [rankdir=LR];
+node [fontname="Arial"];
+r32p [shape=box,label="profiles"];
+r32c [shape=box,label="practice_rounds"];
+r32 [shape=diamond,label="R32"];
+r32p -- r32 [label="(1,1)"];
+r32 -- r32c [label="(0,N)",penwidth=2];
+r33p [shape=box,label="exercise_revisions"];
+r33c [shape=box,label="practice_round_questions"];
+r33 [shape=diamond,label="R33"];
+r33p -- r33 [label="(1,1)"];
+r33 -- r33c [label="(0,N)",penwidth=2];
+r34p [shape=box,label="practice_rounds"];
+r34c [shape=box,label="practice_round_questions"];
+r34 [shape=diamond,label="R34"];
+r34p -- r34 [label="(1,1)"];
+r34 -- r34c [label="(0,N)",penwidth=2];
+r35p [shape=box,label="exercise_questions"];
+r35c [shape=box,label="practice_round_questions"];
+r35 [shape=diamond,label="R35"];
+r35p -- r35 [label="(1,1)"];
+r35 -- r35c [label="(0,N)",penwidth=2];
+r36p [shape=box,label="question_options"];
+r36c [shape=box,label="practice_submissions"];
+r36 [shape=diamond,label="R36"];
+r36p -- r36 [label="(1,1)"];
+r36 -- r36c [label="(0,N)",penwidth=2];
+r37p [shape=box,label="practice_round_questions"];
+r37c [shape=box,label="practice_submissions"];
+r37 [shape=diamond,label="R37"];
+r37p -- r37 [label="(1,1)"];
+r37 -- r37c [label="(0,N)",penwidth=2];
+}

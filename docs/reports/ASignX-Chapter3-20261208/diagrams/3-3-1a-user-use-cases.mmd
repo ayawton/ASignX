@@ -1,0 +1,48 @@
+flowchart LR
+ visitor["Actor: Visitor"]
+ learner["Actor: Registered learner"]
+ guest["Actor: Guest learner"]
+ auth["Actor: Supabase Auth"]
+ subgraph system["ASignX"]
+ register(["Create an account"])
+ login(["Log in"])
+ reset(["Recover account access"])
+ enterGuest(["Start a guest session"])
+ explore(["Explore published courses"])
+ live(["Use ASignLive recognition"])
+ enroll(["Enroll in a course"])
+ study(["Study lesson material"])
+ exercise(["Complete exercises"])
+ practice(["Practise and recover hearts"])
+ progress(["View progress and awards"])
+ leaderboard(["View weekly leaderboard"])
+ profile(["Manage personal profile"])
+ logout(["Log out or end guest session"])
+ end
+ visitor --- register
+ visitor --- login
+ visitor --- reset
+ visitor --- enterGuest
+ visitor --- explore
+ visitor --- live
+ auth --- register
+ auth --- login
+ auth --- reset
+ learner --- explore
+ learner --- live
+ learner --- enroll
+ learner --- study
+ learner --- exercise
+ learner --- practice
+ learner --- progress
+ learner --- leaderboard
+ learner --- profile
+ learner --- logout
+ guest --- explore
+ guest --- live
+ guest --- enroll
+ guest --- study
+ guest --- exercise
+ guest --- practice
+ guest --- progress
+ guest --- logout

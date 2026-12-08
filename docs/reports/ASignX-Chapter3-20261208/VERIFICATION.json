@@ -1,0 +1,15 @@
+{
+  "tables": 23,
+  "columns": 148,
+  "foreignKeys": 37,
+  "figures": 17,
+  "chenRelationshipSheets": 4,
+  "chenAttributeSheets": 23,
+  "exactForeignKeyCoverage": true,
+  "exactAttributeCoverage": true,
+  "allFigurePngExports": true,
+  "htmlFigureCount": 17,
+  "sourceSnapshot": "2026-12-08",
+  "hostedDatabaseQueried": false,
+  "section36Deferred": true
+}

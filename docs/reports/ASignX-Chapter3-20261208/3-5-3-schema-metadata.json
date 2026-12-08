@@ -1,0 +1,2383 @@
+[
+  {
+    "name": "achievements",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "code",
+        "type": "varchar(50)",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": true
+      },
+      {
+        "name": "name",
+        "type": "varchar(100)",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "metric",
+        "type": "varchar(25)",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "threshold",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "status",
+        "type": "varchar(10)",
+        "nullable": false,
+        "primary": false,
+        "default": "'published'",
+        "unique": false
+      },
+      {
+        "name": "icon",
+        "type": "varchar(10)",
+        "nullable": false,
+        "primary": false,
+        "default": "'trophy'",
+        "unique": false
+      },
+      {
+        "name": "is_secret",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      },
+      {
+        "name": "hint",
+        "type": "varchar(250)",
+        "nullable": false,
+        "primary": false,
+        "default": "''",
+        "unique": false
+      },
+      {
+        "name": "tier",
+        "type": "varchar(20)",
+        "nullable": false,
+        "primary": false,
+        "default": "'starter'",
+        "unique": false
+      },
+      {
+        "name": "milestone_group",
+        "type": "varchar(80)",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "badge_design",
+        "type": "jsonb",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [],
+    "uniqueConstraints": [],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "achievements_tier_valid",
+        "sql": "\"achievements\".\"tier\" in ('starter','growing','steady','advanced','expert','veteran','elite','mastery','legend','grandmaster')"
+      },
+      {
+        "name": "achievements_milestone_group_nonblank",
+        "sql": "\"achievements\".\"milestone_group\" is null or length(btrim(\"achievements\".\"milestone_group\")) > 0"
+      },
+      {
+        "name": "achievements_badge_design_valid",
+        "sql": "\"achievements\".\"badge_design\" is null or (\n        jsonb_typeof(\"achievements\".\"badge_design\") = 'object' and \"achievements\".\"badge_design\"->'version' = '1'::jsonb\n        and \"achievements\".\"badge_design\" ?& array['version','border','pattern','decoration','finish']\n        and (\"achievements\".\"badge_design\" - array['version','border','pattern','decoration','finish']) = '{}'::jsonb\n        and \"achievements\".\"badge_design\"->>'border' in ('single','double','dotted','laurel')\n        and \"achievements\".\"badge_design\"->>'pattern' in ('solid','rays','stars','diamonds')\n        and \"achievements\".\"badge_design\"->>'decoration' in ('none','ribbon','wings','stars')\n        and \"achievements\".\"badge_design\"->>'finish' in ('classic','soft','deep')) is true"
+      },
+      {
+        "name": "achievements_status_valid",
+        "sql": "\"achievements\".\"status\" in ('draft', 'published', 'retired')"
+      },
+      {
+        "name": "achievements_icon_valid",
+        "sql": "\"achievements\".\"icon\" in ('lesson', 'practice', 'xp', 'streak', 'trophy')"
+      },
+      {
+        "name": "achievements_code_nonblank",
+        "sql": "length(btrim(\"achievements\".\"code\")) > 0"
+      },
+      {
+        "name": "achievements_name_nonblank",
+        "sql": "length(btrim(\"achievements\".\"name\")) > 0"
+      },
+      {
+        "name": "achievements_description_nonblank",
+        "sql": "length(btrim(\"achievements\".\"description\")) > 0"
+      },
+      {
+        "name": "achievements_metric_valid",
+        "sql": "\"achievements\".\"metric\" in ('completed_lessons', 'successful_practices', 'total_xp', 'streak_days', 'perfect_lessons', 'completed_courses')"
+      },
+      {
+        "name": "achievements_threshold_positive",
+        "sql": "\"achievements\".\"threshold\" > 0"
+      }
+    ],
+    "policies": [
+      {
+        "name": "achievements_read",
+        "for": "select",
+        "using": "\"achievements\".\"status\" = 'published' and not \"achievements\".\"is_secret\"",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "courses",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "title",
+        "type": "varchar(150)",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "cover_config",
+        "type": "jsonb",
+        "nullable": false,
+        "primary": false,
+        "default": "'{\"text\":\"\",\"font\":\"outfit\",\"weight\":\"600\",\"size\":100,\"angle\":-18,\"density\":5,\"style\":\"plain\",\"tone\":\"sky\"}'",
+        "unique": false
+      },
+      {
+        "name": "is_published",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [],
+    "uniqueConstraints": [],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "courses_cover_config_valid",
+        "sql": "CASE WHEN jsonb_typeof(cover_config) = 'object' THEN coalesce(\n cover_config ?& ARRAY['text','font','weight','size','angle','density','style','tone']\n AND cover_config - ARRAY['text','font','weight','size','angle','density','style','tone'] = '{}'::jsonb\n AND jsonb_typeof(cover_config->'text') = 'string' AND length(cover_config->>'text') <= 32\n AND cover_config->>'font' IN ('outfit','sans','serif','mono','chalk')\n AND cover_config->>'weight' IN ('400','600','700') AND jsonb_typeof(cover_config->'weight') = 'string'\n AND cover_config->>'style' IN ('plain','pattern','corner','frame','split')\n AND cover_config->>'tone' IN ('sky','yellow','pink','ink','mint','lavender','peach','aqua','sand')\n AND CASE WHEN jsonb_typeof(cover_config->'size') = 'number' THEN (cover_config->>'size')::numeric BETWEEN 60 AND 180 AND mod((cover_config->>'size')::numeric,1)=0 ELSE false END\n AND CASE WHEN jsonb_typeof(cover_config->'angle') = 'number' THEN (cover_config->>'angle')::numeric BETWEEN -45 AND 45 AND mod((cover_config->>'angle')::numeric,1)=0 ELSE false END\n AND CASE WHEN jsonb_typeof(cover_config->'density') = 'number' THEN (cover_config->>'density')::numeric BETWEEN 1 AND 5 AND mod((cover_config->>'density')::numeric,1)=0 ELSE false END,\n false) ELSE false END"
+      },
+      {
+        "name": "courses_title_nonblank",
+        "sql": "length(btrim(\"courses\".\"title\")) > 0"
+      }
+    ],
+    "policies": [
+      {
+        "name": "courses_read_published",
+        "for": "select",
+        "using": "\"courses\".\"is_published\"",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "enrollments",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "course_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "enrolled_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "enrollments_user_id_profiles_id_fk",
+        "columns": [
+          "user_id"
+        ],
+        "target": "profiles",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "enrollments_course_id_courses_id_fk",
+        "columns": [
+          "course_id"
+        ],
+        "target": "courses",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [
+      {
+        "name": "enrollments_user_course_unique",
+        "columns": [
+          "user_id",
+          "course_id"
+        ]
+      }
+    ],
+    "indexes": [
+      {
+        "name": "enrollments_course_idx",
+        "unique": false,
+        "columns": [
+          "course_id"
+        ],
+        "where": null
+      }
+    ],
+    "checks": [],
+    "policies": [
+      {
+        "name": "enrollments_read_own",
+        "for": "select",
+        "using": "\"enrollments\".\"user_id\" = (select auth.uid())",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "exercise_attempts",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "enrollment_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "exercise_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "revision_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "state",
+        "type": "jsonb",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "replay",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      },
+      {
+        "name": "perfect",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      },
+      {
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      },
+      {
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "exercise_attempts_enrollment_id_enrollments_id_fk",
+        "columns": [
+          "enrollment_id"
+        ],
+        "target": "enrollments",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "exercise_attempts_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "exercise_attempts_revision_id_exercise_revisions_id_fk",
+        "columns": [
+          "revision_id"
+        ],
+        "target": "exercise_revisions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [
+      {
+        "name": "one_active_exercise_attempt",
+        "unique": true,
+        "columns": [
+          "enrollment_id",
+          "exercise_id"
+        ],
+        "where": "\"exercise_attempts\".\"completed_at\" is null"
+      }
+    ],
+    "checks": [
+      {
+        "name": "attempt_state_object",
+        "sql": "jsonb_typeof(\"exercise_attempts\".\"state\")='object'"
+      }
+    ],
+    "policies": []
+  },
+  {
+    "name": "exercise_questions",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "text",
+        "nullable": false,
+        "primary": true,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "exercise_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "answer_type",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "prompt",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "sign_id",
+        "type": "uuid",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "target_word",
+        "type": "text",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "answer_config",
+        "type": "jsonb",
+        "nullable": false,
+        "primary": false,
+        "default": "'{}'",
+        "unique": false
+      },
+      {
+        "name": "xp_value",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": "0",
+        "unique": false
+      },
+      {
+        "name": "sort_order",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "true",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "exercise_questions_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "exercise_questions_sign_id_signs_id_fk",
+        "columns": [
+          "sign_id"
+        ],
+        "target": "signs",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "restrict"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [
+      {
+        "name": "question_active_order",
+        "unique": true,
+        "columns": [
+          "exercise_id",
+          "sort_order"
+        ],
+        "where": "\"exercise_questions\".\"active\""
+      }
+    ],
+    "checks": [
+      {
+        "name": "question_type_valid",
+        "sql": "\"exercise_questions\".\"answer_type\" in ('multiple_choice','matching','sequencing','camera','fingerspelling')"
+      },
+      {
+        "name": "question_positive_order",
+        "sql": "\"exercise_questions\".\"sort_order\">0"
+      },
+      {
+        "name": "question_nonnegative_xp",
+        "sql": "\"exercise_questions\".\"xp_value\">=0"
+      }
+    ],
+    "policies": []
+  },
+  {
+    "name": "exercise_revisions",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "exercise_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "revision",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "questions",
+        "type": "jsonb",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "exercise_revisions_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [
+      {
+        "name": "exercise_revision_number",
+        "columns": [
+          "exercise_id",
+          "revision"
+        ]
+      }
+    ],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "revision_questions_valid",
+        "sql": "jsonb_typeof(\"exercise_revisions\".\"questions\")='array' and jsonb_array_length(\"exercise_revisions\".\"questions\") between 1 and 200"
+      }
+    ],
+    "policies": []
+  },
+  {
+    "name": "exercise_unlocks",
+    "rls": true,
+    "columns": [
+      {
+        "name": "enrollment_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "exercise_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "unlocked_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [
+      [
+        "enrollment_id",
+        "exercise_id"
+      ]
+    ],
+    "foreignKeys": [
+      {
+        "name": "exercise_unlocks_enrollment_id_enrollments_id_fk",
+        "columns": [
+          "enrollment_id"
+        ],
+        "target": "enrollments",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "exercise_unlocks_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [],
+    "checks": [],
+    "policies": []
+  },
+  {
+    "name": "exercises",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "lesson_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "title",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "sort_order",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "is_required",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "true",
+        "unique": false
+      },
+      {
+        "name": "is_published",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "exercises_lesson_id_lessons_id_fk",
+        "columns": [
+          "lesson_id"
+        ],
+        "target": "lessons",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [
+      {
+        "name": "exercises_lesson_order_unique",
+        "columns": [
+          "lesson_id",
+          "sort_order"
+        ]
+      }
+    ],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "exercises_positive_order",
+        "sql": "\"exercises\".\"sort_order\">0"
+      },
+      {
+        "name": "exercises_nonblank_title",
+        "sql": "length(btrim(\"exercises\".\"title\"))>0"
+      }
+    ],
+    "policies": []
+  },
+  {
+    "name": "learner_hearts",
+    "rls": true,
+    "columns": [
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "hearts",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": "3",
+        "unique": false
+      },
+      {
+        "name": "regenerated_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "learner_hearts_user_id_profiles_id_fk",
+        "columns": [
+          "user_id"
+        ],
+        "target": "profiles",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "learner_hearts_range",
+        "sql": "\"learner_hearts\".\"hearts\" between 0 and 3"
+      }
+    ],
+    "policies": [
+      {
+        "name": "learner_hearts_read_own",
+        "for": "select",
+        "using": "\"learner_hearts\".\"user_id\" = (select auth.uid())",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "lesson_progress",
+    "rls": true,
+    "columns": [
+      {
+        "name": "enrollment_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "lesson_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "perfected_at",
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      },
+      {
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      }
+    ],
+    "primaryKeys": [
+      [
+        "enrollment_id",
+        "lesson_id"
+      ]
+    ],
+    "foreignKeys": [
+      {
+        "name": "lesson_progress_enrollment_id_enrollments_id_fk",
+        "columns": [
+          "enrollment_id"
+        ],
+        "target": "enrollments",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "lesson_progress_lesson_id_lessons_id_fk",
+        "columns": [
+          "lesson_id"
+        ],
+        "target": "lessons",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [
+      {
+        "name": "lesson_progress_lesson_idx",
+        "unique": false,
+        "columns": [
+          "lesson_id"
+        ],
+        "where": null
+      }
+    ],
+    "checks": [
+      {
+        "name": "lesson_progress_completion_valid",
+        "sql": "\"lesson_progress\".\"completed_at\" is null or \"lesson_progress\".\"completed_at\" >= \"lesson_progress\".\"started_at\""
+      }
+    ],
+    "policies": [
+      {
+        "name": "lesson_progress_read_own",
+        "for": "select",
+        "using": "exists (select 1 from public.enrollments e where e.id = \"lesson_progress\".\"enrollment_id\" and e.user_id = (select auth.uid()))",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "lesson_signs",
+    "rls": true,
+    "columns": [
+      {
+        "name": "lesson_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "sign_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "sort_order",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      }
+    ],
+    "primaryKeys": [
+      [
+        "lesson_id",
+        "sign_id"
+      ]
+    ],
+    "foreignKeys": [
+      {
+        "name": "lesson_signs_lesson_id_lessons_id_fk",
+        "columns": [
+          "lesson_id"
+        ],
+        "target": "lessons",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "lesson_signs_sign_id_signs_id_fk",
+        "columns": [
+          "sign_id"
+        ],
+        "target": "signs",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "restrict"
+      }
+    ],
+    "uniqueConstraints": [
+      {
+        "name": "lesson_signs_order_unique",
+        "columns": [
+          "lesson_id",
+          "sort_order"
+        ]
+      }
+    ],
+    "indexes": [
+      {
+        "name": "lesson_signs_sign_idx",
+        "unique": false,
+        "columns": [
+          "sign_id"
+        ],
+        "where": null
+      }
+    ],
+    "checks": [
+      {
+        "name": "lesson_signs_sort_order_positive",
+        "sql": "\"lesson_signs\".\"sort_order\" > 0"
+      }
+    ],
+    "policies": [
+      {
+        "name": "lesson_signs_read_published",
+        "for": "select",
+        "using": "exists (select 1 from public.lessons l join public.units u on u.id=l.unit_id join public.courses c on c.id = u.course_id where l.id = \"lesson_signs\".\"lesson_id\" and l.is_published and u.is_published and c.is_published) and exists (select 1 from public.signs s where s.id = \"lesson_signs\".\"sign_id\" and s.is_published)",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "lessons",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "title",
+        "type": "varchar(150)",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "content",
+        "type": "text",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "sort_order",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "xp_reward",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": "10",
+        "unique": false
+      },
+      {
+        "name": "is_published",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "lessons_unit_id_units_id_fk",
+        "columns": [
+          "unit_id"
+        ],
+        "target": "units",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [
+      {
+        "name": "lessons_course_order_unique",
+        "columns": [
+          "unit_id",
+          "sort_order"
+        ]
+      }
+    ],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "lessons_title_nonblank",
+        "sql": "length(btrim(\"lessons\".\"title\")) > 0"
+      },
+      {
+        "name": "lessons_sort_order_positive",
+        "sql": "\"lessons\".\"sort_order\" > 0"
+      },
+      {
+        "name": "lessons_xp_nonnegative",
+        "sql": "\"lessons\".\"xp_reward\" >= 0"
+      }
+    ],
+    "policies": [
+      {
+        "name": "lessons_read_published",
+        "for": "select",
+        "using": "\"lessons\".\"is_published\" and exists (select 1 from public.courses c join public.units u on u.course_id=c.id where u.id = \"lessons\".\"unit_id\" and u.is_published and c.is_published)",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "practice_round_questions",
+    "rls": true,
+    "columns": [
+      {
+        "name": "revision_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "round_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "question_index",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "question_id",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      }
+    ],
+    "primaryKeys": [
+      [
+        "round_id",
+        "question_index"
+      ]
+    ],
+    "foreignKeys": [
+      {
+        "name": "practice_round_questions_revision_id_exercise_revisions_id_fk",
+        "columns": [
+          "revision_id"
+        ],
+        "target": "exercise_revisions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "practice_round_questions_round_id_practice_rounds_id_fk",
+        "columns": [
+          "round_id"
+        ],
+        "target": "practice_rounds",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "practice_round_questions_question_id_exercise_questions_id_fk",
+        "columns": [
+          "question_id"
+        ],
+        "target": "exercise_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "practice_question_index",
+        "sql": "\"practice_round_questions\".\"question_index\" between 0 and 2"
+      }
+    ],
+    "policies": []
+  },
+  {
+    "name": "practice_rounds",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      },
+      {
+        "name": "invalidated_at",
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "heart_restored",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "practice_rounds_user_id_profiles_id_fk",
+        "columns": [
+          "user_id"
+        ],
+        "target": "profiles",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [
+      {
+        "name": "practice_one_active",
+        "unique": true,
+        "columns": [
+          "user_id"
+        ],
+        "where": "\"practice_rounds\".\"completed_at\" is null and \"practice_rounds\".\"invalidated_at\" is null"
+      }
+    ],
+    "checks": [],
+    "policies": []
+  },
+  {
+    "name": "practice_submissions",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "round_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "question_index",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "selected_option_id",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "is_correct",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "submitted_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "practice_submissions_selected_option_id_question_options_id_fk",
+        "columns": [
+          "selected_option_id"
+        ],
+        "target": "question_options",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "practice_submissions_round_id_question_index_practice_round_questions_round_id_question_index_fk",
+        "columns": [
+          "round_id",
+          "question_index"
+        ],
+        "target": "practice_round_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "round_id",
+          "question_index"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [
+      {
+        "name": "practice_one_correct",
+        "unique": true,
+        "columns": [
+          "round_id",
+          "question_index"
+        ],
+        "where": "\"practice_submissions\".\"is_correct\""
+      }
+    ],
+    "checks": [],
+    "policies": []
+  },
+  {
+    "name": "profile_achievements",
+    "rls": true,
+    "columns": [
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "achievement_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "unlocked_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [
+      [
+        "user_id",
+        "achievement_id"
+      ]
+    ],
+    "foreignKeys": [
+      {
+        "name": "profile_achievements_user_id_profiles_id_fk",
+        "columns": [
+          "user_id"
+        ],
+        "target": "profiles",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "profile_achievements_achievement_id_achievements_id_fk",
+        "columns": [
+          "achievement_id"
+        ],
+        "target": "achievements",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [
+      {
+        "name": "profile_achievements_achievement_idx",
+        "unique": false,
+        "columns": [
+          "achievement_id"
+        ],
+        "where": null
+      }
+    ],
+    "checks": [],
+    "policies": [
+      {
+        "name": "profile_achievements_read_own",
+        "for": "select",
+        "using": "\"profile_achievements\".\"user_id\" = (select auth.uid())",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "profiles",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "display_name",
+        "type": "varchar(100)",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "role",
+        "type": "varchar(10)",
+        "nullable": false,
+        "primary": false,
+        "default": "'learner'",
+        "unique": false
+      },
+      {
+        "name": "timezone",
+        "type": "varchar(64)",
+        "nullable": false,
+        "primary": false,
+        "default": "'UTC'",
+        "unique": false
+      },
+      {
+        "name": "avatar",
+        "type": "varchar(24)",
+        "nullable": false,
+        "primary": false,
+        "default": "'wave'",
+        "unique": false
+      },
+      {
+        "name": "featured_achievements",
+        "type": "jsonb",
+        "nullable": false,
+        "primary": false,
+        "default": "'[]'",
+        "unique": false
+      },
+      {
+        "name": "leaderboard_visible",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "true",
+        "unique": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "profiles_id_users_id_fk",
+        "columns": [
+          "id"
+        ],
+        "target": "users",
+        "targetSchema": "auth",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "profiles_display_name_nonblank",
+        "sql": "length(btrim(\"profiles\".\"display_name\")) > 0"
+      },
+      {
+        "name": "profiles_role_valid",
+        "sql": "\"profiles\".\"role\" in ('learner', 'admin')"
+      },
+      {
+        "name": "profiles_avatar_valid",
+        "sql": "\"profiles\".\"avatar\" in ('wave','love','owl','fox','star','rocket','sprout','compass')"
+      },
+      {
+        "name": "profiles_featured_achievements_valid",
+        "sql": "jsonb_typeof(\"profiles\".\"featured_achievements\") = 'array' and jsonb_array_length(\"profiles\".\"featured_achievements\") <= 3"
+      }
+    ],
+    "policies": [
+      {
+        "name": "profiles_read_own",
+        "for": "select",
+        "using": "\"profiles\".\"id\" = (select auth.uid())",
+        "withCheck": null
+      },
+      {
+        "name": "profiles_update_own",
+        "for": "update",
+        "using": "\"profiles\".\"id\" = (select auth.uid())",
+        "withCheck": "\"profiles\".\"id\" = (select auth.uid())"
+      }
+    ]
+  },
+  {
+    "name": "question_options",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "text",
+        "nullable": false,
+        "primary": true,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "question_id",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "option_text",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "sign_id",
+        "type": "uuid",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "is_correct",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      },
+      {
+        "name": "sort_order",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "true",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "question_options_question_id_exercise_questions_id_fk",
+        "columns": [
+          "question_id"
+        ],
+        "target": "exercise_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "question_options_sign_id_signs_id_fk",
+        "columns": [
+          "sign_id"
+        ],
+        "target": "signs",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "restrict"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [
+      {
+        "name": "option_active_order",
+        "unique": true,
+        "columns": [
+          "question_id",
+          "sort_order"
+        ],
+        "where": "\"question_options\".\"active\""
+      }
+    ],
+    "checks": [
+      {
+        "name": "option_positive_order",
+        "sql": "\"question_options\".\"sort_order\">0"
+      }
+    ],
+    "policies": []
+  },
+  {
+    "name": "question_responses",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "attempt_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "question_id",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "selected_option_id",
+        "type": "text",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "answer_payload",
+        "type": "jsonb",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "is_correct",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "model_version",
+        "type": "varchar(50)",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "recognition_confidence",
+        "type": "numeric(6, 5)",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "submitted_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "question_responses_attempt_id_exercise_attempts_id_fk",
+        "columns": [
+          "attempt_id"
+        ],
+        "target": "exercise_attempts",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "question_responses_question_id_exercise_questions_id_fk",
+        "columns": [
+          "question_id"
+        ],
+        "target": "exercise_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [],
+    "checks": [],
+    "policies": []
+  },
+  {
+    "name": "sign_images",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "sign_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "image_path",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "label",
+        "type": "varchar(100)",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "alt_text",
+        "type": "varchar(500)",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "sort_order",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "sign_images_sign_id_signs_id_fk",
+        "columns": [
+          "sign_id"
+        ],
+        "target": "signs",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [
+      {
+        "name": "sign_images_path_unique",
+        "columns": [
+          "image_path"
+        ]
+      },
+      {
+        "name": "sign_images_order_unique",
+        "columns": [
+          "sign_id",
+          "sort_order"
+        ]
+      }
+    ],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "sign_images_alt_nonblank",
+        "sql": "length(btrim(\"sign_images\".\"alt_text\")) > 0"
+      },
+      {
+        "name": "sign_images_order_positive",
+        "sql": "\"sign_images\".\"sort_order\" > 0"
+      },
+      {
+        "name": "sign_images_owned_path",
+        "sql": "\"sign_images\".\"image_path\" ~ ('^signs/' || \"sign_images\".\"sign_id\"::text || '/' || \"sign_images\".\"id\"::text || '[.](png|jpg|webp)$')"
+      }
+    ],
+    "policies": [
+      {
+        "name": "sign_images_read_published",
+        "for": "select",
+        "using": "exists(select 1 from public.signs s where s.id=\"sign_images\".\"sign_id\" and s.is_published)",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "signs",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "gloss",
+        "type": "varchar(100)",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": true
+      },
+      {
+        "name": "meaning",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "category",
+        "type": "varchar(60)",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "instructions",
+        "type": "text",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "demo_path",
+        "type": "text",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "media_previews",
+        "type": "jsonb",
+        "nullable": false,
+        "primary": false,
+        "default": "'{}'",
+        "unique": false
+      },
+      {
+        "name": "is_published",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [],
+    "uniqueConstraints": [],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "signs_gloss_nonblank",
+        "sql": "length(btrim(\"signs\".\"gloss\")) > 0"
+      },
+      {
+        "name": "signs_meaning_nonblank",
+        "sql": "length(btrim(\"signs\".\"meaning\")) > 0"
+      }
+    ],
+    "policies": [
+      {
+        "name": "signs_read_published",
+        "for": "select",
+        "using": "\"signs\".\"is_published\"",
+        "withCheck": null
+      }
+    ]
+  },
+  {
+    "name": "units",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "course_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "title",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "sort_order",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "is_published",
+        "type": "boolean",
+        "nullable": false,
+        "primary": false,
+        "default": "false",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "units_course_id_courses_id_fk",
+        "columns": [
+          "course_id"
+        ],
+        "target": "courses",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [
+      {
+        "name": "units_order",
+        "columns": [
+          "course_id",
+          "sort_order"
+        ]
+      }
+    ],
+    "indexes": [],
+    "checks": [
+      {
+        "name": "units_positive_order",
+        "sql": "\"units\".\"sort_order\">0"
+      },
+      {
+        "name": "units_nonblank_title",
+        "sql": "length(btrim(\"units\".\"title\"))>0"
+      }
+    ],
+    "policies": []
+  },
+  {
+    "name": "xp_awards",
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": true,
+        "default": "gen_random_uuid()",
+        "unique": false
+      },
+      {
+        "name": "enrollment_id",
+        "type": "uuid",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "lesson_id",
+        "type": "uuid",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "exercise_id",
+        "type": "uuid",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "question_id",
+        "type": "text",
+        "nullable": true,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "source",
+        "type": "text",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "amount",
+        "type": "integer",
+        "nullable": false,
+        "primary": false,
+        "default": null,
+        "unique": false
+      },
+      {
+        "name": "awarded_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "primary": false,
+        "default": "now()",
+        "unique": false
+      }
+    ],
+    "primaryKeys": [],
+    "foreignKeys": [
+      {
+        "name": "xp_awards_enrollment_id_enrollments_id_fk",
+        "columns": [
+          "enrollment_id"
+        ],
+        "target": "enrollments",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "xp_awards_lesson_id_lessons_id_fk",
+        "columns": [
+          "lesson_id"
+        ],
+        "target": "lessons",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "xp_awards_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "xp_awards_attempt_id_exercise_attempts_id_fk",
+        "columns": [
+          "attempt_id"
+        ],
+        "target": "exercise_attempts",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      },
+      {
+        "name": "xp_awards_question_id_exercise_questions_id_fk",
+        "columns": [
+          "question_id"
+        ],
+        "target": "exercise_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    ],
+    "uniqueConstraints": [],
+    "indexes": [
+      {
+        "name": "xp_first_question",
+        "unique": true,
+        "columns": [
+          "enrollment_id",
+          "question_id"
+        ],
+        "where": "\"xp_awards\".\"source\"='first_question'"
+      },
+      {
+        "name": "xp_replay_attempt",
+        "unique": true,
+        "columns": [
+          "attempt_id"
+        ],
+        "where": "\"xp_awards\".\"source\"='replay'"
+      },
+      {
+        "name": "xp_material_lesson",
+        "unique": true,
+        "columns": [
+          "enrollment_id",
+          "lesson_id"
+        ],
+        "where": "\"xp_awards\".\"source\"='material'"
+      }
+    ],
+    "checks": [
+      {
+        "name": "xp_awards_nonnegative",
+        "sql": "\"xp_awards\".\"amount\">=0"
+      }
+    ],
+    "policies": []
+  }
+]

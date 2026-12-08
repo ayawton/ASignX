@@ -15,7 +15,7 @@ try {
   output.on('data',chunk=>{html+=chunk}).on('end',()=>resolve(html)).on('error',reject)
   const stream=renderToPipeableStream(h(MemoryRouter,{initialEntries:[path]},h(AuthProvider,null,h(App))),{onAllReady(){stream.pipe(output)},onError:reject})
  })
- for (const [path, text] of [['/', 'Connection'], ['/learn', 'Try your first ASL lesson.'], ['/learn/courses', 'Choose your learning journey'], ['/live', 'Room for a conversation'], ['/login', 'Good to see you'], ['/guest', 'Continue as guest'], ['/register', 'Create your account'], ['/auth/callback', 'Confirming your email'], ['/forgot-password', 'Forgot password?'], ['/reset-password', 'Choose a new password'], ['/about', 'Understanding'], ['/learn/lesson/1', 'Meet the letter A'], ['/missing', 'Let’s find your way']]) {
+ for (const [path, text] of [['/', 'Connection'], ['/learn', 'Try your first ASL lesson.'], ['/learn/courses', 'Choose your learning journey'], ['/live', 'Practise fingerspelling and supported signs.'], ['/login', 'Good to see you'], ['/guest', 'Continue as guest'], ['/register', 'Create your account'], ['/auth/callback', 'Confirming your email'], ['/forgot-password', 'Forgot password?'], ['/reset-password', 'Choose a new password'], ['/about', 'Understanding'], ['/learn/lesson/1', 'Meet the letter A'], ['/missing', 'Let’s find your way']]) {
   const html = await render(path)
   assert.ok(html.includes(text), `${path}: expected content`)
   assert.equal((html.match(/<main/g) || []).length, 1)
@@ -30,7 +30,7 @@ try {
  for (const path of ['/dashboard/admin/courses/00000000-0000-4000-8000-000000000010', '/dashboard/admin', '/dashboard/admin/courses/import', '/dashboard/admin/courses/00000000-0000-4000-8000-000000000010/import', '/dashboard', '/dashboard/live', '/dashboard/learn', '/dashboard/learn/lessons/00000000-0000-4000-8000-000000000031', '/dashboard/learn/courses/00000000-0000-4000-8000-000000000010', '/dashboard/profile', '/dashboard/progress', '/dashboard/heart-practice']) {
   const html = await render(path)
   assert.ok(!html.includes('site-header') && !html.includes('site-footer'), 'Workspace excludes public navigation and footer')
-  assert.ok(!html.includes('Room for a conversation'), 'Guest workspace is protected')
+  assert.ok(!html.includes('live-workspace'), 'Guest workspace is protected')
  }
  const { default: DashboardLayout } = await vite.ssrLoadModule('/src/components/DashboardLayout.jsx')
  const shell = renderToString(h(MemoryRouter, { initialEntries: ['/dashboard'] }, h(AuthProvider, null, h(DashboardLayout))))

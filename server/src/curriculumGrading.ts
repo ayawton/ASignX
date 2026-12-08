@@ -26,7 +26,11 @@ export function gradeCurriculumAnswer(question: CurriculumQuestion, payload: unk
             || new Set(items).size !== items.length || items.some(item => !question.orderedItemIds.includes(item))) throw new Error('invalid_answer');
         if(question.mode==='signs_to_letters'||question.mode==='letters_to_signs'){
             const labels=new Map(question.items?.map(i=>[i.id,i.label]));
-            return items.every((item,index)=>labels.has(item)&&labels.get(item)===labels.get(question.orderedItemIds[index]!));
+            // Repeated letters are interchangeable tiles. Compare the visible sequence,
+            // not each tile's unique ID or its position in the authoring order.
+            const references=question.references;
+            return !!references && references.length===items.length
+                && items.every((item,index)=>labels.has(item)&&labels.get(item)===references[index]!.label);
         }
         return items.every((item, index) => item === question.orderedItemIds[index]);
     }

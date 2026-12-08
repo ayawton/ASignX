@@ -1,0 +1,89 @@
+erDiagram
+ courses {
+  uuid id PK
+  varchar_150_ title
+  text description
+  jsonb cover_config
+  boolean is_published
+  timestamp_with_time_zone created_at
+ }
+ units {
+  uuid id PK
+  uuid course_id FK
+  text title
+  integer sort_order
+  boolean is_published
+ }
+ lessons {
+  uuid id PK
+  uuid unit_id FK
+  varchar_150_ title
+  text content
+  integer sort_order
+  integer xp_reward
+  boolean is_published
+ }
+ lesson_signs {
+  uuid lesson_id PK,FK
+  uuid sign_id PK,FK
+  integer sort_order
+ }
+ exercises {
+  uuid id PK
+  uuid lesson_id FK
+  text title
+  integer sort_order
+  boolean is_required
+  boolean is_published
+ }
+ exercise_questions {
+  text id PK
+  uuid exercise_id FK
+  text answer_type
+  text prompt
+  uuid sign_id FK
+  text target_word
+  jsonb answer_config
+  integer xp_value
+  integer sort_order
+  boolean active
+ }
+ question_options {
+  text id PK
+  text question_id FK
+  text option_text
+  uuid sign_id FK
+  boolean is_correct
+  integer sort_order
+  boolean active
+ }
+ signs {
+  uuid id PK
+  varchar_100_ gloss
+  text meaning
+  varchar_60_ category
+  text instructions
+  text demo_path
+  jsonb media_previews
+  boolean is_published
+  timestamp_with_time_zone created_at
+ }
+ sign_images {
+  uuid id PK
+  uuid sign_id FK
+  text image_path
+  varchar_100_ label
+  varchar_500_ alt_text
+  integer sort_order
+  timestamp_with_time_zone created_at
+ }
+ courses ||--o{ units : "course_id"
+ units ||--o{ lessons : "unit_id"
+ lessons ||--o{ lesson_signs : "lesson_id"
+ signs ||--o{ lesson_signs : "sign_id"
+ lessons ||--o{ exercises : "lesson_id"
+ exercises ||--o{ exercise_questions : "exercise_id"
+ signs o|--o{ exercise_questions : "sign_id"
+ exercise_questions ||--o{ question_options : "question_id"
+ signs o|--o{ question_options : "sign_id"
+ signs ||--o{ sign_images : "sign_id"

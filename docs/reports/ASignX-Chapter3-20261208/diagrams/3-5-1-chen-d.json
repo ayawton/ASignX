@@ -1,0 +1,102 @@
+{
+  "title": "3.5.1 Chen ERD D: Recovery Practice",
+  "ownedTables": [
+    "practice_rounds",
+    "practice_round_questions",
+    "practice_submissions"
+  ],
+  "relationships": [
+    {
+      "name": "practice_rounds",
+      "f": {
+        "name": "practice_rounds_user_id_profiles_id_fk",
+        "columns": [
+          "user_id"
+        ],
+        "target": "profiles",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "practice_round_questions",
+      "f": {
+        "name": "practice_round_questions_revision_id_exercise_revisions_id_fk",
+        "columns": [
+          "revision_id"
+        ],
+        "target": "exercise_revisions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "practice_round_questions",
+      "f": {
+        "name": "practice_round_questions_round_id_practice_rounds_id_fk",
+        "columns": [
+          "round_id"
+        ],
+        "target": "practice_rounds",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "practice_round_questions",
+      "f": {
+        "name": "practice_round_questions_question_id_exercise_questions_id_fk",
+        "columns": [
+          "question_id"
+        ],
+        "target": "exercise_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "practice_submissions",
+      "f": {
+        "name": "practice_submissions_selected_option_id_question_options_id_fk",
+        "columns": [
+          "selected_option_id"
+        ],
+        "target": "question_options",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "practice_submissions",
+      "f": {
+        "name": "practice_submissions_round_id_question_index_practice_round_questions_round_id_question_index_fk",
+        "columns": [
+          "round_id",
+          "question_index"
+        ],
+        "target": "practice_round_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "round_id",
+          "question_index"
+        ],
+        "onDelete": "cascade"
+      }
+    }
+  ]
+}

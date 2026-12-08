@@ -1,0 +1,29 @@
+{
+  "model_type": "dynamic_sequence",
+  "backbone": "tcn_attention",
+  "labels": [
+    "Hello",
+    "J",
+    "No",
+    "Please",
+    "Thank You",
+    "Yes",
+    "Z"
+  ],
+  "sequence_length": 30,
+  "input_name": "sequence",
+  "output_name": "logits",
+  "input_shape": [
+    "batch_size",
+    30,
+    180
+  ],
+  "input_dim": 180,
+  "hidden_size": 128,
+  "num_layers": 2,
+  "use_kinematic_features": true,
+  "use_cosine_head": true,
+  "sampling_fps": 15.0,
+  "onnx_sha256": "c8279ed4c379806648c0b0a6d2ae5b2c6ef00c8d1730b20e05015e09c9948d09",
+  "preprocessing": "hands_upper_body_temples_xy_v3"
+}

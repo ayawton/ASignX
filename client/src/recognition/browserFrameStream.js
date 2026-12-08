@@ -32,7 +32,7 @@ async function loadCoreRuntime() {
 async function loadSequenceModels(ort) {
  const [sequence, allSigns] = await Promise.all([
   loadModel(ort, 'sequence_classifier', [1, 30, 126]),
-  loadModel(ort, 'sequence_all_signs_v1', [1, 30, bodyFeatureWidth]).catch(() => null),
+  loadModel(ort, 'sequence_body_v3', [1, 30, bodyFeatureWidth]).catch(() => null),
  ])
  return { sequence, allSigns }
 }
@@ -118,8 +118,16 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
  const engine = createRecognitionEngine(predict, models.static.metadata.static_hand_preprocessing,
   samplingFps, Boolean(face))
  let lastHandX = null
+ const lastBody = Array(8).fill(null)
+ const lastBodyTime = Array(8).fill(-Infinity)
+ const bodyCarryoverMs = 350
  return {
-  reset() { lastHandX = null; engine.reset() },
+  reset() {
+   lastHandX = null
+   lastBody.fill(null)
+   lastBodyTime.fill(-Infinity)
+   engine.reset()
+  },
   close() { detector.close(); pose?.close(); face?.close() },
   async process(video, timestamp) {
    const result = detector.detectForVideo(video, timestamp)
@@ -141,19 +149,40 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
      : candidateXs.reduce((best, x) => Math.abs(x - lastHandX) < Math.abs(best - lastHandX) ? x : best, candidateXs[0])
    }
    if (handX !== null) lastHandX = handX
-   const body = face && bodyLandmarks(pose.detectForVideo(video, timestamp).landmarks[0],
-    face.detectForVideo(video, timestamp).faceLandmarks[0])
+   let body = null
+   if (face) {
+    const detectedBody = bodyLandmarks(
+     pose.detectForVideo(video, timestamp).landmarks[0],
+     face.detectForVideo(video, timestamp).faceLandmarks[0],
+    )
+    body = detectedBody.map((point, slot) => {
+     if (point) {
+      lastBody[slot] = point
+      lastBodyTime[slot] = timestamp
+      return point
+     }
+     return timestamp - lastBodyTime[slot] <= bodyCarryoverMs ? lastBody[slot] : null
+    })
+   }
    const output = await engine.process(hands, timestamp, body, videoAspectScale(video))
-   return { ...output, handX }
+   const landmarks = Object.entries(hands).map(([handedness, points]) => ({
+    handedness,
+    points: points.map(([x, y]) => [x, y]),
+   }))
+   return { ...output, handX, landmarks }
   },
  }
 }
 
-export function createBrowserFrameStream(video, { onState, onResult, staticOnly = false }) {
+export function createBrowserFrameStream(video, { onState, onResult, staticOnly = false,
+ recognizerFactory = createBrowserRecognizer, schedule = setTimeout, cancel = clearTimeout,
+ clock = () => performance.now(), visible = () => document.visibilityState !== 'hidden',
+}) {
  let stopped = false, paused = false, timer, recognizer, previousTime = -1, generation = 0, resetRequested = false
+ let frameFailures = 0
  function stop() {
   stopped = true
-  clearTimeout(timer)
+  cancel(timer)
   recognizer?.close()
   recognizer = null
  }
@@ -162,47 +191,59 @@ export function createBrowserFrameStream(video, { onState, onResult, staticOnly 
   if (paused === value) return
   paused = value
   if (paused) {
-   clearTimeout(timer)
+   cancel(timer)
    timer = undefined
    generation++
    resetRequested = true
   } else if (!stopped && recognizer && !timer) {
-   timer = setTimeout(tick, 0)
+   timer = schedule(tick, 0)
   }
  }
  async function tick() {
   timer = undefined
   if (stopped || paused) return
-  const timestamp = performance.now()
+  const timestamp = clock()
+  let retryDelay = 0
   const currentGeneration = generation
   try {
    if (resetRequested) {
     recognizer.reset()
     resetRequested = false
    }
-   if (document.visibilityState !== 'hidden' && video.readyState >= 2 &&
+   if (visible() && video.readyState >= 2 &&
        !video.paused && video.currentTime !== previousTime) {
     previousTime = video.currentTime
     const result = await recognizer.process(video, timestamp)
-    if (!stopped && !paused && currentGeneration === generation) onResult(result)
+    if (!stopped && !paused && currentGeneration === generation) {
+     if (frameFailures) onState('ready')
+     frameFailures = 0
+     onResult(result)
+    }
    }
   } catch {
-   if (!stopped) {
-    stop()
-    onState('error', 'Recognition stopped. Restart the camera to try again.')
+   if (!stopped && !paused && currentGeneration === generation) {
+    if (++frameFailures > 3) {
+     stop()
+     onState('error', 'Recognition could not recover. Restart the camera to try again.')
+    } else {
+     // A single bad video frame must not terminate a healthy camera session.
+     // Preserve the hold/release latch so recovery cannot duplicate a held letter.
+     retryDelay = 250 * frameFailures
+     onState('waiting', 'Recognition is recovering. Keep your camera open.')
+    }
    }
   }
-  if (!stopped && !paused) timer = setTimeout(tick, Math.max(0, 1000 / 15 - (performance.now() - timestamp)))
+  if (!stopped && !paused) timer = schedule(tick, Math.max(retryDelay, 1000 / 15 - (clock() - timestamp), 0))
  }
  return {
   async start() {
    onState('loading')
    try {
-    const instance = await createBrowserRecognizer({ staticOnly })
+    const instance = await recognizerFactory({ staticOnly })
     if (stopped) { instance.close(); return }
     recognizer = instance
     onState('ready')
-    if (!paused) timer = setTimeout(tick, 0)
+    if (!paused) timer = schedule(tick, 0)
    } catch {
     if (!stopped) {
      stop()

@@ -1,0 +1,53 @@
+.practice-page { --practice-blue: #eaf3ff; --practice-blue-border: #d7e6fb; --practice-cream: #fff8e8; display: grid; gap: 24px; }
+.practice-page .page-heading { margin: 0; }
+.practice-page .page-heading h1 { max-width: 28ch; font-size: var(--type-page); }
+.practice-back { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; }
+/* One invitation panel fills the canvas; copy and artwork share its inner width. */
+.practice-welcome { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 24px; padding: clamp(24px, 3vw, 40px); border: 1px solid var(--practice-blue-border); border-radius: var(--radius-panel); corner-shape: squircle; background: var(--practice-blue); }
+.practice-welcome-copy { min-width: 0; }
+.practice-welcome h1 { font: var(--weight-semibold) var(--type-page)/var(--leading-heading) var(--font-heading); color: var(--ink); margin: 0 0 12px; }
+.practice-welcome-copy > p { max-width: 46ch; font-size: var(--type-body); }
+.practice-page .btn { display: inline-flex; align-items: center; justify-content: center; gap: 16px; min-height: 48px; }
+.practice-welcome .btn { margin-top: 24px; }
+.practice-welcome-copy .practice-welcome-note { margin-top: 16px; max-width: 40ch; font-size: var(--type-help); color: var(--text); }
+.practice-artwork { min-width: 0; display: grid; place-items: center; }
+.practice-artwork img { display: block; width: min(100%, 280px); height: auto; object-fit: contain; }
+.practice-welcome-no-art { grid-template-columns: 1fr; }
+.practice-heart-note { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: var(--radius-panel); corner-shape: squircle; background: var(--practice-cream); }
+.practice-heart-note svg { color: var(--accent); }
+.practice-round { display: grid; gap: 24px; min-width: 0; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--line); border-radius: var(--radius-panel); corner-shape: squircle; background: var(--paper); }
+.practice-round-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.practice-round h2 { font: var(--weight-semibold) var(--type-section)/var(--leading-heading) var(--font-heading); }
+.practice-round-heading p { font-variant-numeric: tabular-nums; }
+.practice-progress { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.practice-progress span { height: 8px; border-radius: var(--radius-detail); background: var(--line); }
+.practice-progress .is-complete { background: var(--accent); }
+.practice-feedback { min-height: 24px; color: var(--text); font-size: var(--type-control); }
+.practice-round .question-prompt { font-size: var(--type-subsection); color: var(--ink); }
+.practice-round .exercise-choices > .sign-video { width: min(100%, 640px); margin-inline: auto; }
+.practice-round .exercise-text-choices .exercise-choice { border: 1px solid var(--line); border-radius: var(--radius-control); corner-shape: squircle; }
+.practice-round .exercise-choice label { min-height: 52px; }
+.practice-round .exercise-choice:has(input:checked) { border-color: var(--accent); background: var(--practice-blue); }
+.practice-round .exercise-choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.practice-round .exercise-choice:has(input:not(:disabled)):hover { border-color: var(--accent); }
+.practice-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.practice-actions .text-link { min-height: 44px; display: inline-flex; align-items: center; }
+.practice-complete { justify-items: start; }
+.practice-complete-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--practice-blue); color: var(--accent); }
+.practice-loading .practice-choice-skeleton { display: grid; gap: 12px; }
+.practice-round h2:focus { outline: none; }
+.practice-round h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media (max-width: 900px) {
+ .practice-welcome { padding: 24px; }
+}
+@media (max-width: 600px) {
+ .practice-page { gap: 20px; }
+ .practice-page .page-heading h1, .practice-welcome h1 { font-size: 26px; }
+ .practice-welcome { grid-template-columns: 1fr; gap: 16px; }
+ .practice-artwork img { width: min(100%, 180px); }
+ .practice-welcome .btn { width: 100%; }
+ .practice-heart-note { align-items: flex-start; padding: 20px; }
+ .practice-round { gap: 20px; }
+ .practice-round h2 { font-size: 22px; }
+ .practice-actions { width: 100%; }
+}

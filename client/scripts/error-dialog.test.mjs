@@ -71,6 +71,17 @@ try{
  assert.equal(dismissed,1,'Escape dismisses the error dialog')
  tree=render();tree.props.onClose();render()
  const {api}=await vite.ssrLoadModule('/src/auth.jsx')
+ let exerciseEvents=0
+ const onExercise=()=>exerciseEvents++
+ window.addEventListener('asignx-learning-activity',onExercise)
+ globalThis.fetch=async()=>Response.json({run_id:'exercise-run',resumed:false,hearts:3})
+ await api('/me/curriculum/sessions/exercise-id/start',{method:'POST',body:'{}'})
+ assert.equal(exerciseEvents,1,'confirmed exercise starts refresh streak achievements immediately')
+ globalThis.fetch=async()=>Response.json({error:'exercise_locked'},{status:409})
+ await assert.rejects(api('/me/curriculum/sessions/exercise-id/start',{method:'POST',body:'{}',silentErrorDialog:true}))
+ assert.equal(exerciseEvents,1,'rejected exercise starts do not announce activity')
+ assert.equal(render(),null,'silent API delivery lets Practice show exactly one universal dialog')
+ window.removeEventListener('asignx-learning-activity',onExercise)
  globalThis.fetch=async()=>Response.json({error:'Check choices',fields:{'exercises.0.prompt':'Required'}},{status:400})
  await assert.rejects(api('/admin/courses/course/lessons',{method:'POST'}),error=>error.fields['exercises.0.prompt']==='Required')
  tree=render();assert.equal(tree.props.error.validation,true,'Shared API reports field validation without swallowing rejection')

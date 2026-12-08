@@ -7,6 +7,7 @@ export function createFrameStream(video, {
 }) {
  let stopped = false, session = null, timer, retryTimer, generation = 0, resetRequested = false, previousTime = -1
  let pending = null, sending = false, capturing = false, coolingDown = false
+ let failures = 0
  const abort = new AbortController()
  const canvas = canvasFactory()
  const context = canvas.getContext('2d', { alpha: false })
@@ -18,7 +19,11 @@ export function createFrameStream(video, {
   const deadline = setTimeout(() => timeout.abort(), 15000)
   try {
    const response = await fetcher(`/api/recognition${path}`, { ...options, signal: timeout.signal, cache: 'no-store', credentials: 'same-origin' })
-   const data = response.status === 204 ? null : await response.json()
+   let data = null
+   if (response.status !== 204) {
+    try { data = await response.json() }
+    catch { if (response.ok) throw new Error('Recognition returned an invalid response. Restart the camera.') }
+   }
    if (!response.ok) { const error = new Error(data?.error || 'Recognition is unavailable. Try again.'); error.status = response.status; throw error }
    return data
   } finally { clearTimeout(deadline); abort.signal.removeEventListener('abort', relay) }
@@ -29,12 +34,36 @@ export function createFrameStream(video, {
    void fetcher(`/api/recognition/sessions/${id}`, { method: 'DELETE', keepalive: true, credentials: 'same-origin' }).catch(() => {})
   }
  }
+ async function openSession() {
+  const data = await request('/sessions', { method: 'POST' })
+  if (!/^[A-Za-z0-9_-]{43}$/.test(data?.session_id)) throw new Error('The recognition service returned an invalid session.')
+  session = data.session_id
+  if (stopped) { removeSession(); return }
+  onState('ready')
+ }
+ function recover(error) {
+  if (stopped) return
+  const expired = session && [404, 410].includes(error.status)
+  const temporary = expired || error.status === 408 || error.status === 429 || error.status >= 500 || ['AbortError', 'TimeoutError', 'TypeError'].includes(error.name)
+  if (!temporary || ++failures > 3) { fail(error); return }
+  if (expired) {
+   generation++; pending = null; resetRequested = false; previousTime = -1
+   removeSession()
+   // A new server session has no observed letters. Do not display the previous
+   // session's spelling as if it could still be captured in the new session.
+   onResult({ label: null, waiting: true, sessionReset: true })
+  }
+  onState('waiting', 'Reconnecting recognition. Keep your camera open.')
+  coolingDown = true
+  retryTimer = schedule(() => { retryTimer = undefined; coolingDown = false; void drain() }, error.status === 429 ? 250 * failures : 500 * 2 ** (failures - 1))
+ }
  // Serialize stateful inference; retain only the newest waiting frame.
  async function drain() {
-  if (stopped || sending || coolingDown || (!pending && !resetRequested)) return
+  if (stopped || sending || coolingDown || (session && !pending && !resetRequested)) return
   sending = true
   const currentGeneration = generation
   try {
+   if (!session) { await openSession(); if (stopped) return }
    if (resetRequested) {
     await request(`/sessions/${session}/reset`, { method: 'POST' })
     if (currentGeneration === generation) resetRequested = false
@@ -42,20 +71,21 @@ export function createFrameStream(video, {
    if (!resetRequested && pending) {
     const frame = pending; pending = null
     const data = await request(`/sessions/${session}/frames`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-Frame-Timestamp': String(frame.timestamp) }, body: frame.jpeg })
-    if (!stopped && currentGeneration === generation) onResult(data)
+    if (!stopped && currentGeneration === generation) {
+     if (failures) onState('ready')
+     failures = 0
+     onResult(data)
+    }
    }
   } catch (error) {
    if (stopped) return
-   if (error.status === 429) {
-    onState('waiting'); coolingDown = true
-    retryTimer = schedule(() => { coolingDown = false; void drain() }, 250)
-   } else { fail(error) }
+   recover(error)
   } finally { sending = false }
   if (!stopped && !coolingDown) void drain()
  }
  function fail(error) {
   stopped = true; pending = null; cancel(timer); cancel(retryTimer); removeSession()
-  onState('error', error.name === 'AbortError' ? 'Recognition timed out. Check your connection and retry.' : error.message)
+   onState('error', error.name === 'AbortError' ? 'Recognition timed out after reconnecting. Check your connection and retry.' : error.message)
  }
  async function tick() {
   if (stopped) return
@@ -88,12 +118,11 @@ export function createFrameStream(video, {
     if (stopped) return
     onState('loading')
     if (!context || !canvas.toBlob) throw new Error('Your browser cannot prepare camera frames.')
-    const data = await request('/sessions', { method: 'POST' })
-    if (!/^[A-Za-z0-9_-]{43}$/.test(data?.session_id)) throw new Error('The recognition service returned an invalid session.')
-    session = data.session_id
-    if (stopped) { removeSession(); return }
-    onState('ready'); timer = schedule(tick, 0)
-   } catch (error) { if (!stopped) { stopped = true; onState('error', error.name === 'AbortError' ? 'Recognition timed out. Check your connection and retry.' : error.message) } }
+    await openSession()
+    if (!stopped) timer = schedule(tick, 0)
+   } catch (error) {
+    if (!stopped) { recover(error); if (!stopped) timer = schedule(tick, 0) }
+   }
   },
   clear() { generation++; pending = null; resetRequested = true; void drain() },
   stop() { stopped = true; generation++; pending = null; cancel(timer); cancel(retryTimer); abort.abort(); removeSession() },

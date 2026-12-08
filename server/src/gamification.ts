@@ -146,7 +146,7 @@ gamification.post('/practice/start',async(_req,res)=>{
   join exercises x on x.lesson_id=l.id
   where e.user_id=${user} and p.completed_at is not null and x.answer_type in ('choice','boolean','watch_choice','video_choice')
   and l.is_published and c.is_published order by random() limit 3`;
-  if(!seen.length)return {status:404,body:{error:'Complete a lesson with multiple-choice or true-or-false exercises to unlock Practice.',hearts}};
+  if(!seen.length)return {status:404,body:{error:'Answer the exercises and complete a lesson first to get practice questions.',hearts}};
   const [round]=await tx`insert into practice_rounds(user_id) values(${user}) returning *`;
   for(let i=0;i<3;i++)await tx`insert into practice_round_questions(round_id,question_index,exercise_id) values(${round!.id},${i},${seen[i%seen.length]!.id})`;
   return {status:200,body:{round:await practiceView(tx,round!),hearts}};

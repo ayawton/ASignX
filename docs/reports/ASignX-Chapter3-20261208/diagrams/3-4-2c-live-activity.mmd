@@ -1,0 +1,15 @@
+flowchart TB
+ camera["Start camera with permission / Local device access"]
+ models["Load browser models / MediaPipe + ONNX static/motion"]
+ frames["Process frames locally / Features / inference / stabilization"]
+ compose["Compose accepted signs / Repeat gating / fingerspelling"]
+ suggest["Get text suggestions / Text candidates to API / Python / Live frames are not transmitted"]
+ display["Display and review text / Uncertain suggestions need checking / Optional browser speech"]
+ stop["Stop camera / Release tracks; transient history"]
+ camera -->|"start"| models
+ models -->|"ready"| frames
+ frames -->|"stable label"| compose
+ compose -->|"text candidates"| suggest
+ suggest -->|"suggestions"| display
+ display -->|"continue"| frames
+ display -->|"stop"| stop

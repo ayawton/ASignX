@@ -1,0 +1,193 @@
+{
+  "title": "3.5.1 Chen ERD B: Enrollment and Attempts",
+  "ownedTables": [
+    "enrollments",
+    "exercise_revisions",
+    "exercise_unlocks",
+    "lesson_progress",
+    "exercise_attempts",
+    "question_responses"
+  ],
+  "relationships": [
+    {
+      "name": "enrollments",
+      "f": {
+        "name": "enrollments_user_id_profiles_id_fk",
+        "columns": [
+          "user_id"
+        ],
+        "target": "profiles",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "enrollments",
+      "f": {
+        "name": "enrollments_course_id_courses_id_fk",
+        "columns": [
+          "course_id"
+        ],
+        "target": "courses",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "exercise_revisions",
+      "f": {
+        "name": "exercise_revisions_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "exercise_unlocks",
+      "f": {
+        "name": "exercise_unlocks_enrollment_id_enrollments_id_fk",
+        "columns": [
+          "enrollment_id"
+        ],
+        "target": "enrollments",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "exercise_unlocks",
+      "f": {
+        "name": "exercise_unlocks_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "lesson_progress",
+      "f": {
+        "name": "lesson_progress_enrollment_id_enrollments_id_fk",
+        "columns": [
+          "enrollment_id"
+        ],
+        "target": "enrollments",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "lesson_progress",
+      "f": {
+        "name": "lesson_progress_lesson_id_lessons_id_fk",
+        "columns": [
+          "lesson_id"
+        ],
+        "target": "lessons",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "exercise_attempts",
+      "f": {
+        "name": "exercise_attempts_enrollment_id_enrollments_id_fk",
+        "columns": [
+          "enrollment_id"
+        ],
+        "target": "enrollments",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "exercise_attempts",
+      "f": {
+        "name": "exercise_attempts_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "exercise_attempts",
+      "f": {
+        "name": "exercise_attempts_revision_id_exercise_revisions_id_fk",
+        "columns": [
+          "revision_id"
+        ],
+        "target": "exercise_revisions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "question_responses",
+      "f": {
+        "name": "question_responses_attempt_id_exercise_attempts_id_fk",
+        "columns": [
+          "attempt_id"
+        ],
+        "target": "exercise_attempts",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "question_responses",
+      "f": {
+        "name": "question_responses_question_id_exercise_questions_id_fk",
+        "columns": [
+          "question_id"
+        ],
+        "target": "exercise_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    }
+  ]
+}

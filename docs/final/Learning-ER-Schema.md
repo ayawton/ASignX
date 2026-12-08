@@ -1,6 +1,6 @@
 # ASignLearn active schema
 
-3 December 2026. Authoritative target includes the relational transition and sign-library images.
+9 December 2026. Authoritative target includes the relational transition, sign-library images and streaks derived from exercise attempts.
 This supersedes the parallel curriculum-table proposal and earlier table-count
 estimates. There are **23 active application tables**. Supabase manages `auth.users`
 and Storage separately. The private learning archive is preservation storage,
@@ -55,6 +55,38 @@ erDiagram
 ```
 
 ## Enrollment, revisions and attempts
+
+### Course deletion and cascades — 8 December 2026
+
+Permanent course deletion removes its units, lessons, sign links, exercises,
+questions/options, revisions, attempts/responses, unlocks, enrollments, lesson
+progress and course-linked XP through existing foreign-key cascades. A course
+delete also removes entire Practice rounds referencing any question in that
+course, including mixed-course and completed rounds, with their question rows
+and submissions. Unrelated rounds and courses remain. Archiving only invalidates
+ongoing affected rounds and retains history.
+
+The additive `course_cascade_cleanup` migration repairs archived quiz guards to
+use the private archived lesson structure during cascades; independent archived
+quiz writes remain blocked. Archived Practice cleanup targets its own schema.
+Course-owned archived records are removed by their existing cascades and archive
+snapshot cleanup. Shared signs/media, profiles and earned profile achievements
+remain intact. Course-owned attempts and their contribution to streaks are deleted.
+No table or foreign key is added by the deletion correction.
+
+Daily streaks are calculated directly from `exercise_attempts.started_at`, joined
+to the owning enrollment/profile. Count distinct profile-local dates with the
+existing today/yesterday grace and missed-day reset rules. An exercise need not
+be completed. The INSERT trigger evaluates streak badges immediately; rejected
+or rolled-back starts do not count. Reopening an existing attempt retains its
+original start date. Lesson/Practice completions and archived records are not
+fallback sources. Deleting a course cascades its attempts and recomputes the
+streak from the remaining courses. Guest attempts stay isolated.
+
+The `streak_from_exercise_attempts` migration supersedes the earlier ledger design
+and drops `learner_streak_activity`. No new entity or relationship is needed in
+ER/Chen diagrams. Historical migration files remain for databases that have
+already applied them; the final schema contains no streak table.
 
 | Table | Columns |
 |---|---|

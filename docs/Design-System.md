@@ -1,5 +1,42 @@
 # ASignX design system
 
+## Exercise sign media sizing and alignment
+
+Status: Pending consistency review | Added: 9 December 2026 | Revised: 9 December 2026
+Source: Xian's sign ordering feedback and approved square exercise frames
+Scope: learner exercise question media, choices, matching and aligned sign ordering
+Supersedes: smaller sign ordering tiles, inconsistent placement and 16:9 / 4:3
+exercise video frames; the shared non-exercise video aspect ratio remains unchanged
+
+Use readable sign ordering media in both the reference row and the answer bank,
+with a responsive scrollable sequence on narrow screens. Center each image and
+video horizontally and vertically within its reserved frame, including loading
+previews. Keep the full hand shape visible with contain sizing. This extends the
+Center sign media rule to all exercise question types. For the Move up / Move down
+sequencing question, let each video fill the available row width and place the
+controls beside it on wide screens or below it on narrow screens; the former
+compact flex rows are superseded.
+Use square reserved frames for exercise question videos, answer choices, matching,
+aligned ordering and Move up / Move down sequencing. Center the complete video
+inside the frame with contain sizing; do not crop or stretch signing footage.
+Use the same frame for loading previews and limit the square's width according
+to the question layout, with full available width on narrow screens.
+
+## Camera recognition recovery feedback
+
+Status: Pending consistency review | Added: 9 December 2026
+Source: Xian's report of intermittent fingerspelling unavailability
+Scope: ASignLearn camera answers and ASignLive recognition status
+Supersedes: terminal unavailable/error feedback for an isolated frame failure
+
+Show bounded automatic recovery as an inline status while the camera remains
+open. Reserve the existing error and manual-retry treatment for failures that
+exhaust the retry budget or require user action. Clear the displayed candidate
+when a replacement exercise session has no observations; never present stale
+spelling as a capturable answer. Keep completed captured evidence ready for
+checking under its existing expiry rule. Reuse the existing camera layout and
+controls; recovery does not change grading or signing thresholds.
+
 ## Center sign media
 
 Status: Pending consistency review | Added: 3 December 2026
@@ -241,7 +278,20 @@ not finalize them.
 
 ### Design rule changes and consistency review
 
-Status: Active process | Added: 30 November 2026 | Source: user instruction
+Status: Active process | Added: 30 November 2026 | Revised: 9 December 2026
+Source: Xian's instructions on recording design decisions and checking overlaps
+Supersedes: adding a pending rule before checking for an existing owning rule
+
+Before deciding or implementing any interface design change, search this guide
+for rules covering the same component, behavior, layout or shared token. Compare
+their scopes and any superseding decisions. If an established rule already covers
+the request, apply that rule and record any new implementation detail in its
+owning section only when it is a reusable design decision. If the request adds a
+new decision, record it here before or alongside implementation. If rules overlap,
+decide explicitly whether to keep the established rule, extend it, or supersede
+it based on the user's latest direction and the affected scope. Name the owning
+rule and the superseded wording; avoid parallel rules with ambiguous authority.
+Every design decision made from now on must be represented in this guide.
 
 Mark every newly added or revised shared design rule **Pending consistency review**.
 Record its date, author/source when known (do not invent attribution), affected
@@ -1659,3 +1709,284 @@ Scope: login/register account-switch prompts, including the motion preview
 
 Keep introductory prompt text grey and regular weight, outside the link. Only the
 action text (Log in / Create an account) is clickable, blue and semibold.
+
+## Learner Overview and shared decorative illustration
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the simplified Overview sample, retaining all four stats
+Scope: learner/guest Overview and the shared authentication illustration
+Supersedes: Overview course catalog, account information rail and weekly ranking panel
+
+Keep the existing workspace shell. Place enrolled courses, lessons completed,
+learning XP and day streak immediately after the greeting. Use saved values,
+shared skeletons during loading, and an unavailable dash on failure. Follow with
+one pale-blue learning card: continue an unfinished published enrolled course,
+start an unstarted course, review a completed course, or browse lessons when
+there is no enrollment. Never invent a lesson title or progress value. Course
+links open the existing course journey, which determines the next available lesson.
+Keep ASignLearn and ASignLive explanations and working links below this card;
+course enrollment remains on the learning pages. Errors include a retry action.
+
+Reuse the transparent two-person decorative artwork with empty alt text and
+reserved dimensions. Remove image borders, backgrounds and shadows, and softly
+fade its bottom torso edge into the panel using a CSS mask. This supersedes a
+hard rectangular illustration edge. Retain character outlines. Hide the Overview
+artwork on small screens and stack feature cards; stats use a two-column grid.
+The illustration is decorative, not an instructional signing demonstration.
+
+## Overview readability, lesson details and softer artwork
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian correction of the implemented Overview against the approved sample
+Scope: learner Overview learning card; shared Overview/auth decorative artwork
+Supersedes: generic progress-only card, strongly outlined artwork and bottom CSS fade
+
+Emphasize the real course title at 30–40px semibold, next lesson number/title
+at 17–18px semibold and supporting copy at 16px with readable navy-grey contrast.
+Keep course completion counts subordinate and retain all four stats. Select the
+first available unfinished lesson from the saved ordered course hierarchy; link
+the primary action directly to that lesson. Completed courses may offer an
+available lesson for review. Fall back to the course journey when no lesson is
+available. Do not invent lesson names or bypass availability.
+
+Use the softer flat cartoon artwork with subtle colored outlines and a clean
+transparent silhouette on Overview and authentication. A fade of the old graphic
+is not a substitute for the softer artwork. Layer two pale blue cloud shapes
+behind the Overview people, confined to the artwork side of the card; keep text
+on an uncluttered pale-blue field. Clouds are decorative, aria-hidden, static and
+non-interactive. This is an explicit approved exception to the general avoidance
+of decorative backgrounds. On mobile, hide the artwork and clouds together.
+
+### Overview illustration anchoring
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian correction of the floating Overview illustration
+Supersedes: inline bottom-aligned image placement in the Overview art region
+
+Anchor the people absolutely to the bottom-right of the learning card's art
+region. Offset the image downward by 4% of its own height to absorb transparent
+asset clearance and let the card clip the lower torso edge. Keep faces and hands
+visible, with the blue clouds behind them. Do not apply this crop to auth artwork.
+
+### Approved duo asset and full illustration fit
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the cleaned cartoon duo with corrected hands and yellow rays
+Scope: Overview learning card and shared authentication artwork
+Supersedes: earlier soft mascot asset and 4% downward crop offset
+
+Use welcome-duo-approved.png, the exact approved transparent illustration with
+the straight bottom crop and three yellow accents. The Overview card has a
+420px minimum height on desktop. Contain the complete artwork within its region,
+align it to the bottom, and remove the old downward transform. Keep the blue
+clouds behind it. Authentication displays the full illustration within its panel
+width, without negative margins. Mobile continues to hide decorative artwork.
+
+### Approved illustration bottom clearance
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian correction of the remaining gap below the Overview illustration
+Supersedes: zero transform for the approved Overview illustration
+
+The approved 1024px artwork has 6px of transparent lower clearance. Translate
+the Overview image down by 0.7% of its rendered height to absorb that clearance
+and subpixel rounding. Keep the 420px card and full-image containment; do not
+reintroduce the larger 4% torso crop. Authentication artwork remains unchanged.
+
+### Friendly Overview statistics
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the illustrated stat-card sample with gold Learning XP
+Scope: four learner Overview statistics
+Supersedes: plain bordered Overview metric tiles and the sample purple XP icon
+
+Retain real enrolled-course, completed-lesson, XP and streak values, with shared
+skeletons during loading and unavailable values on errors. Add the heading Your
+learning so far. Use squircle cards with alternating pale blue and white surfaces,
+soft borders, a prominent navy number, a semibold label and brief supporting copy.
+Supporting copy must reflect zero versus existing progress rather than showing
+first-course prompts to enrolled learners. Show day or days beside the streak.
+
+Use modest decorative filled SVG illustrations: blue book for courses, green
+checklist for completed lessons, gold sparkles for XP and orange/gold flame for
+streak. These specific approved illustrations are an exception to the general
+avoidance of repeated decorative stat icons. Keep color on the icons and preserve
+navy figures and labels; do not make the card backgrounds a rainbow. Icons are
+aria-hidden and static. Four cards become a two-column grid on mobile, with
+wrapping values and labels, consistent spacing and no horizontal overflow.
+
+### Illustrated learning destination cards
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the Two ways to learn redesign sample
+Scope: learner Overview ASignLearn and ASignLive destination cards
+Supersedes: plain outlined cards with small book and camera line icons
+
+Use a soft blue ASignLearn card with a decorative stepping-stone path and book,
+and a soft cream ASignLive card with a decorative camera/laptop illustration.
+Keep headings navy, brief readable descriptions and working workspace links.
+ASignLearn uses the primary Explore lessons button; ASignLive uses the shared
+outlined Open ASignLive button. Buttons follow the existing squircle, focus,
+hover and minimum target rules. Do not add pills or duplicate navigation rows.
+Illustrations have empty alt text, reserved dimensions and no interactive role.
+They represent features, not actual learner completion or an instructional sign.
+
+Keep text and illustration in separate columns when space permits. Stack cards
+before either column becomes cramped; small mobile screens may place artwork
+below the copy. Preserve the whole illustration and avoid horizontal overflow.
+
+### Focused ASignLive workspace
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the ASignLive cleanup plan and circular processing state
+Scope: public and learner workspace ASignLive pages
+Supersedes: expanded recognition pipeline, long introductory banner and separate history panel
+
+Lead with ASignLive and a short description. Use a large camera area beside a
+Your text panel, with Current sign below and Recognition details collapsed by
+default. Move detailed timing, supported vocabulary and limitations into How to
+use. Keep concise signing steps, local-camera privacy and scope information
+visible. Use the finalized cartoon duo for the camera-off decorative illustration;
+remove it when the live feed begins. Preserve camera permission and failure states,
+stop/restart controls, hand overlay, sound and recognition retry.
+
+During an outstanding word or sentence suggestion request show a circular spinner
+with a descriptive Processing label. Keep completed text readable and show any
+provisional word/letters separately. Model initialization has its own loading
+indicator. Do not spin while simply idle, or after a worker failure/response.
+Respect reduced motion and announce processing with a polite status. Keep clear,
+read-aloud and stop-speaking controls, and retain raw letters, suggestions,
+confidence, word/sentence comparisons and session history inside Recognition details.
+No recognition, pause timing, grading or model behaviour changes are implied.
+Stack camera and output on narrow screens, use shared squircle and focus tokens,
+and retain readable descriptions and 44px controls.
+
+### Soft shared illustration style
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian's approved cartoon duo and correction of the heavy Practice illustration
+Scope: new decorative illustrations, including Practice artwork
+Supersedes: thick navy contours, strong shadows and glossy highlights in Practice samples
+
+Match the approved duo's friendly, softly shaded cartoon finish. Use rounded
+forms, restrained thin outlines, gentle tonal shading, blue and warm cream, and
+small yellow accent strokes. Avoid heavy dark contours, hard drop shadows,
+glossy or realistic rendering, and oversaturated highlights. Keep the artwork
+readable at its actual display size. Use clean transparent backgrounds for
+standalone assets; exclude colored halos or leftover background pixels.
+This records the visual direction, not approval of every generated variation.
+
+### Authoritative illustration reference for all website graphics
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian's explicit instruction to use the uploaded cartoon duo for every website graphic
+Scope: all future generated decorative illustrations across the website
+Supersedes: interpretations of soft as pastel, washed-out, heavily outlined or airbrushed
+
+Use the user-uploaded transparent cartoon duo with golden accents as the visual
+style reference for every new website illustration. The approved local counterpart
+is client/public/branding/welcome-duo-approved.png. Supply the actual reference
+image when generating artwork; a written description alone is insufficient for
+maintaining consistency. Preserve subject-specific compositions while matching
+the reference's rendering, palette strength and level of detail.
+
+Use confident solid blue, warm cream and natural warm skin colors, rounded
+friendly forms, simple restrained tonal shadows, and minimal outer outlines.
+Define volume through a small number of color shapes rather than glossy lighting,
+blurred gradients or heavy borders. Soft means gentle forms and shading, not
+faded colors. Small golden accent strokes may echo the reference where useful.
+Keep hands anatomically coherent and clean up transparent edges without halos
+or stray pixels. Decorative drawings do not replace verified instructional sign
+photos or videos. Compare generated samples directly against the duo before
+presenting them as consistent. The existing Practice samples remain proposals;
+they are not the master reference and are not automatically approved by this rule.
+
+### Practice review layout and artwork
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the Practice sample and supplied lesson-book reference
+Scope: learner and guest Practice welcome, round and completion screens
+
+Use one welcoming pale-blue practice card with a clear Start practice action,
+brief completed-lesson review copy, and one quiet heart-rule line. Explain
+that finishing with three correct answers restores one heart only when the
+learner has fewer than three hearts. Preserve the current practice rules and
+answer-submission behavior; do not invent XP rewards, modes or statistics.
+During a round, emphasize actual correct-answer progress, large centered sign
+media and comfortably sized answer choices. Preserve complete media frames,
+existing playback and preview behavior, and clear feedback and retry states.
+Provide a completion state showing the actual heart-restoration outcome and a
+clear route back to learning. Explain the completed-lesson prerequisite when
+no practice content is available. Retain existing workspace navigation, omit
+decorative heading pills, and use shared squircle, border, focus and target rules.
+
+The decorative asset uses one closed blue lesson book behind three cream
+rounded review cards in a gentle fan. Follow the supplied reference: front cover
+faces the viewer, spine is on the left, cream page block is on the right, and all
+edges share one consistent perspective. Avoid doubled covers and contradictory
+page edges. Cards depict simple, anatomically coherent hand illustrations;
+they are decoration rather than authoritative teaching media. Retain small
+yellow accent rays and the soft shared illustration finish. Reserve dimensions,
+use empty alt text, keep artwork secondary to the action, and adapt it on narrow
+screens without cropping meaningful content or creating overflow.
+
+#### Practice implementation alignment
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the Practice page sample and request to implement it
+Scope: `Practice.jsx` and `Practice.css`
+Supersedes: the plain Practice start button and unstructured round panel
+
+Keep the existing workspace shell, Outfit/DM Sans typography and shared color,
+radius, button and focus tokens. The approved pale-blue illustrated invitation
+is an intentional learning-interface choice. Keep it
+when applying general app-screen guidance; do not replace the approved composition
+with an analytics-style page. Use flat fills rather than the mockup's gradients.
+Stack the welcome copy/artwork on phones. Keep the start
+action before the decorative artwork in reading order.
+
+Use the exact generated lesson-book asset at
+`client/public/branding/practice-review-book.png`, with reserved 1312 × 1199
+dimensions and an empty alt attribute. Hide an unavailable decorative image and
+collapse its column instead of showing a broken image or substitute artwork.
+The exact user-supplied graphic is installed at that path with its original
+transparency and bytes preserved.
+
+Round loading uses the shared Skeleton primitives with the same round, progress,
+media and answer layout. Keep the current question visible and disable answers
+while submitting. Show actual correct-answer progress and server-confirmed heart
+restoration, with explicit copy when no heart was restored. Preserve submission
+IDs on retries, existing API paths, media playback, grading and guest isolation.
+Move focus to the question/completion heading when the stage changes, and announce
+feedback and errors accessibly. This implementation has not finalized the pending
+compiled visual consistency review.
+
+#### Compact Practice welcome
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian's request to declutter the page and supplied final book graphic
+Scope: Practice welcome screen; round and reward rules remain unchanged
+Supersedes: the separate motivational heading/subtitle, numbered three-step
+guide, repeated heart reminder panel and prerequisite footer on the welcome screen
+
+Use one pale-blue invitation with a single H1, Practice your signs, one short
+completed-lesson review sentence, Start practice, and one understated line saying
+that three correct answers restore one heart only when below three hearts. Show
+the supplied book graphic at up to 280px wide on desktop and 180px on phones,
+fully contained. Preserve the back link and existing workspace navigation. Show
+the prerequisite explanation in the unavailable-content error state instead of
+repeating it on every visit. Avoid additional panels or introductory headings.
+
+Practice prerequisite message (Pending consistency review | 8 December 2026 |
+Source: Xian): when Start practice has no eligible review content, say "Answer
+the exercises and complete a lesson first to get practice questions." Use
+the universal error dialog. This replaces raw practice_unavailable error text and
+the earlier technical multiple-choice/true-or-false prerequisite wording;
+eligibility and grading rules remain unchanged.
+
+Practice error presentation (Pending consistency review | 8 December 2026 |
+Source: Xian): use the universal error dialog for all failed Practice requests;
+remove the duplicate banner above the invitation. Prerequisite failures explain
+the lesson exercise requirement; recoverable failures offer the dialog's Try
+again action with the original submission ID. This supersedes the inline error
+panel and its Go to lessons link; Back to learning remains available on the page.

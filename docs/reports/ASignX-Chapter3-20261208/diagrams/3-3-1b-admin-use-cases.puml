@@ -1,0 +1,30 @@
+@startuml
+left to right direction
+skinparam shadowing false
+actor "Administrator" as admin
+actor "Supabase Auth" as auth
+rectangle "ASignX" {
+ usecase "Log in" as login
+ usecase "Recover account access" as reset
+ usecase "Author course hierarchy" as author
+ usecase "Import draft course text" as import
+ usecase "Review and publish content" as publish
+ usecase "Archive or delete beta content" as lifecycle
+ usecase "Manage sign media library" as signs
+ usecase "Manage achievement definitions" as achievements
+ usecase "Manage personal profile" as profile
+ usecase "Log out" as logout
+}
+admin -- login
+admin -- reset
+admin -- author
+admin -- import
+admin -- publish
+admin -- lifecycle
+admin -- signs
+admin -- achievements
+admin -- profile
+admin -- logout
+auth -- login
+auth -- reset
+@enduml

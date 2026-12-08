@@ -31,7 +31,7 @@ export default function AuthLayout({children}){
  return <section className="auth-welcome" onClickCapture={follow}>
   <aside className="auth-welcome-panel" aria-label="Welcome to ASignX">
    <Brand/>
-   <div className="auth-welcome-story"><img className="auth-welcome-illustration" src="/branding/auth-welcome-people.png" alt="" width="1536" height="1024" fetchPriority="high" decoding="async"/><h2>A little progress,<br/>every day.</h2><p>Build confidence, one sign at a time.</p></div>
+   <div className="auth-welcome-story"><img className="auth-welcome-illustration" src="/branding/welcome-duo-approved.png" alt="" width="1536" height="1024" fetchPriority="high" decoding="async"/><h2>A little progress,<br/>every day.</h2><p>Build confidence, one sign at a time.</p></div>
   </aside>
   <div className="auth-welcome-main">
    <Link className="auth-home-link" to="/">Back to home</Link>

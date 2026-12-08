@@ -1,0 +1,999 @@
+{
+  "notation": "Chen with explicit min-max cardinality",
+  "tables": 23,
+  "attributes": 148,
+  "relationships": [
+    {
+      "id": "R01",
+      "constraint": "units_course_id_courses_id_fk",
+      "parent": "courses",
+      "child": "units",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "course_id"
+      ]
+    },
+    {
+      "id": "R02",
+      "constraint": "lessons_unit_id_units_id_fk",
+      "parent": "units",
+      "child": "lessons",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "unit_id"
+      ]
+    },
+    {
+      "id": "R03",
+      "constraint": "lesson_signs_lesson_id_lessons_id_fk",
+      "parent": "lessons",
+      "child": "lesson_signs",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "lesson_id"
+      ]
+    },
+    {
+      "id": "R04",
+      "constraint": "lesson_signs_sign_id_signs_id_fk",
+      "parent": "signs",
+      "child": "lesson_signs",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "sign_id"
+      ]
+    },
+    {
+      "id": "R05",
+      "constraint": "exercises_lesson_id_lessons_id_fk",
+      "parent": "lessons",
+      "child": "exercises",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "lesson_id"
+      ]
+    },
+    {
+      "id": "R06",
+      "constraint": "exercise_questions_exercise_id_exercises_id_fk",
+      "parent": "exercises",
+      "child": "exercise_questions",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "exercise_id"
+      ]
+    },
+    {
+      "id": "R07",
+      "constraint": "exercise_questions_sign_id_signs_id_fk",
+      "parent": "signs",
+      "child": "exercise_questions",
+      "parentCardinality": [
+        0,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "sign_id"
+      ]
+    },
+    {
+      "id": "R08",
+      "constraint": "question_options_question_id_exercise_questions_id_fk",
+      "parent": "exercise_questions",
+      "child": "question_options",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "question_id"
+      ]
+    },
+    {
+      "id": "R09",
+      "constraint": "question_options_sign_id_signs_id_fk",
+      "parent": "signs",
+      "child": "question_options",
+      "parentCardinality": [
+        0,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "sign_id"
+      ]
+    },
+    {
+      "id": "R10",
+      "constraint": "sign_images_sign_id_signs_id_fk",
+      "parent": "signs",
+      "child": "sign_images",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "sign_id"
+      ]
+    },
+    {
+      "id": "R11",
+      "constraint": "enrollments_user_id_profiles_id_fk",
+      "parent": "profiles",
+      "child": "enrollments",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "id": "R12",
+      "constraint": "enrollments_course_id_courses_id_fk",
+      "parent": "courses",
+      "child": "enrollments",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "course_id"
+      ]
+    },
+    {
+      "id": "R13",
+      "constraint": "exercise_revisions_exercise_id_exercises_id_fk",
+      "parent": "exercises",
+      "child": "exercise_revisions",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "exercise_id"
+      ]
+    },
+    {
+      "id": "R14",
+      "constraint": "exercise_unlocks_enrollment_id_enrollments_id_fk",
+      "parent": "enrollments",
+      "child": "exercise_unlocks",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "enrollment_id"
+      ]
+    },
+    {
+      "id": "R15",
+      "constraint": "exercise_unlocks_exercise_id_exercises_id_fk",
+      "parent": "exercises",
+      "child": "exercise_unlocks",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "exercise_id"
+      ]
+    },
+    {
+      "id": "R16",
+      "constraint": "lesson_progress_enrollment_id_enrollments_id_fk",
+      "parent": "enrollments",
+      "child": "lesson_progress",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "enrollment_id"
+      ]
+    },
+    {
+      "id": "R17",
+      "constraint": "lesson_progress_lesson_id_lessons_id_fk",
+      "parent": "lessons",
+      "child": "lesson_progress",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "lesson_id"
+      ]
+    },
+    {
+      "id": "R18",
+      "constraint": "exercise_attempts_enrollment_id_enrollments_id_fk",
+      "parent": "enrollments",
+      "child": "exercise_attempts",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "enrollment_id"
+      ]
+    },
+    {
+      "id": "R19",
+      "constraint": "exercise_attempts_exercise_id_exercises_id_fk",
+      "parent": "exercises",
+      "child": "exercise_attempts",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "exercise_id"
+      ]
+    },
+    {
+      "id": "R20",
+      "constraint": "exercise_attempts_revision_id_exercise_revisions_id_fk",
+      "parent": "exercise_revisions",
+      "child": "exercise_attempts",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "revision_id"
+      ]
+    },
+    {
+      "id": "R21",
+      "constraint": "question_responses_attempt_id_exercise_attempts_id_fk",
+      "parent": "exercise_attempts",
+      "child": "question_responses",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "attempt_id"
+      ]
+    },
+    {
+      "id": "R22",
+      "constraint": "question_responses_question_id_exercise_questions_id_fk",
+      "parent": "exercise_questions",
+      "child": "question_responses",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "question_id"
+      ]
+    },
+    {
+      "id": "R23",
+      "constraint": "profiles_id_users_id_fk",
+      "parent": "auth.users",
+      "child": "profiles",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "1"
+      ],
+      "columns": [
+        "id"
+      ]
+    },
+    {
+      "id": "R24",
+      "constraint": "profile_achievements_user_id_profiles_id_fk",
+      "parent": "profiles",
+      "child": "profile_achievements",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "id": "R25",
+      "constraint": "profile_achievements_achievement_id_achievements_id_fk",
+      "parent": "achievements",
+      "child": "profile_achievements",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "achievement_id"
+      ]
+    },
+    {
+      "id": "R26",
+      "constraint": "learner_hearts_user_id_profiles_id_fk",
+      "parent": "profiles",
+      "child": "learner_hearts",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "1"
+      ],
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "id": "R27",
+      "constraint": "xp_awards_enrollment_id_enrollments_id_fk",
+      "parent": "enrollments",
+      "child": "xp_awards",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "enrollment_id"
+      ]
+    },
+    {
+      "id": "R28",
+      "constraint": "xp_awards_lesson_id_lessons_id_fk",
+      "parent": "lessons",
+      "child": "xp_awards",
+      "parentCardinality": [
+        0,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "lesson_id"
+      ]
+    },
+    {
+      "id": "R29",
+      "constraint": "xp_awards_exercise_id_exercises_id_fk",
+      "parent": "exercises",
+      "child": "xp_awards",
+      "parentCardinality": [
+        0,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "exercise_id"
+      ]
+    },
+    {
+      "id": "R30",
+      "constraint": "xp_awards_attempt_id_exercise_attempts_id_fk",
+      "parent": "exercise_attempts",
+      "child": "xp_awards",
+      "parentCardinality": [
+        0,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "attempt_id"
+      ]
+    },
+    {
+      "id": "R31",
+      "constraint": "xp_awards_question_id_exercise_questions_id_fk",
+      "parent": "exercise_questions",
+      "child": "xp_awards",
+      "parentCardinality": [
+        0,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "question_id"
+      ]
+    },
+    {
+      "id": "R32",
+      "constraint": "practice_rounds_user_id_profiles_id_fk",
+      "parent": "profiles",
+      "child": "practice_rounds",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "user_id"
+      ]
+    },
+    {
+      "id": "R33",
+      "constraint": "practice_round_questions_revision_id_exercise_revisions_id_fk",
+      "parent": "exercise_revisions",
+      "child": "practice_round_questions",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "revision_id"
+      ]
+    },
+    {
+      "id": "R34",
+      "constraint": "practice_round_questions_round_id_practice_rounds_id_fk",
+      "parent": "practice_rounds",
+      "child": "practice_round_questions",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "round_id"
+      ]
+    },
+    {
+      "id": "R35",
+      "constraint": "practice_round_questions_question_id_exercise_questions_id_fk",
+      "parent": "exercise_questions",
+      "child": "practice_round_questions",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "question_id"
+      ]
+    },
+    {
+      "id": "R36",
+      "constraint": "practice_submissions_selected_option_id_question_options_id_fk",
+      "parent": "question_options",
+      "child": "practice_submissions",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "selected_option_id"
+      ]
+    },
+    {
+      "id": "R37",
+      "constraint": "practice_submissions_round_id_question_index_practice_round_questions_round_id_question_index_fk",
+      "parent": "practice_round_questions",
+      "child": "practice_submissions",
+      "parentCardinality": [
+        1,
+        1
+      ],
+      "childCardinality": [
+        0,
+        "N"
+      ],
+      "columns": [
+        "round_id",
+        "question_index"
+      ]
+    }
+  ],
+  "attributeSheets": [
+    {
+      "table": "achievements",
+      "file": "3-5-1-chen-attributes-achievements.svg",
+      "attributes": [
+        "id",
+        "code",
+        "name",
+        "description",
+        "metric",
+        "threshold",
+        "status",
+        "icon",
+        "is_secret",
+        "hint",
+        "tier",
+        "milestone_group",
+        "badge_design"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "courses",
+      "file": "3-5-1-chen-attributes-courses.svg",
+      "attributes": [
+        "id",
+        "title",
+        "description",
+        "cover_config",
+        "is_published",
+        "created_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "enrollments",
+      "file": "3-5-1-chen-attributes-enrollments.svg",
+      "attributes": [
+        "id",
+        "user_id",
+        "course_id",
+        "enrolled_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "exercise_attempts",
+      "file": "3-5-1-chen-attributes-exercise_attempts.svg",
+      "attributes": [
+        "id",
+        "enrollment_id",
+        "exercise_id",
+        "revision_id",
+        "state",
+        "replay",
+        "perfect",
+        "started_at",
+        "completed_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "exercise_questions",
+      "file": "3-5-1-chen-attributes-exercise_questions.svg",
+      "attributes": [
+        "id",
+        "exercise_id",
+        "answer_type",
+        "prompt",
+        "sign_id",
+        "target_word",
+        "answer_config",
+        "xp_value",
+        "sort_order",
+        "active"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "exercise_revisions",
+      "file": "3-5-1-chen-attributes-exercise_revisions.svg",
+      "attributes": [
+        "id",
+        "exercise_id",
+        "revision",
+        "questions",
+        "created_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "exercise_unlocks",
+      "file": "3-5-1-chen-attributes-exercise_unlocks.svg",
+      "attributes": [
+        "enrollment_id",
+        "exercise_id",
+        "unlocked_at"
+      ],
+      "primaryKey": [
+        "enrollment_id",
+        "exercise_id"
+      ]
+    },
+    {
+      "table": "exercises",
+      "file": "3-5-1-chen-attributes-exercises.svg",
+      "attributes": [
+        "id",
+        "lesson_id",
+        "title",
+        "sort_order",
+        "is_required",
+        "is_published"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "learner_hearts",
+      "file": "3-5-1-chen-attributes-learner_hearts.svg",
+      "attributes": [
+        "user_id",
+        "hearts",
+        "regenerated_at"
+      ],
+      "primaryKey": [
+        "user_id"
+      ]
+    },
+    {
+      "table": "lesson_progress",
+      "file": "3-5-1-chen-attributes-lesson_progress.svg",
+      "attributes": [
+        "enrollment_id",
+        "lesson_id",
+        "perfected_at",
+        "started_at",
+        "completed_at"
+      ],
+      "primaryKey": [
+        "enrollment_id",
+        "lesson_id"
+      ]
+    },
+    {
+      "table": "lesson_signs",
+      "file": "3-5-1-chen-attributes-lesson_signs.svg",
+      "attributes": [
+        "lesson_id",
+        "sign_id",
+        "sort_order"
+      ],
+      "primaryKey": [
+        "lesson_id",
+        "sign_id"
+      ]
+    },
+    {
+      "table": "lessons",
+      "file": "3-5-1-chen-attributes-lessons.svg",
+      "attributes": [
+        "id",
+        "unit_id",
+        "title",
+        "content",
+        "sort_order",
+        "xp_reward",
+        "is_published"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "practice_round_questions",
+      "file": "3-5-1-chen-attributes-practice_round_questions.svg",
+      "attributes": [
+        "revision_id",
+        "round_id",
+        "question_index",
+        "question_id"
+      ],
+      "primaryKey": [
+        "round_id",
+        "question_index"
+      ]
+    },
+    {
+      "table": "practice_rounds",
+      "file": "3-5-1-chen-attributes-practice_rounds.svg",
+      "attributes": [
+        "id",
+        "user_id",
+        "completed_at",
+        "created_at",
+        "invalidated_at",
+        "heart_restored"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "practice_submissions",
+      "file": "3-5-1-chen-attributes-practice_submissions.svg",
+      "attributes": [
+        "id",
+        "round_id",
+        "question_index",
+        "selected_option_id",
+        "is_correct",
+        "submitted_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "profile_achievements",
+      "file": "3-5-1-chen-attributes-profile_achievements.svg",
+      "attributes": [
+        "user_id",
+        "achievement_id",
+        "unlocked_at"
+      ],
+      "primaryKey": [
+        "user_id",
+        "achievement_id"
+      ]
+    },
+    {
+      "table": "profiles",
+      "file": "3-5-1-chen-attributes-profiles.svg",
+      "attributes": [
+        "id",
+        "display_name",
+        "role",
+        "timezone",
+        "avatar",
+        "featured_achievements",
+        "leaderboard_visible",
+        "created_at",
+        "updated_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "question_options",
+      "file": "3-5-1-chen-attributes-question_options.svg",
+      "attributes": [
+        "id",
+        "question_id",
+        "option_text",
+        "sign_id",
+        "is_correct",
+        "sort_order",
+        "active"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "question_responses",
+      "file": "3-5-1-chen-attributes-question_responses.svg",
+      "attributes": [
+        "id",
+        "attempt_id",
+        "question_id",
+        "selected_option_id",
+        "answer_payload",
+        "is_correct",
+        "model_version",
+        "recognition_confidence",
+        "submitted_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "sign_images",
+      "file": "3-5-1-chen-attributes-sign_images.svg",
+      "attributes": [
+        "id",
+        "sign_id",
+        "image_path",
+        "label",
+        "alt_text",
+        "sort_order",
+        "created_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "signs",
+      "file": "3-5-1-chen-attributes-signs.svg",
+      "attributes": [
+        "id",
+        "gloss",
+        "meaning",
+        "category",
+        "instructions",
+        "demo_path",
+        "media_previews",
+        "is_published",
+        "created_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "units",
+      "file": "3-5-1-chen-attributes-units.svg",
+      "attributes": [
+        "id",
+        "course_id",
+        "title",
+        "sort_order",
+        "is_published"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "table": "xp_awards",
+      "file": "3-5-1-chen-attributes-xp_awards.svg",
+      "attributes": [
+        "id",
+        "enrollment_id",
+        "lesson_id",
+        "exercise_id",
+        "attempt_id",
+        "question_id",
+        "source",
+        "amount",
+        "awarded_at"
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    }
+  ]
+}

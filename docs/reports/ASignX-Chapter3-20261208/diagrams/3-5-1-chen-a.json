@@ -1,0 +1,166 @@
+{
+  "title": "3.5.1 Chen ERD A: Content and Sign Media",
+  "ownedTables": [
+    "courses",
+    "units",
+    "lessons",
+    "lesson_signs",
+    "exercises",
+    "exercise_questions",
+    "question_options",
+    "signs",
+    "sign_images"
+  ],
+  "relationships": [
+    {
+      "name": "units",
+      "f": {
+        "name": "units_course_id_courses_id_fk",
+        "columns": [
+          "course_id"
+        ],
+        "target": "courses",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "lessons",
+      "f": {
+        "name": "lessons_unit_id_units_id_fk",
+        "columns": [
+          "unit_id"
+        ],
+        "target": "units",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "lesson_signs",
+      "f": {
+        "name": "lesson_signs_lesson_id_lessons_id_fk",
+        "columns": [
+          "lesson_id"
+        ],
+        "target": "lessons",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "lesson_signs",
+      "f": {
+        "name": "lesson_signs_sign_id_signs_id_fk",
+        "columns": [
+          "sign_id"
+        ],
+        "target": "signs",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "restrict"
+      }
+    },
+    {
+      "name": "exercises",
+      "f": {
+        "name": "exercises_lesson_id_lessons_id_fk",
+        "columns": [
+          "lesson_id"
+        ],
+        "target": "lessons",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "exercise_questions",
+      "f": {
+        "name": "exercise_questions_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "exercise_questions",
+      "f": {
+        "name": "exercise_questions_sign_id_signs_id_fk",
+        "columns": [
+          "sign_id"
+        ],
+        "target": "signs",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "restrict"
+      }
+    },
+    {
+      "name": "question_options",
+      "f": {
+        "name": "question_options_question_id_exercise_questions_id_fk",
+        "columns": [
+          "question_id"
+        ],
+        "target": "exercise_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "question_options",
+      "f": {
+        "name": "question_options_sign_id_signs_id_fk",
+        "columns": [
+          "sign_id"
+        ],
+        "target": "signs",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "restrict"
+      }
+    },
+    {
+      "name": "sign_images",
+      "f": {
+        "name": "sign_images_sign_id_signs_id_fk",
+        "columns": [
+          "sign_id"
+        ],
+        "target": "signs",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    }
+  ]
+}

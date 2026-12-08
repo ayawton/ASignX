@@ -1,0 +1,61 @@
+classDiagram
+ class Profile["Profile"]
+ class Profile {
+  +UUID id
+  +string role
+ }
+ class Enrollment["Enrollment"]
+ class Enrollment {
+  +UUID id
+  +UUID userId / courseId
+ }
+ class Revision["ExerciseRevision"]
+ class Revision {
+  +UUID exerciseId
+  +integer revision
+  +JSON questions
+ }
+ class Attempt["ExerciseAttempt"]
+ class Attempt {
+  +UUID enrollmentId / revisionId
+  +JSON state / boolean replay
+ }
+ class State["CurriculumAttempt interface"]
+ class State {
+  <<interface>>
+  +string[] queue / resolved
+  +integer version
+  +boolean completed
+ }
+ class Response["QuestionResponse"]
+ class Response {
+  +UUID attemptId
+  +text questionId
+  +JSON answerPayload
+ }
+ class XP["XpAward"]
+ class XP {
+  +UUID attemptId (nullable)
+  +string source / integer amount
+ }
+ class Runtime["Learning runtime module"]
+ class Runtime {
+  <<module>>
+  +startLearningAttempt()
+  +answerLearningAttempt()
+  +continueLearningAttempt()
+ }
+ class Grading["Grading module"]
+ class Grading {
+  <<module>>
+  +gradeCurriculumAnswer()
+  +learnerQuestion()
+ }
+ Profile "1" --> "0..*" Enrollment
+ Enrollment "1" --> "0..*" Attempt
+ Revision "1" --> "0..*" Attempt : pinned
+ Attempt --> State : 1 saved JSON state
+ Attempt "1" --> "0..*" Response
+ Attempt "0..1" --> "0..*" XP
+ Runtime --> Attempt : creates / reads / updates
+ Runtime --> Grading : delegates

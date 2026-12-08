@@ -8,9 +8,9 @@ import {courseCoverage,courseCover,learningRows,readLearningCatalog} from './lea
 import {createLearningRecognition} from './learningRecognition.js';
 type Tx=TransactionSql<{}>;
 const safe=(fn:any)=>async(req:any,res:any,next:any)=>{try{await fn(req,res,next)}catch(e){const message=e instanceof Error?e.message:'Learning request failed.';
- const status=message.endsWith('_unavailable')?404:message==='no_hearts'?423:message.startsWith('invalid_')?400:
+ const status=message.endsWith('_unavailable')||message==='practice_exercises_required'?404:message==='no_hearts'?423:message.startsWith('invalid_')?400:
  /conflict|locked|stale|pending|feedback|finished|already|unsupported|material_only|unpublished|exceeded|deferred|archive_|migration_required/.test(message)?409:0;
- if(status)res.status(status).json({error:message==='sequence_media_migration_required'?'Apply the latest database migration before publishing aligned sequencing questions.':message});else next(e);}};
+ if(status)res.status(status).json({error:message==='practice_exercises_required'?'Answer the exercises and complete a lesson first to get practice questions.':message==='sequence_media_migration_required'?'Apply the latest database migration before publishing aligned sequencing questions.':message});else next(e);}};
 
 export async function completeLearningMaterial(tx:Tx,user:string,id:string){
  const [row]=await tx`select l.*,u.sort_order as unit_order,e.id as enrollment_id from lessons l join units u on u.id=l.unit_id join courses c on c.id=u.course_id
@@ -129,7 +129,7 @@ function createLearningPractice(sql:Sql){
    join lessons l on l.id=x.lesson_id join units u on u.id=l.unit_id
    join courses c on c.id=u.course_id join enrollments e on e.course_id=c.id join lesson_progress p on p.lesson_id=l.id and p.enrollment_id=e.id
    where e.user_id=${user} and p.completed_at is not null and q.active and q.answer_type='multiple_choice' and x.is_published and l.is_published and u.is_published and c.is_published order by random() limit 3`;
-  if(!seen.length)throw Error('practice_unavailable');
+  if(!seen.length)throw Error('practice_exercises_required');
   const [round]=await tx`insert into practice_rounds(user_id) values(${user}) returning *`;
   for(let i=0;i<3;i++)await tx`insert into practice_round_questions(round_id,question_index,question_id,revision_id) values(${round!.id},${i},${seen[i%seen.length]!.id},${seen[i%seen.length]!.revision_id})`;
   return {round:await view(tx,round!),hearts};

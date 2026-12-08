@@ -3,7 +3,7 @@ import { createBrowserFrameStream } from './browserFrameStream'
 import { initialWordState, shouldAcceptWholeSign, wordComposer } from './wordComposer'
 
 export default function useRecognition(video, sessionKey, onRecognized) {
- const [state, setState] = useState({ status: 'off', hands: [], readings: [], error: '' })
+ const [state, setState] = useState({ status: 'off', hands: [], readings: [], landmarks: [], error: '' })
  const [history, setHistory] = useState([])
  const [composition, dispatch] = useReducer(wordComposer, initialWordState)
  const streamRef = useRef(null)
@@ -16,9 +16,9 @@ export default function useRecognition(video, sessionKey, onRecognized) {
  useEffect(() => {
   if (!video) return
   const stream = createBrowserFrameStream(video, {
-   onState: (status, error = '') => setState({ status, hands: [], readings: [], error }),
+   onState: (status, error = '') => setState({ status, hands: [], readings: [], landmarks: [], error }),
    onResult: data => {
-    setState({ ...data, status: 'ready', error: '' })
+    setState({ ...data, landmarks: data.landmarks ?? [], status: 'ready', error: '' })
     if (data.emissions.length) {
      const now = performance.now()
      const signs = data.emissions.map(item => ({ ...item, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }))
@@ -55,8 +55,8 @@ export default function useRecognition(video, sessionKey, onRecognized) {
   gateRef.current = { pending: '', lastLetterAt: null }
   dispatch({ type: 'clear' })
   setHistory([])
-  setState(previous => ({ ...previous, readings: [], dynamic: null }))
+  setState(previous => ({ ...previous, readings: [], landmarks: [], dynamic: null }))
   streamRef.current?.clear()
  }
- return { ...(video ? state : { status: 'off', hands: [], readings: [], error: '' }), history, pendingText: composition.pending, pendingLetters: composition.pendingLetters, accepted: composition.accepted, sentenceWords: composition.sentenceWords, sentences: composition.sentences, revision: composition.revision, wordFull: composition.full, finishSentence: (text, revision = composition.revision) => dispatch({ type: 'sentence', text, revision }), finishWord: (text, revision = composition.revision, joinPrevious = 0) => dispatch({ type: 'finish', text, revision, joinPrevious }), clear }
+ return { ...(video ? state : { status: 'off', hands: [], readings: [], landmarks: [], error: '' }), history, pendingText: composition.pending, pendingLetters: composition.pendingLetters, accepted: composition.accepted, sentenceWords: composition.sentenceWords, sentences: composition.sentences, revision: composition.revision, wordFull: composition.full, finishSentence: (text, revision = composition.revision) => dispatch({ type: 'sentence', text, revision }), finishWord: (text, revision = composition.revision, joinPrevious = 0) => dispatch({ type: 'finish', text, revision, joinPrevious }), clear }
 }

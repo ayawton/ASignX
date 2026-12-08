@@ -1,0 +1,15 @@
+flowchart TB
+ admin["Verified administrator / Backend role enforcement"]
+ draft["Create or import a draft / Course > units > lessons > exercises"]
+ edit["Edit questions and media / Stable IDs / published signs"]
+ review["Review publication / Parents / media / targets / XP budget"]
+ valid{"Validation issues? / Report actionable errors"}
+ publish["Confirm and publish / Revalidate; one atomic transaction"]
+ available["Published content available / New attempts use latest revision / Old attempts keep pinned revision"]
+ admin -->|"authorized"| draft
+ draft -->|"author"| edit
+ edit -->|"review"| review
+ review -->|"check"| valid
+ valid -->|"yes; correct"| edit
+ valid -->|"no; confirm"| publish
+ publish -->|"commit"| available

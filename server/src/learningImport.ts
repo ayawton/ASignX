@@ -25,8 +25,19 @@ export function createLearningImport(sql:Sql,verifyTargets=verifyCurriculumTarge
     and not exists(select 1 from learning_archive_20261202.courses old where old.id=c.id) for update`;
     if(!course)throw Error('Only an unpublished draft course can receive imported units.');title=course.title;description=course.description??'';}
    const cover=importCover(request),signs=await tx`select id,gloss,demo_path from signs where is_published order by gloss`;
+   const needsImages=plan.units.some(u=>u.lessons.some(l=>l.exercises.some(e=>e.questions.some(q=>[...q.items,...(q.references??[])].some(i=>i.kind==='image')))));
+   const images=needsImages?await tx`select i.id,i.sign_id,i.image_path,i.sort_order,s.gloss from sign_images i join signs s on s.id=i.sign_id where s.is_published order by s.gloss,i.sort_order,i.id`:[];
    function sign(label:string,line:number){const matches=signs.filter(s=>s.gloss.toLowerCase()===label.toLowerCase()),match=matches.find(s=>s.gloss===label)??(matches.length===1?matches[0]:null);if(!match)throw new ImportError('Choose an unambiguous published sign: '+label,line);return match;}
-   function media(ref:MediaRef,line:number,label:string){if(ref.kind==='text')return {label:ref.value,videoPath:null,signId:null};const s=sign(ref.value,line);if(!s.demo_path)throw new ImportError('A video reference needs a published sign video: '+ref.value,line);return {label,videoPath:String(s.demo_path),signId:String(s.id)};}
+   function media(ref:MediaRef,line:number,label:string){
+    if(ref.kind==='text')return {label:ref.value,videoPath:null,signId:null};
+    if(ref.kind==='image'){
+     const index=/^(.*?)\s*#([1-9]\d*)$/.exec(ref.value),s=sign(index?index[1]!.trim():ref.value,line),matches=images.filter(i=>i.sign_id===s.id);
+     const image=index?matches[Number(index[2])-1]:matches.length===1?matches[0]:null;
+     if(!image)throw new ImportError('Choose a published sign image, using SIGN #1 when there are multiple images: '+ref.value,line);
+     return {label:String(s.gloss).toUpperCase(),videoPath:null,signId:String(s.id),imagePath:String(image.image_path),imageId:String(image.id)};
+    }
+    const s=sign(ref.value,line);if(!s.demo_path)throw new ImportError('A video reference needs a published sign video: '+ref.value,line);return {label,videoPath:String(s.demo_path),signId:String(s.id)};
+   }
    const units=plan.units.map((u,ui)=>({title:u.title,id:stable(`${request}:unit:${ui}`),lessons:u.lessons.map((l,li)=>{
     const all=l.exercises.flatMap(e=>e.questions),automatic=all.map((q,i)=>({q,i})).filter(({q})=>q.xp===undefined);
     const remaining=l.xp_reward-all.reduce((n,q)=>n+(q.xp??0),0);
@@ -47,6 +58,16 @@ export function createLearningImport(sql:Sql,verifyTargets=verifyCurriculumTarge
       if(q.type==='matching'){
        const items=q.pairs.flatMap((p,j)=>['left','right'].map(side=>{const m=media(p[side as 'left'|'right'],q.line,`${side==='left'?'Sign':'Video'} ${j+1}`);return {id:stable(prefix+':'+side+':'+j),label:m.label,videoPath:m.videoPath};}));
        return {...base,type:'matching',items,pairs:q.pairs.map((_,j)=>({left:items[j*2]!.id,right:items[j*2+1]!.id}))};
+      }
+      if(q.mode==='signs_to_letters'||q.mode==='letters_to_signs'){
+       const tile=(ref:MediaRef,j:number,kind:string)=>{
+        const m=media(ref,q.line,ref.kind==='video'?String(sign(ref.value,q.line).gloss).toUpperCase():ref.value.toUpperCase());
+        if(m.signId)linked.add(m.signId);
+        return {id:stable(prefix+':'+kind+':'+j),...m};
+       };
+       const items=q.items.map((ref,j)=>tile(ref,j,'item')),references=q.references!.map((ref,j)=>tile(ref,j,'reference'));
+       if(q.order!.some((n,j)=>items[n-1]!.label!==references[j]!.label))throw new ImportError('The correct item order must match the letters represented by the references.',q.line);
+       return {...base,type:'sequencing',mode:q.mode,items,references,orderedItemIds:q.order!.map(n=>items[n-1]!.id)};
       }
       const items=q.items.map((ref,j)=>({id:stable(prefix+':item:'+j),...media(ref,q.line,`Video ${j+1}`)}));
       return {...base,type:'sequencing',promptVideoPath,items,orderedItemIds:q.order!.map(n=>items[n-1]!.id)};

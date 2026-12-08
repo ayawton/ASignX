@@ -26,7 +26,23 @@ export function validateCurriculumRevision(questions:CurriculumQuestion[]) {
       ||!unique(q.pairs.map(p=>p.left))||!unique(q.pairs.map(p=>p.right))
       ||q.pairs.some(p=>!items.some(i=>i.id===p.left)||!items.some(i=>i.id===p.right))
       ||!items.some(i=>i.videoPath))fail();
-   }else if(!Array.isArray(q.orderedItemIds)||q.orderedItemIds.length<2||q.orderedItemIds.length>20
+   }else if(q.mode==='signs_to_letters'||q.mode==='letters_to_signs'){
+    const refs=q.references;
+    if(!Array.isArray(q.orderedItemIds)||q.orderedItemIds.length<2||q.orderedItemIds.length>20||!unique(q.orderedItemIds)
+      ||q.orderedItemIds.length!==items.length||q.orderedItemIds.some(id=>!items.some(i=>i.id===id))
+      ||!Array.isArray(refs)||refs.length!==items.length||refs.some(i=>!i||typeof i!=='object')||!unique(refs.map(i=>i.id)))fail();
+    const media=(i:any)=>Boolean(i.videoPath||i.imagePath);
+    for(const i of [...items,...refs!]){
+     if(typeof i.label!=='string'||!/^[A-Z]$/.test(i.label)||Boolean(i.videoPath)&&Boolean(i.imagePath))fail();
+     if(i.videoPath&&(typeof i.videoPath!=='string'||i.videoPath.length>300))fail();
+     if(i.imagePath||i.imageId){
+      if(typeof i.imageId!=='string'||!/^[0-9a-f-]{36}$/i.test(i.imageId)||typeof i.imagePath!=='string'
+       ||!new RegExp(`^signs/[0-9a-f-]{36}/${i.imageId}[.](png|jpg|webp)$`,'i').test(i.imagePath))fail();
+     }
+    }
+    if(items.some(i=>media(i)!==(q.mode==='letters_to_signs'))||refs!.some(i=>media(i)!==(q.mode==='signs_to_letters'))
+     ||q.orderedItemIds.some((id,index)=>items.find(i=>i.id===id)!.label!==refs![index]!.label))fail();
+   }else if((q.mode!==undefined&&q.mode!=='free_order')||q.references?.length||!Array.isArray(q.orderedItemIds)||q.orderedItemIds.length<2||q.orderedItemIds.length>20
       ||!unique(q.orderedItemIds)||q.orderedItemIds.some(id=>!items.some(i=>i.id===id))
       ||!(q.promptVideoPath||q.orderedItemIds.every(id=>items.find(i=>i.id===id)?.videoPath)))fail();
   }else fail();

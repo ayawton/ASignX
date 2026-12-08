@@ -4,6 +4,33 @@ The user selected free hosting options on 16 November 2026. The user subsequentl
 
 ## Live release
 
+### Relational guest startup image
+
+The API image builds an empty relational guest database during Docker build and
+sets `ASIGNX_FINAL_GUEST_TEMPLATE=/app/final-guest-template.tar.gz`. The runtime
+loads that schema before copying published catalog data. It does not replay the
+historical migrations on the first hosted guest request. The legacy
+`ASIGNX_GUEST_TEMPLATE` remains separate for older source databases. Rebuild the
+API image after schema changes; do not point the final variable at the legacy
+template. Neither archive contains accounts, learner records or credentials.
+
+On 4 December 2026, hosted guest creation returned HTTP 502 through both Vercel
+and the direct Railway API while database readiness succeeded. Runtime logs
+showed repeated API startup messages, without an explicit crash reason. The
+startup improvement was deployed as `8402739e-550e-468d-aa47-30bb4bf5579e`;
+Railway reports SUCCESS. Its remote Docker build generated the relational
+template. Hosted guest creation then returned 201; session, profile, dashboard,
+catalog, hearts and progress returned 200, and cleanup returned 204. All 105
+server tests passed before rollout. These observations confirm restored guest
+access; they do not establish an out-of-memory root cause.
+
+The existing API service uses root directory `/server`. CLI source uploads must
+therefore contain a `server/` directory holding the isolated API build context.
+Uploading the bare context at the archive root fails before building and does
+not replace the running deployment. Keep environment files, credentials, local
+dependencies and model files out of the upload. The source change must be
+committed before a future Git-based redeployment can retain the fix.
+
 Frontend: https://asignx.vercel.app
 
 API: https://api-production-e7cc8e41.up.railway.app

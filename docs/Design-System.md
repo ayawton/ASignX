@@ -202,14 +202,19 @@ Status: Pending consistency review | Added: 30 November 2026
 Source: user-approved inset/radius relationship
 Scope: inset course, graphic choice, question, outline and form cards
 
-For a squircle card containing another inset squircle card, use
-**outer radius = padding + inner radius**. Keep inset and inner radius in shared
-variables (`--nested-inset`, `--nested-inner-radius`) and derive the outer radius
-with `calc()`. CourseCard uses a 20px inset and 12px cover radius (32px outer);
-graphic layout choices use 12px inset and 8px inner radius (20px outer).
-This revises fixed-radius directly nested containers;
-standalone buttons, circular badge art and edge-to-edge dialog sections retain
-their own geometry. New nested cards must follow the same relationship.
+Choose the outside radius first. The active formula is now
+**inner radius = max(outside radius - padding - border width, outside radius / 2)**.
+Use the actual inset and parent border width. Do not enlarge an outside radius
+to accommodate a preferred inside radius. Keep the variables shared:
+`--nested-outer-radius`, `--nested-inset`, `--nested-border` and derived
+`--nested-inner-radius`. Course cards retain 32px outside, 20px padding and 1px
+border, giving 16px inside; graphic choices retain 20px outside, 12px padding
+and 1px border, giving 10px inside. Independent controls and circular artwork
+retain their own geometry.
+
+Status: Pending consistency review | Revised: 7 December 2026
+Source: Xian's explicit outer-first formula and half-radius minimum
+Supersedes: outside = padding + inside, and the zero-minimum inset formula below.
 
 **Pending consistency review — 30 November 2026**
 Source: user's correction that the course editor outer corners are too curved
@@ -227,7 +232,7 @@ Choose the question card's outer radius first: `--radius-control` (12px), replac
 the previous 16px + 12px = 28px calculation. Its flush header matches the parent's
 12px top corners; a collapsed header matches all four corners. Preserve body
 padding and independent control radii. For directly inset decorative surfaces,
-derive **inner radius = max(0, outer radius − padding)**; do not enlarge the outer
+derive **inner radius = max(outer radius - padding - border width, outer radius / 2)**; do not enlarge the outer
 card to accommodate an inner radius. Flush surfaces have no inset to subtract.
 
 Both the collection/deletion and nested-geometry rules remain pending until a
@@ -1544,3 +1549,113 @@ Generate missing preview(s), disabled during other saves or unsaved image edits.
 Show queued/retry notices using the editor's existing status/error treatment.
 The media viewer retains its fixed frame, blur-up transition, reduced-motion
 support, skeleton fallback and normal playback controls.
+
+
+## Aligned sequencing positions
+
+Status: Pending consistency review | Added: 6 December 2026
+Source: Xian approval of the aligned signs/letters sample
+Scope: learner exercise player and administrator question editor
+
+Use the existing white, navy and blue exercise treatment. Show a fixed reference
+above each numbered answer space. Keep hand media centered with contain sizing,
+blur-up previews and normal video controls. Videos autoplay muted and loop.
+Retain readable media widths on small screens with a horizontally scrollable
+position row, rather than shrinking signs into thumbnails. Keep the answer bank
+below the row and do not add decorative header pills.
+
+Dragging uses a dedicated handle, leaving video controls usable. Selecting a tile
+and then a space must work with taps and keyboard activation. Show selected and
+target states in blue, announce placements, and preserve focus after moves. Allow
+swapping, returning and resetting tiles before Check answer. Do not reveal
+correctness while arranging. Keep Check answer unavailable until every position
+is filled and no media has a known loading error. Media captions and alt text must
+not reveal the private letter for sign answer tiles.
+
+The editor offers free order, signs to letters, and letters to signs. Aligned
+positions select published alphabet sign media and derive the letter from that
+sign; avoid requiring administrators to enter duplicate answer keys manually.
+
+
+## Welcoming authentication layout
+
+Status: Pending consistency review | Added: 7 December 2026
+Source: Xian selection of the Welcoming authentication sample
+Scope: login, registration, password recovery/reset, email confirmation and guest entry
+Supersedes: public marketing header/footer and centered standalone auth form layout
+
+Use a pale blue branding panel alongside a focused white form region. Reuse the
+actual ASignX logo and decorative hand artwork; the artwork is not an ASL lesson.
+Keep one heading, brief supporting copy and one primary action. Login offers a
+separate outlined Try as a guest action and a quiet registration link. Place
+Forgot password beside the password field, before the submit action. Remove
+redundant helper paragraphs, header pills, feature cards and marketing navigation.
+Use the shared button, input, focus and radius tokens. Password visibility must
+remain keyboard accessible. Keep errors, resend controls, recovery instructions
+and safe return destinations. Confirmation and guest initialization use shared
+skeletons. Login/logout success remains communicated by redirect alone.
+
+At narrow widths, collapse the branding panel to a logo row, hide decorative
+artwork, retain Back to home and place the form below with 24px side clearance.
+Allow the registration and recovery forms to scroll naturally at short heights.
+
+## Welcoming auth illustration and control shapes
+
+Status: Pending consistency review | Added: 7 December 2026
+Source: Xian approval of the updated two-person Welcoming sample
+Scope: shared authentication layout and form controls
+Supersedes: the small single-hand illustration in the initial Welcoming layout
+
+Use the decorative two-person communication illustration at a readable size in
+the pale blue panel. Keep the actual ASignX logo and the copy A little progress,
+every day / Build confidence, one sign at a time. The image is decorative, with
+empty alt text, and must not be presented as an instructional ASL demonstration.
+Reserve its dimensions and hide the decorative panel content on mobile.
+
+Inputs, buttons and button-style links use corner-shape: squircle with the shared
+radius tokens. Nested controls follow inner = max(outer - padding - border,
+outer / 2). Browsers without corner-shape retain the shared border-radius fallback.
+
+Motion proposal, pending user choice: keep the illustration static, fade the old
+form out over 140ms, then fade/slide the new form 18px into place over 280ms;
+reverse direction for return to login. Honour reduced motion. The standalone
+auth-motion-preview.html demonstrates this proposal, with pause/manual controls.
+Do not auto-switch the actual authentication pages. Preview forms do not submit
+credentials. The real login/register routing has not been animated yet.
+
+## Authentication field spacing
+
+Status: Pending consistency review | Added: 7 December 2026
+Source: Xian correction of excessive label-to-input spacing in the motion preview
+Scope: shared auth forms and authentication motion preview
+Supersedes: combined label gap and input/password-wrapper top margins
+
+Use one 6px gap between a field label and its input or password wrapper. Remove
+input and wrapper top margins so inherited flex gaps cannot double the spacing.
+Keep the 20px spacing between fields and the existing input/button dimensions.
+
+## Login and registration transition
+
+Status: Pending consistency review | Added: 7 December 2026
+Source: Xian approval to implement the authentication motion preview
+Scope: real login/register links in the shared authentication layout
+Supersedes: preview-only motion proposal above
+
+On ordinary login/register link activation, fade/slide the outgoing form 12px over
+140ms, navigate with its full safe query string, then fade/slide the incoming form
+18px over 280ms. Reverse direction when returning to login. Keep the illustration
+and surrounding shell still. Animate the form itself without cloning its fields.
+Focus the incoming heading for keyboard and screen-reader orientation. Honour
+reduced motion with immediate navigation; browsers without animation support
+navigate normally. Preserve modified clicks/new tabs and browser history. Abort
+pending animation on unmount so it cannot trigger a late navigation. The actual
+pages never auto-switch; only the standalone preview loops.
+
+## Authentication account-switch links
+
+Status: Pending consistency review | Added: 7 December 2026
+Source: Xian correction of the registration account-switch prompt
+Scope: login/register account-switch prompts, including the motion preview
+
+Keep introductory prompt text grey and regular weight, outside the link. Only the
+action text (Log in / Create an account) is clickable, blue and semibold.

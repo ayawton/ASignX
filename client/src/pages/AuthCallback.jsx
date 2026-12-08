@@ -1,6 +1,7 @@
+import AuthLayout from '../components/AuthLayout'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { CheckCircle2, Mail } from 'lucide-react'
+import {SkeletonBlock,SkeletonGroup} from '../components/Skeleton'
 import { confirmEmail } from '../confirmation'
 import { internalPath, supabase } from '../auth'
 import ConfirmationResend from '../components/ConfirmationResend'
@@ -23,12 +24,12 @@ export default function AuthCallback() {
   verification.current.then(() => { if (active) { setStatus('success'); setMessage('Your email is confirmed. You are ready to continue your learning journey.') } }).catch(error => { if (active) { setStatus('error'); setMessage(error.message); showErrorDialog({title:'Unable to confirm email',message:error.message}) } })
   return () => { active = false }
  }, [next])
- return <section className="container studio-section studio-page studio-confirmation-page"><div className="studio-auth-form">
-  <span className="studio-recovery-icon" aria-hidden="true">{status === 'success' ? <CheckCircle2 size={26} /> : <Mail size={26} />}</span>
+ return <AuthLayout>
   <h1>{status === 'success' ? 'Email confirmed.' : status === 'error' ? 'Let’s confirm your email.' : 'Confirming your email…'}</h1>
+  {status==='loading'&&<SkeletonGroup label="Checking your confirmation link." className="auth-verification-skeleton"><SkeletonBlock height={16}/><SkeletonBlock height={16} width="70%"/></SkeletonGroup>}
   <p role={status === 'error' ? 'alert' : 'status'}>{message}</p>
   {status === 'success' && <Link className="btn" to={next}>Continue learning</Link>}
   {status === 'error' && <ConfirmationResend next={next} />}
   <p><Link className="text-link" to={`/login?next=${encodeURIComponent(next)}`}>Back to log in</Link></p>
- </div></section>
+ </AuthLayout>
 }

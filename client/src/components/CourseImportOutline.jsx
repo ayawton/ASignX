@@ -19,6 +19,7 @@ function CourseImportOutline({units}) {
                         <span>Question {qi+1} · {q.type==='multiple_choice'&&q.options.length===2&&q.options[0].text==='True'&&q.options[1].text==='False'?'True / false':names[q.type]} · {q.xpValue} XP</span>
                         <MarkdownContent variant="prompt" className="question-prompt">{q.prompt}</MarkdownContent>
                         {q.promptVideoPath&&<p>Includes a sign demonstration video.</p>}
+                        {q.mode&&q.mode!=='free_order'&&<><p>Aligned sequencing: {q.mode==='signs_to_letters'?'signs to letters':'letters to signs'}</p><p>Fixed positions: {q.references.map(r=>`${r.label}${r.imagePath?' (image)':r.videoPath?' (video)':''}`).join(' · ')}</p></>}
                         {q.target&&<p>Target: {q.target}</p>}
                         {q.options&&<ul>{q.options.map(o=><li key={o.id} className={o.id===q.correctOptionId?'import-correct':''}>
                             <MarkdownContent variant="inline">{o.text}</MarkdownContent>

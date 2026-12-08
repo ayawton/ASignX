@@ -1,0 +1,26 @@
+{
+  "tables": 23,
+  "columns": 148,
+  "foreignKeys": 37,
+  "figures": 13,
+  "sections": true,
+  "noDeferredHeadings": true,
+  "allTablesInDictionary": true,
+  "mermaidSources": true,
+  "pngExports": true,
+  "structuralDdlValidation": {
+    "referenceDdlValidated": true,
+    "tables": 23,
+    "columns": 148,
+    "foreignKeys": 37,
+    "rlsTables": 23,
+    "isolated": true
+  },
+  "sourceSnapshot": "2026-12-08",
+  "hostedDatabaseQueried": false,
+  "useCaseDiagrams": 2,
+  "useCaseEditableSources": [
+    "PlantUML",
+    "Mermaid"
+  ]
+}

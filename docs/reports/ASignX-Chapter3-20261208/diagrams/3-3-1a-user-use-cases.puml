@@ -1,0 +1,51 @@
+@startuml
+left to right direction
+skinparam shadowing false
+actor "Visitor" as visitor
+actor "Registered learner" as learner
+actor "Guest learner" as guest
+actor "Supabase Auth" as auth
+rectangle "ASignX" {
+ usecase "Create an account" as register
+ usecase "Log in" as login
+ usecase "Recover account access" as reset
+ usecase "Start a guest session" as enterGuest
+ usecase "Explore published courses" as explore
+ usecase "Use ASignLive recognition" as live
+ usecase "Enroll in a course" as enroll
+ usecase "Study lesson material" as study
+ usecase "Complete exercises" as exercise
+ usecase "Practise and recover hearts" as practice
+ usecase "View progress and awards" as progress
+ usecase "View weekly leaderboard" as leaderboard
+ usecase "Manage personal profile" as profile
+ usecase "Log out or end guest session" as logout
+}
+visitor -- register
+visitor -- login
+visitor -- reset
+visitor -- enterGuest
+visitor -- explore
+visitor -- live
+auth -- register
+auth -- login
+auth -- reset
+learner -- explore
+learner -- live
+learner -- enroll
+learner -- study
+learner -- exercise
+learner -- practice
+learner -- progress
+learner -- leaderboard
+learner -- profile
+learner -- logout
+guest -- explore
+guest -- live
+guest -- enroll
+guest -- study
+guest -- exercise
+guest -- practice
+guest -- progress
+guest -- logout
+@enduml

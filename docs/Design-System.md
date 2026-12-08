@@ -1659,3 +1659,75 @@ Scope: login/register account-switch prompts, including the motion preview
 
 Keep introductory prompt text grey and regular weight, outside the link. Only the
 action text (Log in / Create an account) is clickable, blue and semibold.
+
+## Learner Overview and shared decorative illustration
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the simplified Overview sample, retaining all four stats
+Scope: learner/guest Overview and the shared authentication illustration
+Supersedes: Overview course catalog, account information rail and weekly ranking panel
+
+Keep the existing workspace shell. Place enrolled courses, lessons completed,
+learning XP and day streak immediately after the greeting. Use saved values,
+shared skeletons during loading, and an unavailable dash on failure. Follow with
+one pale-blue learning card: continue an unfinished published enrolled course,
+start an unstarted course, review a completed course, or browse lessons when
+there is no enrollment. Never invent a lesson title or progress value. Course
+links open the existing course journey, which determines the next available lesson.
+Keep ASignLearn and ASignLive explanations and working links below this card;
+course enrollment remains on the learning pages. Errors include a retry action.
+
+Reuse the transparent two-person decorative artwork with empty alt text and
+reserved dimensions. Remove image borders, backgrounds and shadows, and softly
+fade its bottom torso edge into the panel using a CSS mask. This supersedes a
+hard rectangular illustration edge. Retain character outlines. Hide the Overview
+artwork on small screens and stack feature cards; stats use a two-column grid.
+The illustration is decorative, not an instructional signing demonstration.
+
+## Overview readability, lesson details and softer artwork
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian correction of the implemented Overview against the approved sample
+Scope: learner Overview learning card; shared Overview/auth decorative artwork
+Supersedes: generic progress-only card, strongly outlined artwork and bottom CSS fade
+
+Emphasize the real course title at 30–40px semibold, next lesson number/title
+at 17–18px semibold and supporting copy at 16px with readable navy-grey contrast.
+Keep course completion counts subordinate and retain all four stats. Select the
+first available unfinished lesson from the saved ordered course hierarchy; link
+the primary action directly to that lesson. Completed courses may offer an
+available lesson for review. Fall back to the course journey when no lesson is
+available. Do not invent lesson names or bypass availability.
+
+Use the softer flat cartoon artwork with subtle colored outlines and a clean
+transparent silhouette on Overview and authentication. A fade of the old graphic
+is not a substitute for the softer artwork. Layer two pale blue cloud shapes
+behind the Overview people, confined to the artwork side of the card; keep text
+on an uncluttered pale-blue field. Clouds are decorative, aria-hidden, static and
+non-interactive. This is an explicit approved exception to the general avoidance
+of decorative backgrounds. On mobile, hide the artwork and clouds together.
+
+### Overview illustration anchoring
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian correction of the floating Overview illustration
+Supersedes: inline bottom-aligned image placement in the Overview art region
+
+Anchor the people absolutely to the bottom-right of the learning card's art
+region. Offset the image downward by 4% of its own height to absorb transparent
+asset clearance and let the card clip the lower torso edge. Keep faces and hands
+visible, with the blue clouds behind them. Do not apply this crop to auth artwork.
+
+### Approved duo asset and full illustration fit
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the cleaned cartoon duo with corrected hands and yellow rays
+Scope: Overview learning card and shared authentication artwork
+Supersedes: earlier soft mascot asset and 4% downward crop offset
+
+Use welcome-duo-approved.png, the exact approved transparent illustration with
+the straight bottom crop and three yellow accents. The Overview card has a
+420px minimum height on desktop. Contain the complete artwork within its region,
+align it to the bottom, and remove the old downward transform. Keep the blue
+clouds behind it. Authentication displays the full illustration within its panel
+width, without negative margins. Mobile continues to hide decorative artwork.

@@ -1,0 +1,31 @@
+classDiagram
+ class Registry["Registry"]
+ class Registry {
+  +sessions / semaphore
+  +create()
+  +prune()
+ }
+ class Session["Session"]
+ class Session {
+  +engine / lock / touched
+  +last_frame
+ }
+ class Recognition["Recognition"]
+ class Recognition {
+  +models / detector
+  +process()
+  +reset() / close()
+ }
+ class Models["Models"]
+ class Models {
+  +predict(kind, features)
+ }
+ class Stabilizer["Stabilizer"]
+ class Stabilizer {
+  +required / release / release_ms
+  +update(label, timestamp)
+ }
+ Registry --> Session : manages 0..*
+ Session --> Recognition : owns engine
+ Recognition --> Models : uses models
+ Recognition --> Stabilizer : stabilizes

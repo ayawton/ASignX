@@ -2,7 +2,7 @@
 .auth-welcome-panel{background:#edf4ff;padding:40px clamp(24px,4vw,64px);display:flex;flex-direction:column;min-width:0}
 .auth-welcome-panel .brand-image{width:176px;max-width:100%;height:auto}
 .auth-welcome-story{margin:auto;text-align:center;padding:48px 0;max-width:520px;width:100%}
-.auth-welcome-illustration{display:block;width:calc(100% + 32px);max-width:none;height:auto;margin:0 -16px 32px;object-fit:contain}
+.auth-welcome-illustration{display:block;width:100%;max-width:520px;height:auto;margin:0 auto 32px;object-fit:contain}
 .auth-welcome-story h2{font-size:clamp(26px,2.5vw,36px);line-height:1.25;letter-spacing:-.03em;margin:0 0 16px;font-weight:600}
 .auth-welcome-story p{color:var(--text);font-size:16px;margin:0}
 .auth-welcome-main{position:relative;padding:112px 40px 56px;display:flex;align-items:center;justify-content:center;min-width:0}
@@ -47,3 +47,9 @@
 .auth-welcome .auth-welcome-form :is(input,button,.btn){corner-shape:squircle}
 @media(max-width:760px){.auth-welcome{display:block}.auth-welcome-panel{padding:24px;background:var(--paper)}.auth-welcome-panel .brand-image{width:144px}.auth-welcome-story{display:none}.auth-welcome-main{padding:40px 24px 48px;align-items:flex-start}.auth-home-link{top:-62px;right:24px}.auth-welcome-form{max-width:400px}.auth-welcome .auth-welcome-form h1{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.auth-welcome *{animation:none;transition:none}}
+
+/* Blend the decorative torso edge into the panel while retaining figure outlines. */
+.auth-welcome-illustration{border:0;outline:0;box-shadow:none;background:transparent;border-radius:0;mask-image:linear-gradient(to bottom,#000 0%,#000 89%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 89%,transparent 100%)}
+
+/* The softer artwork has its own clean transparent silhouette; no artificial fade. */
+.auth-welcome-illustration{mask-image:none;-webkit-mask-image:none}

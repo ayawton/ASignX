@@ -1,0 +1,20 @@
+flowchart TB
+ browser["React browser client / Vite / learner / admin / guest / Frontend served by Vercel"]
+ local["Browser recognition / MediaPipe + ONNX Runtime / Live camera frames stay on device"]
+ auth["Supabase Auth / Identity / tokens / email workflows"]
+ api["Express TypeScript API / Railway Docker service / Role / ownership / evidence checks / Native postgres.js transactions"]
+ store["Supabase Storage / sign-videos / sign-images / Signed media delivery"]
+ python["Private Python FastAPI / Graded camera recognition / Text word/sentence suggestions"]
+ db["Supabase PostgreSQL / 23 application tables / RLS / Private revisions / single XP ledger"]
+ guest["Isolated guest PGlite / Published catalog snapshot / Temporary guest learner records"]
+ preview["Node preview jobs / FFmpeg video frames + Sharp / LQIP saved in signs.media_previews"]
+ browser -->|"device camera"| local
+ browser -->|"sign-in / tokens"| auth
+ browser -->|"HTTPS JSON / graded JPEG"| api
+ browser -->|"signed media"| store
+ api -->|"SQL"| db
+ api -->|"guest context"| guest
+ api -->|"private authenticated HTTP"| python
+ api -->|"enqueue"| preview
+ preview -->|"read owned media"| store
+ preview -->|"cache preview"| db

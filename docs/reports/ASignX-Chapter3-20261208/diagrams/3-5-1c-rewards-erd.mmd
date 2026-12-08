@@ -1,0 +1,106 @@
+erDiagram
+ profiles {
+  uuid id PK,FK
+  varchar_100_ display_name
+  varchar_10_ role
+  varchar_64_ timezone
+  varchar_24_ avatar
+  jsonb featured_achievements
+  boolean leaderboard_visible
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+ }
+ achievements {
+  uuid id PK
+  varchar_50_ code
+  varchar_100_ name
+  text description
+  varchar_25_ metric
+  integer threshold
+  varchar_10_ status
+  varchar_10_ icon
+  boolean is_secret
+  varchar_250_ hint
+  varchar_20_ tier
+  varchar_80_ milestone_group
+  jsonb badge_design
+ }
+ profile_achievements {
+  uuid user_id PK,FK
+  uuid achievement_id PK,FK
+  timestamp_with_time_zone unlocked_at
+ }
+ learner_hearts {
+  uuid user_id PK,FK
+  integer hearts
+  timestamp_with_time_zone regenerated_at
+ }
+ xp_awards {
+  uuid id PK
+  uuid enrollment_id FK
+  uuid lesson_id FK
+  uuid exercise_id FK
+  uuid attempt_id FK
+  text question_id FK
+  text source
+  integer amount
+  timestamp_with_time_zone awarded_at
+ }
+ auth_users {
+  uuid id PK
+ }
+ enrollments {
+  uuid id PK
+  uuid user_id FK
+  uuid course_id FK
+  timestamp_with_time_zone enrolled_at
+ }
+ lessons {
+  uuid id PK
+  uuid unit_id FK
+  varchar_150_ title
+  text content
+  integer sort_order
+  integer xp_reward
+  boolean is_published
+ }
+ exercises {
+  uuid id PK
+  uuid lesson_id FK
+  text title
+  integer sort_order
+  boolean is_required
+  boolean is_published
+ }
+ exercise_attempts {
+  uuid id PK
+  uuid enrollment_id FK
+  uuid exercise_id FK
+  uuid revision_id FK
+  jsonb state
+  boolean replay
+  boolean perfect
+  timestamp_with_time_zone started_at
+  timestamp_with_time_zone completed_at
+ }
+ exercise_questions {
+  text id PK
+  uuid exercise_id FK
+  text answer_type
+  text prompt
+  uuid sign_id FK
+  text target_word
+  jsonb answer_config
+  integer xp_value
+  integer sort_order
+  boolean active
+ }
+ auth_users ||--o| profiles : "id"
+ profiles ||--o{ profile_achievements : "user_id"
+ achievements ||--o{ profile_achievements : "achievement_id"
+ profiles ||--o| learner_hearts : "user_id"
+ enrollments ||--o{ xp_awards : "enrollment_id"
+ lessons o|--o{ xp_awards : "lesson_id"
+ exercises o|--o{ xp_awards : "exercise_id"
+ exercise_attempts o|--o{ xp_awards : "attempt_id"
+ exercise_questions o|--o{ xp_awards : "question_id"

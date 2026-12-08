@@ -1,0 +1,28 @@
+flowchart TB
+ start["Open exercise / Learner or isolated guest"]
+ access["Validate access and hearts / Enrollment / publication / unlock"]
+ run["Create or retrieve active attempt / Pin revision; reuse saved state"]
+ question["Show current question / Choice / matching / sequence / camera"]
+ submit["Submit and grade on server / Version / submission ID / evidence"]
+ result{"Correct answer? / Use pinned private answer key"}
+ right["Resolve question / Remove from unresolved queue"]
+ wrong["Deduct one heart / Requeue at tail; repeat mistakes cost"]
+ save["Persist response and queue / Atomic response and state write"]
+ done{"Every question resolved? / No percentage passing threshold"}
+ finish["Complete attempt / Idempotent XP / lesson milestones / Preserve permanent unlocks / Show final feedback and result"]
+ pause["Blocked or learner leaves / Saved state persists / Regenerate hearts or recovery practice"]
+ start -->|"start"| access
+ access -->|"eligible"| run
+ run -->|"active"| question
+ question -->|"Check answer"| submit
+ submit -->|"valid request"| result
+ result -->|"yes"| right
+ result -->|"no"| wrong
+ right -->|"save"| save
+ wrong -->|"save"| save
+ save -->|"queue state"| done
+ done -->|"yes"| finish
+ done -->|"no; Continue / hearts remain"| question
+ done -->|"no hearts"| pause
+ question -->|"leave / refresh"| pause
+ pause -->|"return later"| run

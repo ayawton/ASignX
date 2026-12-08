@@ -1,0 +1,54 @@
+classDiagram
+ class Course["Course"]
+ class Course {
+  +UUID id
+  +string title
+ }
+ class Unit["Unit"]
+ class Unit {
+  +UUID id
+  +UUID courseId
+ }
+ class Lesson["Lesson"]
+ class Lesson {
+  +UUID id
+  +UUID unitId
+  +Markdown content
+ }
+ class Exercise["Exercise"]
+ class Exercise {
+  +UUID id
+  +UUID lessonId
+  +boolean isRequired
+ }
+ class Question["ExerciseQuestion"]
+ class Question {
+  +text id
+  +string answerType
+  +JSON answerConfig
+ }
+ class Option["QuestionOption"]
+ class Option {
+  +text id
+  +text questionId
+  +boolean isCorrect
+ }
+ class Sign["Sign"]
+ class Sign {
+  +UUID id
+  +string gloss
+  +string demoPath
+ }
+ class Image["SignImage"]
+ class Image {
+  +UUID id
+  +UUID signId
+  +string imagePath
+ }
+ Course "1" --> "0..*" Unit
+ Unit "1" --> "0..*" Lesson
+ Lesson "1" --> "0..*" Exercise
+ Exercise "1" --> "0..*" Question
+ Question "1" --> "0..*" Option
+ Sign "1" --> "0..*" Image
+ Sign "0..*" -- "0..*" Lesson : lesson_signs

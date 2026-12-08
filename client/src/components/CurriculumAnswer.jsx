@@ -3,9 +3,11 @@ import { accountHeaders,api } from '../auth'
 import { createFrameStream } from '../recognition/frameStream'
 import CustomSelect from './CustomSelect'
 import SignVideo from './SignVideo'
+import AlignedSequence from './AlignedSequence'
 
 function SignItem({item,playbackGroup}) {return <div className="exercise-sign-item">{item.videoPath&&<SignVideo autoPlay loop playbackGroup={playbackGroup} path={item.videoPath} label={item.label||'Sign demonstration'}/>}<span>{item.label}</span></div>}
 export default function CurriculumAnswer({question:q,runId,disabled,onChange}) {
+ if(q.type==='sequencing'&&(q.mode==='signs_to_letters'||q.mode==='letters_to_signs'))return <AlignedSequence key={`${runId}:${q.id}`} question={q} disabled={disabled} onChange={onChange}/>
  if(q.type==='camera'||q.type==='fingerspelling')return <Capture key={`${runId}:${q.id}`} question={q} runId={runId} disabled={disabled} onChange={onChange}/>
  return <Arrange key={`${runId}:${q.id}`} question={q} disabled={disabled} onChange={onChange}/>
 }

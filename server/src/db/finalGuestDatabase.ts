@@ -1,17 +1,21 @@
 import {PGlite} from '@electric-sql/pglite';
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import type {Sql} from 'postgres';
+import {initializeFinalGuestSchema} from './finalGuestSchema.js';
 
 /** Published content only. No account, enrollment, attempt, XP or badge history
  * from the registered database is copied into a guest database. */
 export async function createFinalGuestDatabase(catalog:Sql){
- const database=new PGlite();
+ const templatePath=process.env.ASIGNX_FINAL_GUEST_TEMPLATE;
+ const database=new PGlite(templatePath?{loadDataDir:new Blob([await readFile(templatePath)])}:{});
  try{
-  await database.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
-   create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz,is_anonymous boolean default false);
-   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
-  const root=new URL('../../drizzle/',import.meta.url);
-  for(const folder of(await readdir(root)).sort())await database.exec(await readFile(new URL(folder+'/migration.sql',root),'utf8'));
+  if(!templatePath)await initializeFinalGuestSchema(database);
+  else{
+   const {rows:[schema]}=await database.query<{present:boolean}>(`select to_regclass('public.exercise_questions') is not null
+    and to_regclass('public.sign_images') is not null and exists(select 1 from information_schema.columns
+     where table_schema='public' and table_name='signs' and column_name='media_previews') as present`);
+   if(!schema?.present)throw Error('Guest template is outdated. Rebuild the API image.');
+  }
   const snapshot=await catalog.begin('isolation level repeatable read read only',async tx=>({
    courses:await tx`select * from courses where is_published`,
    signs:(await tx`select * from signs where is_published`).map(s=>({...s,media_previews:s.media_previews??{}})),

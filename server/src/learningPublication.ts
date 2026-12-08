@@ -3,6 +3,7 @@ import type {TransactionSql} from 'postgres';
 import {readLearningAdminTree} from './learningViews.js';
 import {validateCurriculumRevision} from './curriculumValidation.js';
 import {verifyCurriculumTargets} from './learningRecognition.js';
+import {sequenceMediaValidator} from './sequenceMedia.js';
 
 export async function reviewCoursePublication(tx:TransactionSql<{}>,id:string,verify=verifyCurriculumTargets){
  const tree=await readLearningAdminTree(tx,id);
@@ -17,6 +18,7 @@ export async function reviewCoursePublication(tx:TransactionSql<{}>,id:string,ve
  const signs=await tx`select id,demo_path,is_published from signs for share`;
  const signIds=new Set(signs.filter(s=>s.is_published).map(s=>s.id));
  const paths=new Set(signs.filter(s=>s.is_published&&s.demo_path).map(s=>s.demo_path));
+ const validateMedia=await sequenceMediaValidator(tx,exercises.flatMap(x=>Array.isArray(x.questions)?x.questions:[]));
  for(const u of tree.units){
   if(!u.lessons.length)add(u.id,'unit',`${u.title}: add at least one lesson.`);
   for(const l of u.lessons){
@@ -25,6 +27,7 @@ export async function reviewCoursePublication(tx:TransactionSql<{}>,id:string,ve
    let xp=0;
    for(const x of l.sessions){
     try{validateCurriculumRevision(x.questions);}catch{add(x.id,'exercise',`${x.title}: save a valid question revision.`);continue;}
+    try{validateMedia(x.questions);}catch{add(x.id,'exercise',`${x.title}: a sequencing sign is missing, unpublished or does not match its letter.`);}
     xp+=x.questions.reduce((n:number,q:any)=>n+(q.xpValue??0),0);
     const media=x.questions.flatMap((q:any)=>[q.promptVideoPath,...(q.items??[]).map((i:any)=>i.videoPath),...(q.type==='multiple_choice'?q.options.map((o:any)=>o.videoPath):[])]).filter(Boolean);
     if(media.some((p:string)=>!paths.has(p)))add(x.id,'exercise',`${x.title}: a sign video is unavailable or unpublished.`);

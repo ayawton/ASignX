@@ -1,0 +1,28 @@
+Course: ASL Aligned Sequencing - Guest Trial
+Description: Try both aligned sequencing modes with published sign videos A and B.
+
+Unit: Connect signs and letters
+Lesson: Recognize A and B
+XP: 12
+Content: |
+  Watch each sign carefully. Place letters below the signs, then try placing signs below letters.
+  Drag a tile by its handle, or select a tile and then a numbered space.
+  You may swap tiles or reset before checking your answer.
+
+Exercise: Match signs and letters
+Required: true
+Question: sequencing | Place the correct letter below each sign.
+Mode: signs_to_letters
+Reference: video: A
+Reference: video: B
+Item: text: B
+Item: text: A
+Order: 2, 1
+
+Question: sequencing | Place the correct sign below each letter.
+Mode: letters_to_signs
+Reference: text: B
+Reference: text: A
+Item: video: A
+Item: video: B
+Order: 2, 1

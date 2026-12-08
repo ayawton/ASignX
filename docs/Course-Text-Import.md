@@ -73,6 +73,49 @@ Order: 2, 1
 
 Use 2–20 items. Order lists each item number exactly once in the correct sequence. Items may instead be `text: A` and `text: B` when a `Video:` demonstration is supplied for the question. Without a question video, every item must be a video.
 
+### Aligned sequencing (signs and letters)
+
+`sequencing` also supports `Mode: signs_to_letters` and `Mode: letters_to_signs`.
+Repeated `Reference:` lines define the fixed positions from left to right. `Item:`
+lines define the answer bank. `Order:` lists the item number for each position.
+Use 2–20 positions, exactly one reference per item, and use every item once.
+
+```text
+Question: sequencing | Place a letter below each sign.
+Mode: signs_to_letters
+Reference: video: B
+Reference: image: A #1
+Item: text: A
+Item: text: B
+Order: 2, 1
+
+Question: sequencing | Place a sign below each letter.
+Mode: letters_to_signs
+Reference: text: A
+Reference: text: B
+Item: video: B
+Item: image: A #1
+Order: 2, 1
+```
+
+Media resolves from existing published alphabet signs, never arbitrary URLs. Images
+use `image: SIGN #N`, where N is the 1-based image order in the sign library. The
+index can be omitted only when that sign has exactly one image. Videos and images
+can be mixed in the same question. Letter entries must be a single A–Z letter;
+the answer must match the associated sign's letter at every position.
+
+Repeated letters use separate items, for example BOOK has four references and
+four items, including two `text: O` entries. Either O tile can fill either O
+position. The bank is shuffled for learners; no answer is prefilled. J and Z
+should use videos when motion needs to be assessed.
+
+Omit Mode (or use `free_order`) to retain the original free-order sequencing.
+Apply the latest database migration before publishing aligned questions: it
+protects media in fixed references and pinned exercise revisions. No new table
+or column is added. See `docs/samples/ASignLearn-Aligned-Sequencing-Trial.txt` for
+a small draft course requiring published A and B videos. Import, preview, save
+the draft, and publish it before trying it as a guest.
+
 ### Camera and fingerspelling
 
 ```text

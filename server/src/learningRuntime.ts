@@ -6,6 +6,7 @@ import type {CurriculumAttempt} from './curriculumAttempt.js';
 import {gradeCurriculumAnswer,learnerQuestion} from './curriculumGrading.js';
 import type {CurriculumQuestion} from './curriculumGrading.js';
 import {validateCurriculumRevision} from './curriculumValidation.js';
+import {sequenceMediaValidator} from './sequenceMedia.js';
 import {curriculumEvidence,verifyCurriculumTargets,createLearningRecognition} from './learningRecognition.js';
 type Tx=TransactionSql<{}>;
 const json=(value:unknown)=>JSON.stringify(value);
@@ -28,7 +29,8 @@ export async function saveLearningRevision(tx:Tx,id:string,expected:number,quest
  if(publish){
   if(!exercise.lesson_published||!exercise.unit_published||!exercise.course_published)throw Error('ancestor_unpublished');
   await verify(questions);
-  const paths=new Set(questions.flatMap(q=>[q.promptVideoPath,...(q.items??[]).map(i=>i.videoPath),...(q.type==='multiple_choice'?q.options.map(o=>o.videoPath):[])]).filter(Boolean));
+  (await sequenceMediaValidator(tx,questions))(questions);
+  const paths=new Set(questions.flatMap(q=>[q.promptVideoPath,...(q.items??[]).map(i=>i.videoPath),...(q.type==='sequencing'?(q.references??[]).map(i=>i.videoPath):[]),...(q.type==='multiple_choice'?q.options.map(o=>o.videoPath):[])]).filter(Boolean));
   for(const path of paths){const [sign]=await tx`select id from signs where demo_path=${path!} and is_published`;if(!sign)throw Error('media_unavailable');}
   const [other]=await tx`select coalesce(sum((q->>'xpValue')::bigint),0) as amount from exercises x
    join lateral(select questions from exercise_revisions where exercise_id=x.id order by revision desc limit 1)v on true,

@@ -1,3 +1,4 @@
+import AuthLayout from '../components/AuthLayout'
 import { showErrorDialog } from '../data/errorDialog'
 import { showSuccessToast } from '../data/successToast'
 import { useState } from 'react'
@@ -44,8 +45,7 @@ function Auth({ register = false }) {
    }
   } catch (error) { showErrorDialog({message:error.message}); setMessage(error.message) } finally { setBusy(false) }
  }
- return <section className="container studio-auth">
-  <div className="studio-auth-form"><h1>{register ? 'Start something good.' : 'A fresh start.'}</h1><p>{register ? 'Create your account to keep your learning journey in one place. All four fields are required.' : 'Choose a new password to get back to your learning journey.'}</p>
+ return <AuthLayout><h1>{register ? 'Create your account' : 'Choose a new password'}</h1><p>{register ? 'Keep your ASL learning journey in one place.' : 'Use a unique password with at least 8 characters.'}</p>
    {register && registeredEmail ? <div className="studio-auth-message" role="status">
     <h2>Check your email.</h2><p>If this address is eligible, a confirmation link has been sent to <strong>{registeredEmail}</strong>. Open it to confirm your account, then log in.</p><p>Check your spam folder if you don’t see the message.</p>
     <ConfirmationResend key={registeredEmail} email={registeredEmail} next={next} />
@@ -53,16 +53,15 @@ function Auth({ register = false }) {
     <button className="text-link studio-registration-retry" type="button" onClick={() => { setRegisteredEmail(''); setMessage('') }}>Use another email address</button>
    </div> : <form onSubmit={submit} aria-busy={busy}>
     {register && <>
-     <label>Display name<input name="name" required maxLength={100} pattern=".*\S.*" autoComplete="nickname" aria-describedby="register-name-help" placeholder="What should we call you?" /><small id="register-name-help">The name shown on your profile. Up to 100 characters.</small></label>
-     <label>Email address<input name="email" required type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" /><small>Use an email address you can access for account confirmation.</small></label>
+     <label>Display name<input name="name" required maxLength={100} pattern=".*\S.*" autoComplete="nickname" aria-describedby="register-name-help" placeholder="What should we call you?" /><small id="register-name-help">Shown on your profile.</small></label>
+     <label>Email address<input name="email" required type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" /></label>
     </>}
-    <label>Password<div className="studio-password"><input name="password" required minLength={8} type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters" /><button type="button" tabIndex={-1} onClick={() => setShow(value => !value)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? 'Hide' : 'Show'}</button></div>{register && <small>Use at least 8 characters. Choose a longer, unique password.</small>}</label>
-    {register && <label>Confirm password<div className="studio-password"><input name="confirmPassword" required minLength={8} type={showConfirm ? 'text' : 'password'} autoComplete="new-password" placeholder="Enter your password again" /><button type="button" tabIndex={-1} onClick={() => setShowConfirm(value => !value)} aria-label={showConfirm ? 'Hide confirmation password' : 'Show confirmation password'}>{showConfirm ? 'Hide' : 'Show'}</button></div><small>Enter the same password to check for typos.</small></label>}
-    <button className="btn" disabled={busy || (!register && (!user || loading))} type="submit">{busy ? (register ? 'Creating account…' : 'Updating password…') : register ? 'Create account' : 'Update password'} <ArrowUpRight size={18} /></button>
+    <label>Password<div className="studio-password"><input name="password" required minLength={8} type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters" /><button type="button" onClick={() => setShow(value => !value)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? 'Hide' : 'Show'}</button></div>{register && <small>At least 8 characters.</small>}</label>
+    {register && <label>Confirm password<div className="studio-password"><input name="confirmPassword" required minLength={8} type={showConfirm ? 'text' : 'password'} autoComplete="new-password" placeholder="Enter your password again" /><button type="button" onClick={() => setShowConfirm(value => !value)} aria-label={showConfirm ? 'Hide confirmation password' : 'Show confirmation password'}>{showConfirm ? 'Hide' : 'Show'}</button></div></label>}
+    <button className="btn" disabled={busy || (!register && (!user || loading))} type="submit">{busy ? (register ? 'Creating account…' : 'Updating password…') : register ? 'Create account' : 'Update password'}</button>
     {message && <div className="studio-auth-message" role="status">{message}</div>}
     {!register && !loading && !user && <p role="status">Open the password reset link from your email to continue.</p>}
    </form>}
-   <p className="studio-auth-switch"><Link to={`/login?next=${encodeURIComponent(next)}`}>{register ? 'Already have an account? Log in' : 'Back to log in'}</Link></p><Link to="/learn">Keep exploring as a guest</Link>
-  </div>
- </section>
+   <p className="studio-auth-switch">{register && 'Already have an account? '}<Link to={`/login?next=${encodeURIComponent(next)}`}>{register ? 'Log in' : 'Back to log in'}</Link></p>
+ </AuthLayout>
 }

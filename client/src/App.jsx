@@ -37,8 +37,9 @@ function PracticeRedirect() {
 }
 export default function App() {
  const { pathname } = useLocation()
+ const authPage = ['/login','/register','/forgot-password','/reset-password','/auth/callback','/guest'].includes(pathname.replace(/\/$/,''))
  const workspace = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
- return <><a className="skip-link" href="#main">Skip to content</a>{!workspace && <Header />}<main id="main"><Suspense fallback={<p className="container studio-section" role="status">Loading page…</p>}><Routes>
+ return <><a className="skip-link" href="#main">Skip to content</a>{!workspace && !authPage && <Header />}<main id="main"><Suspense fallback={<p className="container studio-section" role="status">Loading page…</p>}><Routes>
   <Route path="/" element={<Home />} />
   <Route path="/learn" element={<Learn />} />
   <Route path="/learn/arcade" element={<Arcade />} />
@@ -81,5 +82,5 @@ export default function App() {
   <Route path="/register" element={<Register />} />
   <Route path="/about" element={<About />} />
   <Route path="*" element={<NotFound />} />
- </Routes></Suspense></main>{!workspace && <Footer />}</>
+ </Routes></Suspense></main>{!workspace && !authPage && <Footer />}</>
 }

@@ -144,3 +144,28 @@ All 22 active tables have RLS. Private revisions, grading keys, response writes 
 unlock writes are accessed through authenticated, ownership-checked server routes.
 Admin routes remain behind the existing administrator guard. Guests receive an
 isolated database containing only published content, never registered learner data.
+
+## Aligned sequencing JSON contract (6 December 2026)
+
+The existing `exercise_questions.answer_config` and immutable
+`exercise_revisions.questions` JSON retain `type: sequencing`. No table or column
+is added. Optional `mode` is `free_order`, `signs_to_letters` or `letters_to_signs`;
+absence means legacy free order. `items` is the answer bank with stable distinct
+IDs, and `orderedItemIds` is the private answer key. In aligned modes,
+`references` holds the fixed positions in display order. Each item/reference has
+`id`, `label`, optional `videoPath`, or an `imagePath` with a stable `imageId`.
+Private labels are uppercase single letters, bound to published sign media.
+
+Aligned revisions require 2–20 positions and use every answer tile once. Repeated
+copies of one letter remain separate tiles and grade interchangeably by private
+letter meaning. Legacy free ordering retains exact ID ordering. Public projection
+omits the answer key, sorts the bank by opaque ID before client shuffling, and
+uses generic captions for sign media so the caption does not supply the answer.
+Question responses and attempt/requeue, heart, XP and permanent unlock rules
+continue through the existing server grading pipeline.
+
+Forward migration `20261206000000_aligned_sequencing_media` updates the existing
+storage reference/readability functions to cover reference-row media and all
+pinned revision media. It adds a version function used to prevent publishing with
+outdated media protections. Apply it before publishing aligned sequencing. It
+does not convert or delete existing content, learner history or storage objects.

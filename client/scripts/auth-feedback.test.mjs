@@ -9,6 +9,7 @@ globalThis.FormData = class { *[Symbol.iterator]() { yield ['email', 'learner@ex
 const vite = await createServer({ cacheDir: 'node_modules/.vite-tests/auth-feedback', envPrefix: 'AUTH_FEEDBACK_TEST_', server: { middlewareMode: true }, appType: 'custom', ssr: { noExternal: ['react', 'react-router-dom'], external: ['react/jsx-runtime', 'react/jsx-dev-runtime'] }, plugins: [{
     name: 'auth-feedback-mocks', enforce: 'pre',
     resolveId(source, importer) {
+        if(source==='../components/AuthLayout')return '\0feedback-layout'
         if (!/\/(Login|Auth|ForgotPassword|ConfirmationResend)\.jsx$/.test(importer?.replaceAll('\\', '/') || '')) return
         if (source === 'react') return '\0feedback-hooks'
         if (source === 'react-router-dom') return '\0feedback-router'
@@ -17,6 +18,7 @@ const vite = await createServer({ cacheDir: 'node_modules/.vite-tests/auth-feedb
         if (source === './AuthCallback') return '\0feedback-callback'
     },
     load(id) {
+        if(id==='\0feedback-layout')return 'export default function Layout({children}){return children}'
         if (id === '\0feedback-hooks') return `const s=globalThis.__authFeedback; export function useState(v){const i=s.index++;if(!(i in s.values))s.values[i]=v;return[s.values[i],v=>s.values[i]=typeof v==='function'?v(s.values[i]):v]}export const useEffect=()=>{};export const useRef=v=>({current:v});`
         if (id === '\0feedback-router') return `export const Link='a';export const useSearchParams=()=>[new URLSearchParams()];export const useNavigate=()=> (to)=>globalThis.__authFeedback.navigations.push(to);`
         if (id === '\0feedback-account') return `const run=async()=>{if(globalThis.__authFeedback.failed)throw new Error('Request failed');return {session:null}};export const supabase={auth:{updateUser:run,resetPasswordForEmail:run}};export const internalPath=()=>'/dashboard';export const useAuth=()=>({user:{id:'learner'},loading:false});export const loginAccount=run;export const registerAccount=run;export const resendConfirmation=run;`

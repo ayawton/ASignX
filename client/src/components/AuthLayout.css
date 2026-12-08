@@ -1,0 +1,49 @@
+.auth-welcome{display:grid;grid-template-columns:minmax(300px,40%) minmax(0,1fr);min-height:100dvh;background:var(--paper);color:var(--ink)}
+.auth-welcome-panel{background:#edf4ff;padding:40px clamp(24px,4vw,64px);display:flex;flex-direction:column;min-width:0}
+.auth-welcome-panel .brand-image{width:176px;max-width:100%;height:auto}
+.auth-welcome-story{margin:auto;text-align:center;padding:48px 0;max-width:520px;width:100%}
+.auth-welcome-illustration{display:block;width:calc(100% + 32px);max-width:none;height:auto;margin:0 -16px 32px;object-fit:contain}
+.auth-welcome-story h2{font-size:clamp(26px,2.5vw,36px);line-height:1.25;letter-spacing:-.03em;margin:0 0 16px;font-weight:600}
+.auth-welcome-story p{color:var(--text);font-size:16px;margin:0}
+.auth-welcome-main{position:relative;padding:112px 40px 56px;display:flex;align-items:center;justify-content:center;min-width:0}
+.auth-home-link{position:absolute;right:40px;top:40px;font-size:14px;min-height:44px;display:inline-flex;align-items:center;color:var(--accent)}
+.auth-welcome-form{width:100%;max-width:400px;margin:0;padding:0;min-width:0}
+.auth-welcome .auth-welcome-form h1{font-size:clamp(30px,3vw,38px);line-height:1.2;letter-spacing:-.035em;margin:0 0 12px;font-weight:600}
+.auth-welcome-form>p{font-size:15px;line-height:1.6;color:var(--text);margin:0 0 28px}
+.auth-welcome-form form{display:grid;gap:20px;margin:28px 0 0}
+.auth-welcome-form label{display:block;color:var(--ink);font-size:14px;font-weight:500;line-height:1.5}
+.auth-welcome-form input{width:100%;box-sizing:border-box;min-height:48px;margin:8px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--paper);color:var(--ink);font:400 16px/1.5 'DM Sans',sans-serif}
+.auth-welcome-form input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.auth-welcome-form .studio-password{position:relative;margin:8px 0 0}
+.auth-welcome-form .studio-password input{margin:0;padding-right:76px}
+.auth-welcome-form .studio-password button{position:absolute;inset:2px 2px 2px auto;min-width:64px;min-height:44px;padding:0 12px;border:0;border-radius:max(calc(var(--radius-control) - 2px - 1px),calc(var(--radius-control)/2));background:transparent;color:var(--accent);font:500 13px 'DM Sans',sans-serif;cursor:pointer}
+.auth-welcome-form .studio-password button:hover{background:#edf4ff}
+.auth-welcome-form small{display:block;margin-top:8px;font-size:12px;font-weight:400;line-height:1.5;color:var(--text)}
+.auth-welcome-form form>.btn,.auth-welcome-form .auth-guest-button{width:100%;justify-content:center;min-height:48px}
+.auth-welcome-form .studio-auth-recovery-links{margin:-8px 0 0;text-align:right;font-size:14px}
+.auth-welcome-form .studio-auth-switch{margin:24px 0 0;text-align:center;font-size:14px;font-weight:400;color:var(--text)}
+.auth-welcome-form .studio-auth-switch a{color:var(--accent);font-weight:600}
+.auth-divider{display:flex;align-items:center;gap:16px;color:var(--text);font-size:13px;margin:24px 0}
+.auth-divider::before,.auth-divider::after{content:'';height:1px;flex:1;background:var(--line)}
+.auth-welcome-form .studio-auth-message{padding:16px;margin:0;background:var(--surface-neutral,#f6f8fc);border:1px solid var(--line);border-radius:var(--radius-control);font-size:14px;overflow-wrap:anywhere}
+.auth-welcome-form .studio-auth-message h2{font-size:22px;margin:0 0 12px}
+.auth-welcome-form .studio-auth-message p{font-size:14px;line-height:1.6}
+.auth-welcome-form .studio-registration-retry{display:block;margin-top:16px}
+.auth-welcome-form .studio-recovery-sent{display:grid;gap:20px}
+.auth-welcome-form .studio-recovery-sent p{font-size:15px;line-height:1.6;margin:0}
+.auth-welcome-form .studio-recovery-error{margin:0;color:#b42318;font-size:14px}
+.auth-welcome-form .studio-recovery-back{display:inline-flex;align-items:center;gap:8px;margin-bottom:24px;min-height:44px;font-size:14px}
+.auth-welcome-form .auth-quiet-link{display:block;text-align:center;margin-top:24px;font-size:14px}
+.auth-welcome-form :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.auth-verification-skeleton{display:grid;gap:16px;margin:24px 0}
+.auth-welcome .auth-welcome-form form{gap:20px}
+.auth-welcome .auth-welcome-form form>label{display:flex;flex-direction:column;gap:6px;margin:0}
+.auth-welcome .auth-welcome-form input{margin:0}
+.auth-welcome .auth-welcome-form .studio-password{margin:0}
+.auth-welcome .auth-welcome-form label>small{margin:0}
+.auth-welcome .auth-welcome-form .studio-password button{transform:none;display:flex;align-items:center;justify-content:center}
+.auth-welcome .auth-welcome-form .btn{justify-content:center;margin-top:0}
+.auth-welcome .auth-welcome-form .studio-auth-recovery-links{display:block;text-align:right}
+.auth-welcome .auth-welcome-form :is(input,button,.btn){corner-shape:squircle}
+@media(max-width:760px){.auth-welcome{display:block}.auth-welcome-panel{padding:24px;background:var(--paper)}.auth-welcome-panel .brand-image{width:144px}.auth-welcome-story{display:none}.auth-welcome-main{padding:40px 24px 48px;align-items:flex-start}.auth-home-link{top:-62px;right:24px}.auth-welcome-form{max-width:400px}.auth-welcome .auth-welcome-form h1{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.auth-welcome *{animation:none;transition:none}}

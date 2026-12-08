@@ -32,7 +32,7 @@ async function loadCoreRuntime() {
 async function loadSequenceModels(ort) {
  const [sequence, allSigns] = await Promise.all([
   loadModel(ort, 'sequence_classifier', [1, 30, 126]),
-  loadModel(ort, 'sequence_all_signs_v1', [1, 30, bodyFeatureWidth]).catch(() => null),
+  loadModel(ort, 'sequence_body_v3', [1, 30, bodyFeatureWidth]).catch(() => null),
  ])
  return { sequence, allSigns }
 }
@@ -144,7 +144,11 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
    const body = face && bodyLandmarks(pose.detectForVideo(video, timestamp).landmarks[0],
     face.detectForVideo(video, timestamp).faceLandmarks[0])
    const output = await engine.process(hands, timestamp, body, videoAspectScale(video))
-   return { ...output, handX }
+   const landmarks = Object.entries(hands).map(([handedness, points]) => ({
+    handedness,
+    points: points.map(([x, y]) => [x, y]),
+   }))
+   return { ...output, handX, landmarks }
   },
  }
 }

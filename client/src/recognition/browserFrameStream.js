@@ -118,8 +118,16 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
  const engine = createRecognitionEngine(predict, models.static.metadata.static_hand_preprocessing,
   samplingFps, Boolean(face))
  let lastHandX = null
+ const lastBody = Array(8).fill(null)
+ const lastBodyTime = Array(8).fill(-Infinity)
+ const bodyCarryoverMs = 350
  return {
-  reset() { lastHandX = null; engine.reset() },
+  reset() {
+   lastHandX = null
+   lastBody.fill(null)
+   lastBodyTime.fill(-Infinity)
+   engine.reset()
+  },
   close() { detector.close(); pose?.close(); face?.close() },
   async process(video, timestamp) {
    const result = detector.detectForVideo(video, timestamp)
@@ -141,8 +149,21 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
      : candidateXs.reduce((best, x) => Math.abs(x - lastHandX) < Math.abs(best - lastHandX) ? x : best, candidateXs[0])
    }
    if (handX !== null) lastHandX = handX
-   const body = face && bodyLandmarks(pose.detectForVideo(video, timestamp).landmarks[0],
-    face.detectForVideo(video, timestamp).faceLandmarks[0])
+   let body = null
+   if (face) {
+    const detectedBody = bodyLandmarks(
+     pose.detectForVideo(video, timestamp).landmarks[0],
+     face.detectForVideo(video, timestamp).faceLandmarks[0],
+    )
+    body = detectedBody.map((point, slot) => {
+     if (point) {
+      lastBody[slot] = point
+      lastBodyTime[slot] = timestamp
+      return point
+     }
+     return timestamp - lastBodyTime[slot] <= bodyCarryoverMs ? lastBody[slot] : null
+    })
+   }
    const output = await engine.process(hands, timestamp, body, videoAspectScale(video))
    const landmarks = Object.entries(hands).map(([handedness, points]) => ({
     handedness,

@@ -280,3 +280,69 @@ const [gatedLabel, , gatedAlts] = selectPrediction([15.0, 12.5, 13.0], gatedMeta
 assert.equal(gatedLabel, 'A')
 assert.equal(gatedAlts[0]?.label, 'B', 'BACKGROUND is never suggested as a runner-up alternative')
 console.log('PASS metadata-driven cosine gate and BACKGROUND filtering')
+
+// Upper-body-distance normal-speed dynamic signs trigger motion without triggering on static jitter
+const distantHand = Array.from({ length: 21 }, (_, i) => [.55 + i * .005, .45, 0])
+const distantEngine = createRecognitionEngine(async kind => {
+ if (kind === 'allSigns') return ['PLEASE', .92]
+ return ['B', .95]
+}, null, 15, true)
+const distantEmissions = []
+for (let i = 0; i < 12; i++) {
+ // Gentle 0.014/frame (~0.21 frame-widths/sec, well below old 0.45 threshold)
+ const moved = distantHand.map(([x, y, z]) => [x + 0.014 * i, y, z])
+ const r = await distantEngine.process({ Left: moved }, i * (1000 / 15), body)
+ distantEmissions.push(...r.emissions.map(e => e.label))
+}
+const distantEnd = distantHand.map(([x, y, z]) => [x + 0.014 * 11, y, z])
+for (let i = 12; i < 18; i++) {
+ const r = await distantEngine.process({ Left: distantEnd }, i * (1000 / 15), body)
+ distantEmissions.push(...r.emissions.map(e => e.label))
+}
+assert.equal(distantEmissions.includes('PLEASE'), true, 'Normal-speed upper-body dynamic sign must trigger motion and emit')
+assert.equal(distantEmissions.includes('B'), false, 'Static letter must stay suppressed during gentle dynamic sign')
+
+// Stationary upper-body hand with realistic MediaPipe jitter stays static
+const jitterEngine = createRecognitionEngine(async kind => {
+ if (kind === 'allSigns') return ['PLEASE', .92]
+ return ['B', .95]
+}, null, 15, true)
+const jitterEmissions = []
+for (let i = 0; i < 10; i++) {
+ const dx = (i % 2 === 0 ? 1 : -1) * 0.0015
+ const jittered = distantHand.map(([x, y, z]) => [x + dx, y - dx, z])
+ const r = await jitterEngine.process({ Left: jittered }, i * (1000 / 15), body)
+ jitterEmissions.push(...r.emissions.map(e => e.label))
+}
+assert.deepEqual(jitterEmissions, ['B'], 'Stationary hand jitter must not trigger false motion')
+
+// Dynamic sign still evaluates and emits when the hand exits the frame right after finishing
+let exitEvalCalls = 0
+const exitEngine = createRecognitionEngine(async (kind, input) => {
+ if (kind === 'allSigns') {
+  exitEvalCalls++
+  const firstY = input[145]
+  const lastY = input[29 * 180 + 145]
+  return lastY - firstY > 0.3 ? ['HELLO', .93] : [null, 0]
+ }
+ return [null, 0]
+}, null, 15, true)
+const exitEmissions = []
+let exitDynamic = null
+for (let i = 0; i < 10; i++) {
+ const moved = distantHand.map(([x, y, z]) => [x, y + 0.02 * i, z])
+ const r = await exitEngine.process({ Left: moved }, i * (1000 / 15), body)
+ exitEmissions.push(...r.emissions.map(e => e.label))
+}
+const exitResult = await exitEngine.process({}, 10 * (1000 / 15), body)
+exitEmissions.push(...exitResult.emissions.map(e => e.label))
+exitDynamic = exitResult.dynamic
+assert.ok(exitEvalCalls > 0)
+assert.deepEqual(exitEmissions, ['HELLO'], 'Hand exiting frame after dynamic sign must still evaluate and emit')
+assert.equal(exitDynamic?.stable, 'HELLO')
+
+// Crisp 400ms gesture passes bodySequence
+const crispRows = Array.from({ length: 7 }, () => row)
+const crispTimes = crispRows.map((_, i) => i * (400 / 6))
+assert.ok(bodySequence(crispRows, 30, crispTimes) instanceof Float32Array, 'Crisp 400ms dynamic gesture passes bodySequence')
+console.log('PASS upper-body motion sensitivity, jitter immunity, hand-exit evaluation, and crisp duration')

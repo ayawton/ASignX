@@ -115,14 +115,20 @@ does not itself mark an answer correct. Server grading remains authoritative.
 
 ## Draft course publication review
 
-Status: Pending consistency review | Added: 3 December 2026
-Source: user-approved bulk course publication
+Status: Pending consistency review | Added: 3 December 2026 | Revised: 9 December 2026
+Source: user-approved bulk course publication; Xian's report of repeated camera warnings
 Scope: administrator course editor
+Supersedes: one identical camera verification issue per exercise
 
 Offer Publish course and contents for new draft courses. Use an inline review
 panel with real unit, lesson, exercise and question counts, shared loading
 skeletons, actionable validation issues, and explicit Confirm publication and
 Cancel actions. Revalidate the reviewed content before one atomic publication.
+Group course-wide recognition failures into one clear issue with the affected
+exercise count. Distinguish unsupported model labels from a disconnected service;
+keep specific exercise issues for problems that can be fixed in that exercise.
+Render course-wide status as text; use navigation buttons only for issues that
+have an editor destination.
 Disable publication while local edits are unsaved. Keep individual publication
 for later updates and archive restoration: the current unpublished flag does not
 distinguish archived descendants from drafts. This supplements, rather than

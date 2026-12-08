@@ -37,10 +37,16 @@ export async function reviewCoursePublication(tx:TransactionSql<{}>,id:string,ve
    if(xp>l.xp_reward)add(l.id,'lesson',`${l.title}: question XP (${xp}) exceeds the lesson budget (${l.xp_reward}).`);
   }
  }
- // One capability request for the whole course; errors still identify exercises.
+ // One capability request for the whole course; show one course-wide issue instead
+ // of repeating the same service failure on every camera exercise.
  const cameraExercises=exercises.filter(x=>Array.isArray(x.questions)&&x.questions.some((q:any)=>q.type==='camera'||q.type==='fingerspelling'));
- try{await verify(cameraExercises.flatMap(x=>x.questions));}catch{
-  for(const x of cameraExercises)add(x.id,'exercise',`${x.title}: camera targets could not be verified. Check recognition support and try again.`);
+ try{await verify(cameraExercises.flatMap(x=>x.questions));}catch(error){
+  const message=error instanceof Error?error.message:'';
+  const detail=message.startsWith('unsupported_camera_targets:')
+   ?`The running recognition model does not support ${message.slice('unsupported_camera_targets:'.length)}. Update the model or edit those camera questions before publishing.`
+   :message==='unsupported_revision'?'Some camera targets are not supported by the running recognition model. Check the targets before publishing.'
+   :'The recognition service could not be reached. Start or reconnect it, then check publication again.';
+  add(id,'course',`Camera questions in ${cameraExercises.length} exercises: ${detail}`);
  }
  const token=createHash('sha256').update(JSON.stringify(tree)).digest('hex');
  return {token,counts:{units:tree.units.length,lessons:lessons.length,exercises:exercises.length,questions:exercises.reduce((n,x)=>n+(x.questions?.length??0),0)},issues};

@@ -10,10 +10,12 @@ export async function verifyCurriculumTargets(questions:CurriculumQuestion[]) {
  const cameras=questions.filter(q=>q.type==='camera'||q.type==='fingerspelling');
  if(!cameras.length)return;
  const capabilities=await recognitionCapabilities();
+ const missing=new Set<string>();
  for(const q of cameras)if(q.type==='camera'||q.type==='fingerspelling') {
   if(q.type==='fingerspelling'&&!/^[A-IK-Y]{1,20}$/.test(q.target))throw new Error('unsupported_revision');
-  if((q.type==='camera'?[q.target]:[...q.target]).some(label=>!capabilities.labels.includes(label)))throw new Error('unsupported_revision');
+  for(const label of q.type==='camera'?[q.target]:[...q.target])if(!capabilities.labels.includes(label))missing.add(label);
  }
+ if(missing.size)throw new Error(`unsupported_camera_targets:${[...missing].join(', ')}`);
 }
 
 export function createLearningRecognition(sql:Sql,enabled:boolean) {

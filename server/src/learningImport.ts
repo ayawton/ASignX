@@ -5,14 +5,13 @@ import {ImportError} from './courseImport.js';
 import {parseCourseStructure,type MediaRef} from './courseStructureImport.js';
 import {allocateXp,validUuid} from './gamification.js';
 import {writeLearningImport} from './learningImportWrite.js';
-import {verifyCurriculumTargets} from './learningRecognition.js';
 import {coverConfig} from './courseCover.js';
 import {importCover} from './importCover.js';
 import type {CurriculumQuestion} from './curriculumGrading.js';
 import {validateCurriculumRevision} from './curriculumValidation.js';
 function stable(seed:string){const s=createHash('sha256').update(seed).digest('hex').slice(0,32).split('');s[12]='4';s[16]='8';const h=s.join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;}
 /** Preview and save share validation; explicit manual imports write one draft-only transaction. */
-export function createLearningImport(sql:Sql,verifyTargets=verifyCurriculumTargets){
+export function createLearningImport(sql:Sql){
  const router=Router();
  async function handle(req:any,res:any,next:any,save:boolean){try{
   const existing=req.params.id as string|undefined,seed=req.body?.import_id;
@@ -77,8 +76,9 @@ export function createLearningImport(sql:Sql,verifyTargets=verifyCurriculumTarge
     });
     return {id:stable(`${request}:lesson:${ui}:${li}`),title:l.title,content:l.content,xp_reward:l.xp_reward,sign_labels:l.signs,linked:[...linked],exercises};
    })}));
+   // Drafts may be imported while recognition is offline or missing a target.
+   // Course publication and exercise starts verify the running model.
    const questions=units.flatMap(u=>u.lessons.flatMap(l=>l.exercises.flatMap(e=>e.questions)));
-   try{await verifyTargets(questions);}catch(error){throw new ImportError(error instanceof Error?error.message:'Camera targets could not be checked.',plan.units[0]!.line);}
    const lessons=units.flatMap(u=>u.lessons),counts={units:units.length,lessons:lessons.length,exercises:lessons.reduce((n,l)=>n+l.exercises.length,0),questions:questions.length,xp:lessons.reduce((n,l)=>n+l.xp_reward,0)};
    if(!save)return {title,description,units,counts,cover,legacy:plan.legacy,unit_title:plan.legacy?'Imported lessons':undefined};
    if((await tx`select id from units where id=${units[0]!.id}`).length)throw Error('This import was already saved. Open the course to review it.');

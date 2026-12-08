@@ -79,7 +79,14 @@ test('bulk publication validates drafts, rejects stale reviews and rolls back la
   assert.match((await review()).issues[0].message,/video/);
   await sql.begin(tx=>saveLearningRevision(tx,id(8003),2,[{id:q.id,type:'camera',prompt:'Sign A',target:'A',xpValue:2}],false));
   const unsupported=await sql.begin(tx=>reviewCoursePublication(tx,id(8000),async()=>{throw Error('unsupported_revision')}));
+  assert.equal(unsupported.issues.length,1);
+  assert.equal(unsupported.issues[0].kind,'course');
   assert.match(unsupported.issues[0].message,/camera targets/);
+  const disconnected=await sql.begin(tx=>reviewCoursePublication(tx,id(8000),async()=>{throw Error('Recognition is unavailable.')}));
+  assert.equal(disconnected.issues.length,1);
+  assert.match(disconnected.issues[0].message,/recognition service could not be reached/);
+  const missing=await sql.begin(tx=>reviewCoursePublication(tx,id(8000),async()=>{throw Error('unsupported_camera_targets:A')}));
+  assert.match(missing.issues[0].message,/does not support A/);
   await sql.begin(tx=>saveLearningRevision(tx,id(8003),3,[q],false));
   await db.exec(`create function reject_bulk_publish() returns trigger language plpgsql as $$begin if new.is_published then raise exception 'fixture publish failure';end if;return new;end$$;
    create trigger reject_bulk before update on exercises for each row execute function reject_bulk_publish();`);

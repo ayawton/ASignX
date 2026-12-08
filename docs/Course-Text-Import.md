@@ -11,6 +11,8 @@ Preview validates the full file without saving records. Save creates all rows an
 
 Import as an administrator, review the preview, then create the draft. In Manage content publish the course, each unit and lesson, then each exercise after review. Reading-only lessons have no exercise to publish. Start a fresh guest session **after publication**; an already-open guest session keeps its existing snapshot. Guest progress remains isolated and temporary. Nothing is published or added automatically. No database migration is needed for this importer update.
 
+Camera questions can be previewed and saved in a draft even if recognition is offline or its current model does not support the target. The publication review checks the running recognition model and blocks bulk publication until every camera target is supported. Publishing individual exercise revisions and starting camera exercises also verify the target. A `Line N: unsupported_revision` error at the first `Unit:` line previously came from the import-time capability check, not course text syntax.
+
 ## Structure
 
 ```text

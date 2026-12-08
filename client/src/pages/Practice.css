@@ -34,8 +34,6 @@
 .practice-actions .text-link { min-height: 44px; display: inline-flex; align-items: center; }
 .practice-complete { justify-items: start; }
 .practice-complete-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--practice-blue); color: var(--accent); }
-.practice-error { display: grid; gap: 12px; padding: 16px 20px; border: 1px solid var(--action-danger-border); border-radius: var(--radius-control); corner-shape: squircle; background: var(--action-danger-bg); }
-.practice-error > p { color: var(--danger); }
 .practice-loading .practice-choice-skeleton { display: grid; gap: 12px; }
 .practice-round h2:focus { outline: none; }
 .practice-round h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }

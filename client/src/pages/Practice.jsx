@@ -8,6 +8,7 @@ import { updateHearts } from '../data/hearts'
 import ExerciseChoices from '../components/ExerciseChoices'
 import { SkeletonBlock, SkeletonGroup, SkeletonText } from '../components/Skeleton'
 import './Practice.css'
+import { showErrorDialog } from '../data/errorDialog'
 
 export default function Practice() {
  const [search] = useSearchParams()
@@ -15,7 +16,6 @@ export default function Practice() {
  const back = lessonId && /^[0-9a-f-]{36}$/i.test(lessonId) ? `/learn/lessons/${lessonId}` : '/learn'
  const [round, setRound] = useState(null)
  const [feedback, setFeedback] = useState('')
- const [error, setError] = useState('')
  const [busy, setBusy] = useState(false)
  const [selection,setSelection]=useState(null)
  const pending = useRef(null)
@@ -32,10 +32,9 @@ export default function Practice() {
   if (inFlight.current) return
   inFlight.current = true
   setBusy(true)
-  setError('')
   setFeedback('')
   try {
-   const result = await api(`/me/practice/${action}`, { method: 'POST', body: JSON.stringify(body ?? {}) })
+   const result = await api(`/me/practice/${action}`, { method: 'POST', body: JSON.stringify(body ?? {}), silentErrorDialog: true })
    setRound(result.round)
    updateHearts(result.hearts)
    pending.current = null
@@ -44,9 +43,14 @@ export default function Practice() {
     setFeedback(result.correct ? 'Correct. Keep going.' : 'Not quite. Try another answer.')
    }
   } catch (failure) {
-   setError(action === 'start' && ['practice_unavailable', 'practice_exercises_required'].includes(failure.message)
-    ? 'Answer the exercises and complete a lesson first to get practice questions.'
-    : failure.message)
+   const prerequisite = action === 'start' && ['practice_unavailable', 'practice_exercises_required', 'Answer the exercises and complete a lesson first to get practice questions.'].includes(failure.message)
+   const reload = action === 'answer' && ['practice_unavailable', 'practice_finished', 'stale_practice'].includes(failure.message)
+   showErrorDialog({
+    title: prerequisite ? 'Complete exercises first' : 'Unable to continue practice',
+    message: prerequisite ? 'Answer the exercises and complete a lesson first to get practice questions.'
+     : failure.message === 'Failed to fetch' ? 'We could not reach the data service. Please check your connection and try again.' : failure.message,
+    onRetry: prerequisite ? undefined : () => reload ? request('start') : request(action, body),
+   })
   } finally {
    inFlight.current = false
    setBusy(false)
@@ -65,14 +69,6 @@ export default function Practice() {
  return <section className="container studio-section studio-page practice-page">
   <Link className="text-link practice-back" to={back}><ArrowLeft size={16} aria-hidden="true"/>Back to learning</Link>
   {(round || busy) && <header className="page-heading"><h1>Practice</h1></header>}
-  {error && <div className="practice-error" role="alert">
-   <p>{error}</p>
-   {round?.question && <div className="practice-actions">
-    {selection !== null && <button className="text-link" disabled={busy} onClick={() => request('answer', pending.current)}>Retry answer</button>}
-    <button className="text-link" disabled={busy} onClick={() => request('start')}>Reload round</button>
-   </div>}
-   {!round && <Link className="text-link" to={back}>Go to lessons</Link>}
-  </div>}
   {busy && (!round || completed || !round.question) ? <SkeletonGroup label="Preparing your practice round." className="practice-round practice-loading">
    <SkeletonBlock width="160px" height={20}/>
    <SkeletonBlock height={8} radius="pill"/>

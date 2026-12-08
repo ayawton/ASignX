@@ -64,7 +64,7 @@ export function bodySequence(rows, length, timestamps = rows.map((_, i) => i * 1
  const first = rows.findIndex(bodyFrameVisible)
  const last = rows.findLastIndex(bodyFrameVisible)
  const duration = timestamps[last] - timestamps[first]
- if (first < 0 || last - first + 1 < 5 || duration < 550) return null
+ if (first < 0 || last - first + 1 < 5 || duration < 350) return null
  rows = rows.slice(first, last + 1)
  timestamps = timestamps.slice(first, last + 1)
  let visible = 0, gap = 0

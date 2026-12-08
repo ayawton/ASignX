@@ -20,10 +20,13 @@ async function setup(){
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
  const root=new URL('../drizzle/',import.meta.url);
  for(const folder of(await readdir(root)).sort()){if(folder===final)break;await db.exec(await readFile(new URL(folder+'/migration.sql',root),'utf8'));}
- return {db,apply:async()=>db.exec(await readFile(new URL(final+'/migration.sql',root),'utf8'))};
+ return {db,apply:async({streak=true}={})=>{
+  await db.exec(await readFile(new URL(final+'/migration.sql',root),'utf8'));
+  if(streak)await db.exec(await readFile(new URL('20261208145530_exercise_start_streak/migration.sql',root),'utf8'));
+ }};
 }
 test('relational learning transition creates the agreed active tables and an empty hierarchy',async()=>{
- const {db,apply}=await setup();try{await apply();const {rows}=await db.query("select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r'");
+ const {db,apply}=await setup();try{await apply({streak:false});const {rows}=await db.query("select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r'");
  assert.equal(rows.length,22);assert.ok(rows.some(r=>r.relname==='exercise_questions'));assert.ok(!rows.some(r=>r.relname.startsWith('curriculum_')));
  assert.equal((await db.query('select count(*)::int as n from units')).rows[0].n,0);
  }finally{await db.close();}

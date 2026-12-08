@@ -1,8 +1,8 @@
 # ASignLearn active schema
 
-3 December 2026. Authoritative target includes the relational transition and sign-library images.
+8 December 2026. Authoritative target includes the relational transition, sign-library images and exercise-start streak activity.
 This supersedes the parallel curriculum-table proposal and earlier table-count
-estimates. There are **23 active application tables**. Supabase manages `auth.users`
+estimates. There are **24 active application tables**. Supabase manages `auth.users`
 and Storage separately. The private learning archive is preservation storage,
 not a second active curriculum.
 
@@ -55,6 +55,20 @@ erDiagram
 ```
 
 ## Enrollment, revisions and attempts
+
+Daily streaks use `learner_streak_activity` (`user_id` FK to profiles,
+`activity_at` timestamptz default now; composite primary key). The exercise-attempt
+INSERT trigger records a successful new start and evaluates streak achievements
+within the same transaction. The start endpoint also records explicit reentry
+into an unfinished exercise, allowing it to count on a new day. Failed/rolled-back
+starts, read-only loads, retries of completed attempts and future lesson/Practice
+completions add no activity. Multiple starts in one profile-local day count once.
+The existing today/yesterday grace
+and missed-day reset rules remain unchanged. The migration preserves all previous
+qualifying lesson/Practice timestamps, including archived history, as a one-time
+backfill; earned badges remain intact. Activity belongs to the profile and survives
+course deletion. Authenticated users can read their own rows but cannot write
+streak activity directly. Guest databases maintain their own isolated ledger.
 
 | Table | Columns |
 |---|---|

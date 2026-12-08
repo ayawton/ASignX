@@ -1,4 +1,15 @@
-# Sign-library image extension — 3 December 2026
+# Exercise-start streak extension - 8 December 2026
+
+The active target now contains **24 application tables**. `learner_streak_activity`
+has `user_id` (UUID, required, FK profiles.id ON DELETE CASCADE) and `activity_at`
+(timestamptz, required, default now()); together they form its primary key.
+An exercise-attempt insert records the server-confirmed start. Current streaks
+count distinct profile-local activity dates; completions no longer create days.
+Prior qualifying completion timestamps are preserved by the additive migration.
+Users have owner-only read access and no direct write access. See the authoritative
+[Learning-ER-Schema.md](Learning-ER-Schema.md) for trigger and guest-isolation rules.
+
+# Sign-library image extension - 3 December 2026
 
 The active target now contains **23 application tables**, including `sign_images`.
 See [Learning-ER-Schema.md](Learning-ER-Schema.md) for current fields and relationships

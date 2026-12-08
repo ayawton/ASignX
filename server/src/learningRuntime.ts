@@ -90,15 +90,19 @@ export async function preserveLearningUnlocks(tx:Tx,enrollment:string){
  const rows=await path(tx,enrollment);
  for(const target of rows)if(await canUnlock(tx,enrollment,rows,target))await tx`insert into exercise_unlocks(enrollment_id,exercise_id) values(${enrollment},${target.id}) on conflict do nothing`;
 }
+async function recordExerciseReentry(tx:Tx,user:string){
+ await tx`insert into learner_streak_activity(user_id,activity_at) values(${user},now()) on conflict do nothing`;
+ await tx`select asignx_private.award_achievements(${user}::uuid)`;
+}
 export async function startLearningAttempt(tx:Tx,user:string,id:string,startId:string,verify=verifyCurriculumTargets){
  const hearts=await heartState(tx,user);
  const [access]=await tx`select e.id from exercises x join lessons l on l.id=x.lesson_id join units u on u.id=l.unit_id join courses c on c.id=u.course_id
   join enrollments e on e.course_id=c.id where x.id=${id} and e.user_id=${user} and x.is_published and l.is_published and u.is_published and c.is_published for update of e for share of x,l,u,c`;
  if(!access)throw Error('exercise_unavailable');
  const [retry]=await tx`select * from exercise_attempts where id=${startId}`;
- if(retry){if(retry.enrollment_id!==access.id||retry.exercise_id!==id)throw Error('start_conflict');return {run_id:retry.id,resumed:true,hearts:hearts.hearts};}
+ if(retry){if(retry.enrollment_id!==access.id||retry.exercise_id!==id)throw Error('start_conflict');if(!retry.completed_at)await recordExerciseReentry(tx,user);return {run_id:retry.id,resumed:true,hearts:hearts.hearts};}
  const [active]=await tx`select id from exercise_attempts where enrollment_id=${access.id} and exercise_id=${id} and completed_at is null for update`;
- if(active)return {run_id:active.id,resumed:true,hearts:hearts.hearts};
+ if(active){await recordExerciseReentry(tx,user);return {run_id:active.id,resumed:true,hearts:hearts.hearts};}
  if(!hearts.hearts)throw Error('no_hearts');
  const rows=await path(tx,access.id),target=rows.find(x=>x.id===id);
  if(!target||!await canUnlock(tx,access.id,rows,target))throw Error('exercise_locked');

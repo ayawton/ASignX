@@ -1929,7 +1929,14 @@ repeating it on every visit. Avoid additional panels or introductory headings.
 
 Practice prerequisite message (Pending consistency review | 8 December 2026 |
 Source: Xian): when Start practice has no eligible review content, say "Answer
-the exercises and complete a lesson first to get practice questions." Retain
-the Go to lessons link. This replaces raw practice_unavailable error text and
+the exercises and complete a lesson first to get practice questions." Use
+the universal error dialog. This replaces raw practice_unavailable error text and
 the earlier technical multiple-choice/true-or-false prerequisite wording;
 eligibility and grading rules remain unchanged.
+
+Practice error presentation (Pending consistency review | 8 December 2026 |
+Source: Xian): use the universal error dialog for all failed Practice requests;
+remove the duplicate banner above the invitation. Prerequisite failures explain
+the lesson exercise requirement; recoverable failures offer the dialog's Try
+again action with the original submission ID. This supersedes the inline error
+panel and its Go to lessons link; Back to learning remains available on the page.

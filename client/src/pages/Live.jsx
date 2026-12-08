@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Hand, MessageCircle, RotateCcw, ShieldCheck, Volume2, VolumeX } from 'lucide-react'
+import { Eye, EyeOff, Hand, MessageCircle, RotateCcw, ShieldCheck, Volume2, VolumeX } from 'lucide-react'
 import CameraPanel from '../components/CameraPanel'
+import LandmarkOverlay from '../components/LandmarkOverlay'
 import SpeakButton from '../components/SpeakButton'
 import useRecognition from '../recognition/useRecognition'
 import useRecognitionSound from '../recognition/useRecognitionSound'
@@ -10,6 +11,7 @@ export default function Live() {
  const [active, setActive] = useState(false)
  const [video, setVideo] = useState(null)
  const [sessionKey, setSessionKey] = useState(0)
+ const [showLandmarks, setShowLandmarks] = useState(false)
  const sound = useRecognitionSound()
  const result = useRecognition(video, sessionKey, sound.play)
  const words = useWordSuggestions(result.pendingText, result.revision, result.finishWord, { previous: result.sentenceWords, letters: result.pendingLetters })
@@ -28,12 +30,15 @@ export default function Live() {
   <div className="page-heading"><div><h1>Room for a conversation.</h1><p>Practice fingerspelling and whole signs.</p></div></div>
   <div className="studio-demo-banner"><Hand size={20} /><p><strong>Sign recognition preview.</strong> Try the alphabet, HELLO, PLEASE, YES, NO, and THANK YOU. Keep your face, shoulders, elbows, and hands in view for whole signs. Suggestions may change or add letters and can be incorrect; check them against what you intended to spell. To repeat a letter, lower your hand out of the frame for at least half a second, then sign it again. Holding a sign records it only once.</p></div>
   <div className="studio-live-layout"><div>
-   <CameraPanel active={active} onStart={() => { sound.unlock(); setActive(true) }} onStop={() => { setVideo(null); setActive(false) }} onVideoReady={setVideo} />
+   <CameraPanel active={active} onStart={() => { sound.unlock(); setActive(true) }} onStop={() => { setVideo(null); setActive(false) }} onVideoReady={setVideo} overlay={showLandmarks && active ? <LandmarkOverlay video={video} landmarks={result.landmarks} /> : null} />
    <div className="studio-camera-privacy"><ShieldCheck size={16} /> Sign recognition runs in your browser. Camera frames stay on this device.</div>
   </div><aside className="studio-translation">
    <div className="studio-panel-top"><h2>Recognized signs</h2><span className="studio-demo-tag">{result.status === 'ready' ? (result.allSigns ? 'Whole signs enabled' : 'Alphabet only') : 'Browser recognition'}</span></div>
    <p className="recognition-status" role="status">{status}</p>
-   <button type="button" className="recognition-sound-toggle" aria-pressed={sound.enabled} aria-label={sound.enabled ? 'Mute recognition sound' : 'Enable recognition sound'} onClick={sound.toggle}>{sound.enabled ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound.enabled ? 'Sound on' : 'Sound off'}</button>
+   <div className="recognition-toggles">
+    <button type="button" className="recognition-sound-toggle" aria-pressed={sound.enabled} aria-label={sound.enabled ? 'Mute recognition sound' : 'Enable recognition sound'} onClick={sound.toggle}>{sound.enabled ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound.enabled ? 'Sound on' : 'Sound off'}</button>
+    <button type="button" className="recognition-sound-toggle" aria-pressed={showLandmarks} aria-label={showLandmarks ? 'Hide hand landmarks' : 'Show hand landmarks'} onClick={() => setShowLandmarks(value => !value)}>{showLandmarks ? <Eye size={15} /> : <EyeOff size={15} />}{showLandmarks ? 'Landmarks on' : 'Landmarks off'}</button>
+   </div>
    {result.error && <div className="recognition-error" role="alert"><p>{result.error}</p><button type="button" className="text-link" onClick={() => setSessionKey(key => key + 1)}>Retry recognition</button></div>}
    <div className="studio-translation-output" aria-live="polite" aria-atomic="true">{readings.length ? <><small>Current sign</small><strong>{readings.map(reading => reading.stable).join(' / ')}</strong><p>{readings.map(reading => `${reading.hand}: ${Math.round(reading.confidence * 100)}% confidence`).join(' | ')}</p></> : <><MessageCircle size={35} /><h3>{result.status === 'loading' ? 'Getting ready.' : 'Your next sign.'}</h3><p>{result.status === 'ready' ? 'Hold a static letter or perform a complete moving sign.' : 'Start the camera and show a clear sign.'}</p></>}</div>
    <div className="studio-sentence"><span>Raw recognition</span><p className="recognized-text">{result.history.length ? result.history.map(item => item.label).join(' ') : 'Recognized signs will appear here.'}</p>{latest && <p className="recognition-last">Last recognized: {latest.label} | {latest.time}</p>}</div>

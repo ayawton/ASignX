@@ -94,7 +94,7 @@ const browserAssets = new Map([
 ])
 assert.deepEqual((await readdir(new URL('../public/recognition/', import.meta.url))).sort(),
  [...browserAssets.keys(), 'sign_classifier_canonical.json', 'sequence_classifier.json',
-  'sequence_all_signs_v1.json', 'sequence_all_signs_v1.onnx', 'face_landmarker.task', 'pose_landmarker_lite.task'].sort())
+  'sequence_body_v3.json', 'sequence_body_v3.onnx', 'face_landmarker.task', 'pose_landmarker_lite.task'].sort())
 for (const [name, source] of browserAssets) {
  const browser = await readFile(new URL('../public/recognition/' + name, import.meta.url))
  const server = await readFile(new URL('../../server/private/models/' + source, import.meta.url))
@@ -102,7 +102,7 @@ for (const [name, source] of browserAssets) {
 }
 console.log('PASS browser recognition assets match the existing models')
 
-const allSignsAsset = name => readFile(new URL('../public/recognition/sequence_all_signs_v1.' + name, import.meta.url))
+const allSignsAsset = name => readFile(new URL('../public/recognition/sequence_body_v3.' + name, import.meta.url))
 const metadata = JSON.parse(await allSignsAsset('json'))
 assert.deepEqual(metadata.input_shape, ['batch_size', 30, 180])
 assert.equal(createHash('sha256').update(await allSignsAsset('onnx')).digest('hex'), metadata.onnx_sha256)

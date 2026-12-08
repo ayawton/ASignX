@@ -22,7 +22,7 @@ export default function CoursePublication({id,disabled,onBusy,onPublished,onIssu
    {busy&&!review?<FormPanelSkeleton label="Checking course publication."/>:review&&<>
     <p>{review.counts.units} units · {review.counts.lessons} lessons · {review.counts.exercises} exercises · {review.counts.questions} questions</p>
     <p>Publishing makes this course and all its contents visible to learners and guests. Existing sign videos are linked without uploading them again.</p>
-    {review.issues.length?<><h3>Fix these before publishing</h3><ul>{review.issues.map((issue,i)=><li key={`${issue.id}-${i}`}><button type="button" className="btn btn-secondary" disabled={busy||disabled} onClick={()=>onIssue(issue)}>{issue.message}</button></li>)}</ul></>:<p role="status">All checks passed. The course and contents will publish together.</p>}
+    {review.issues.length?<><h3>Fix these before publishing</h3><ul>{review.issues.map((issue,i)=><li key={`${issue.id}-${i}`}>{issue.kind==='course'?<span>{issue.message}</span>:<button type="button" className="btn btn-secondary" disabled={busy||disabled} onClick={()=>onIssue(issue)}>{issue.message}</button>}</li>)}</ul></>:<p role="status">All checks passed. The course and contents will publish together.</p>}
     <div className="admin-actions">
      <button type="button" className="btn" disabled={disabled||busy||review.issues.length>0} onClick={()=>request(true)}>{busy?'Publishing…':'Confirm publication'}</button>
      <button type="button" className="btn btn-secondary" disabled={disabled||busy} onClick={()=>request()}>Check again</button>

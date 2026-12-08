@@ -30,7 +30,7 @@ export function courseCoverage(rows:Record<string,any>[],course:string){
  }
  const lessons=units.flatMap(u=>u.lessons);
  let blocked=false;
- for(const lesson of lessons){lesson.available=!blocked||lesson.complete||lesson.sessions.some((s:any)=>s.unlocked||s.completed);if(!lesson.complete)blocked=true;}
+ for(const lesson of lessons){lesson.available=!blocked||lesson.complete||lesson.sessions.some((s:any)=>s.unlocked||s.completed);for(const session of lesson.sessions){session.available=!blocked||session.unlocked||session.completed;if(session.required&&!session.completed)blocked=true;}}
  return {course_id:course,units,complete:units.length>0&&units.every(u=>u.complete),total_units:units.length,total_lessons:lessons.length,completed_lessons:lessons.filter(l=>l.complete).length,started_lessons:lessons.filter(l=>l.materialCompleted||l.sessions.some((s:any)=>s.started)).length};
 }
 export async function readLearningCatalog(sql:DB,user:string):Promise<Record<string,any>[]>{

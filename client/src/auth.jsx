@@ -82,7 +82,7 @@ export async function api(path, options = {}) {
   if (response.status === 401 && headers.get('Authorization')?.startsWith('Bearer guest.')) {
     expireGuest(headers.get('Authorization').slice(7))
   }
-  if (!response.ok) { const error = new Error(body.error || 'Unable to complete the request.'); error.fields = body.fields || {}; throw error }
+  if (!response.ok) { const error = new Error(body.error || 'Unable to complete the request.'); error.code=body.error; if(['invalid_answer','invalid_evidence'].includes(body.error))error.message='This answer could not be accepted. Please try this question again. Your saved progress is kept.'; error.fields = body.fields || {}; throw error }
   const exerciseStarted = /^\/me\/curriculum\/sessions\/[^/]+\/start$/.test(path)
   if (options.method === 'POST' && (exerciseStarted || /^\/me\/(lessons\/[^/]+\/(start|attempt|complete)|practice\/answer|curriculum\/runs\/[^/]+\/continue|curriculum\/lessons\/[^/]+\/material)$/.test(path))) {
     const completedRun = body?.run?.completed_at ? body.run : null

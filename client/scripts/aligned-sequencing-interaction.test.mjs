@@ -18,7 +18,7 @@ try{
   button('b').props.onClick();render();slot(1).props.onClick();render();assert.deepEqual(answer,{orderedItemIds:['a','b']})
   button('a').props.onClick();render();slot(1).props.onClick();render();assert.deepEqual(answer,{orderedItemIds:['b','a']})
   find(tree,n=>n.props?.['aria-label']==='Return tile from position 1 to bank').props.onClick();render();assert.equal(answer,null)
-  find(tree,n=>n.type==='button'&&n.props.children==='Reset').props.onClick();render()
+  find(tree,n=>n.type==='button'&&n.props['aria-label']==='Reset answer').props.onClick();render()
   // Pointer placement exercises the actual component handlers and the owning question guard.
   globalThis.document={elementFromPoint:()=>({closest:()=>({dataset:{sequenceOwner:'fixture',sequenceSlot:'0'}})})}
   const e={button:0,pointerId:1,clientX:0,clientY:0,currentTarget:{setPointerCapture(){}},preventDefault(){}}

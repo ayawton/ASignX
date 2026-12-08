@@ -32,6 +32,18 @@ test('separated repeated letters match the visible references in either tile ord
  assert.equal(gradeCurriculumAnswer(q,{orderedItemIds:['h','e2','l2','l1','o','e1']}),true);
  assert.equal(gradeCurriculumAnswer(q,{orderedItemIds:['h','e2','l2','o','l1','e1']}),false);
 });
+test('move up/down video ordering accepts repeated signs swapped between nonadjacent positions',()=>{
+ const q={id:'move',type:'sequencing',mode:'free_order',prompt:'Arrange HELLO',
+  items:[{id:'h',label:'Video 1',videoPath:'h.mp4'},{id:'e',label:'Video 2',videoPath:'e.mp4'},
+   {id:'l1',label:'Video 3',videoPath:'l.mp4'},{id:'o',label:'Video 4',videoPath:'o.mp4'},
+   {id:'l2',label:'Video 5',videoPath:'l.mp4'}],orderedItemIds:['h','e','l1','l2','o']};
+ validateCurriculumRevision([q]);
+ assert.equal(gradeCurriculumAnswer(q,{orderedItemIds:['h','e','l2','l1','o']}),true);
+ assert.equal(gradeCurriculumAnswer(q,{orderedItemIds:['h','e','l2','o','l1']}),false);
+ assert.throws(()=>gradeCurriculumAnswer(q,{orderedItemIds:['h','e','l1','l1','o']}),/invalid_answer/);
+ const distinct={...q,items:q.items.map(i=>i.id==='l2'?{...i,videoPath:'different-l.mp4'}:i)};
+ assert.equal(gradeCurriculumAnswer(distinct,{orderedItemIds:['h','e','l2','l1','o']}),false);
+});
 test('aligned validation rejects mismatched references, malformed image bindings and invalid presentation modes',()=>{
  const q=question('letters_to_signs');
  for(const bad of [{...q,references:q.references.slice(1)},{...q,mode:'unknown'},{...q,references:q.references.map((r,i)=>i? r:{...r,label:'A'})},

@@ -196,10 +196,6 @@ export const learnerHearts = pgTable('learner_hearts', {
  userId: uuid('user_id').primaryKey().references(()=>profiles.id,{onDelete:'cascade'}),
  hearts: integer('hearts').notNull().default(3), regeneratedAt: instant('regenerated_at'),
 },t=>[check('learner_hearts_range',sql`${t.hearts} between 0 and 3`),pgPolicy('learner_hearts_read_own',{for:'select',to:authenticatedRole,using:owner(t.userId)})]).enableRLS();
-export const learnerStreakActivity = pgTable('learner_streak_activity', {
- userId: uuid('user_id').notNull().references(()=>profiles.id,{onDelete:'cascade'}),
- activityAt: instant('activity_at'),
-},t=>[primaryKey({columns:[t.userId,t.activityAt]}),pgPolicy('learner_streak_activity_read_own',{for:'select',to:authenticatedRole,using:owner(t.userId)})]).enableRLS();
 export const xpAwards=pgTable('xp_awards',{
  id:id(),enrollmentId:uuid('enrollment_id').notNull().references(()=>enrollments.id,{onDelete:'cascade'}),lessonId:uuid('lesson_id').references(()=>lessons.id,{onDelete:'cascade'}),
  exerciseId:uuid('exercise_id').references(()=>exercises.id,{onDelete:'cascade'}),attemptId:uuid('attempt_id').references(()=>exerciseAttempts.id,{onDelete:'cascade'}),questionId:text('question_id').references(()=>exerciseQuestions.id,{onDelete:'cascade'}),

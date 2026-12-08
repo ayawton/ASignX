@@ -27,7 +27,7 @@ export default function Live() {
  const latestSentence = result.sentences.at(-1)
  const latest = result.history.at(-1)
  const readings = result.dynamic?.stable ? [result.dynamic] : result.readings.filter(reading => reading.stable)
- const status = result.status === 'loading' ? 'Loading recognition models…' : result.status === 'error' ? 'Recognition unavailable' : result.status === 'off' ? 'Start your camera to recognize signs.' : result.moving ? 'Following your movement…' : result.hands.length ? (result.allSigns && !result.bodyVisible ? `${result.hands.length} ${result.hands.length === 1 ? 'hand' : 'hands'} detected. Show your face and shoulders for whole signs, or hold a letter steady.` : `${result.hands.length} ${result.hands.length === 1 ? 'hand' : 'hands'} detected. Hold your sign steady.`) : 'Show your hand inside the camera frame.'
+ const status = result.status === 'waiting' ? 'Recognition is recovering. Keep your camera open.' : result.status === 'loading' ? 'Loading recognition models…' : result.status === 'error' ? 'Recognition unavailable' : result.status === 'off' ? 'Start your camera to recognize signs.' : result.moving ? 'Following your movement…' : result.hands.length ? (result.allSigns && !result.bodyVisible ? `${result.hands.length} ${result.hands.length === 1 ? 'hand' : 'hands'} detected. Show your face and shoulders for whole signs, or hold a letter steady.` : `${result.hands.length} ${result.hands.length === 1 ? 'hand' : 'hands'} detected. Hold your sign steady.`) : 'Show your hand inside the camera frame.'
  const processing = liveOutputProcessing(result, words, sentence)
  return <section className="container studio-section studio-page live-workspace">
   <header className="live-heading"><div><h1>ASignLive</h1><p>Practise fingerspelling and supported signs.</p></div></header>
@@ -56,7 +56,7 @@ export default function Live() {
    </section>
    <section className="live-current" aria-labelledby="live-current-heading"><h2 id="live-current-heading">Current sign</h2><strong aria-live="polite">{readings.length ? readings.map(reading => reading.stable).join(' / ') : '—'}</strong>
     <p className="live-recognition-status" role="status">{result.status === 'loading' && <LoaderCircle className="live-model-spinner" size={18} aria-hidden="true" />}{status}</p>
-    {result.error && <div className="recognition-error" role="alert"><p>{result.error}</p><button type="button" className="text-link" onClick={() => setSessionKey(key => key + 1)}>Retry recognition</button></div>}
+    {result.status === 'error' && result.error && <div className="recognition-error" role="alert"><p>{result.error}</p><button type="button" className="text-link" onClick={() => setSessionKey(key => key + 1)}>Retry recognition</button></div>}
    </section>
    <details className="live-details"><summary>Recognition details</summary><div>
     <p>{result.status === 'ready' ? (result.allSigns ? 'Whole signs enabled' : 'Alphabet only') : 'Browser recognition'}</p>

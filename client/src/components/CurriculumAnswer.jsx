@@ -31,12 +31,13 @@ function Arrange({question:q,disabled,onChange}) {
 function Capture({question,runId,disabled,onChange}) {
  const video=useRef(null),media=useRef(null),frames=useRef(null),generation=useRef(0),session=useRef(null)
  const [active,setActive]=useState(false),[label,setLabel]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[captured,setCaptured]=useState(null)
+ const [connection,setConnection]=useState('')
  useEffect(()=>{if(!captured)return;const timer=setTimeout(()=>{setCaptured(null);onChange(null);setError('Your capture expired. Try again when ready.')},60000);return()=>clearTimeout(timer)},[captured,onChange])
  function stop(){generation.current++;frames.current?.stop();frames.current=null;media.current?.getTracks().forEach(t=>t.stop());media.current=null;setActive(false)}
  useEffect(()=>()=>{generation.current++;frames.current?.stop();media.current?.getTracks().forEach(t=>t.stop())},[])
  async function start(){
   if(active||disabled)return
-  const current=++generation.current;setActive(true);setError('');setLabel('');setCaptured(null);onChange(null)
+  const current=++generation.current;setActive(true);setError('');setLabel('');setCaptured(null);setConnection('');onChange(null)
   try{
    const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480}},audio:false})
    if(current!==generation.current){stream.getTracks().forEach(t=>t.stop());return}
@@ -49,14 +50,14 @@ function Capture({question,runId,disabled,onChange}) {
     const response=await fetch(path,{...options,headers})
     if(url==='/api/recognition/sessions'&&response.ok)session.current=(await response.clone().json()).session_id
     return response
-   },onState:(state,message)=>{if(current===generation.current&&state==='error'){stop();setError(message)}},onResult:result=>{if(current===generation.current&&result.label)setLabel(result.label)}})
+   },onState:(state,message)=>{if(current!==generation.current)return;setConnection(state==='waiting'?message:'');if(state==='error'){stop();setError(message)}},onResult:result=>{if(current!==generation.current)return;if(result.sessionReset)setLabel('');else if(result.label)setLabel(result.label)}})
    await frames.current.start()
   }catch(e){if(current===generation.current){stop();setError(e.name==='NotAllowedError'?'Allow camera access, then retry.':e.message)}}
  }
  async function capture(){const current=generation.current;setBusy(true);setError('');try{const result=await api(`/me/curriculum-camera/${session.current}/capture`,{method:'POST',body:'{}'});if(current!==generation.current)return;onChange({evidenceId:result.evidence_id});setCaptured(result.label);setLabel(result.label);stop()}catch(e){setError(e.message)}finally{setBusy(false)}}
  return <div className="lesson-sign-answer camera-answer"><h3>{question.type==='fingerspelling'?'Fingerspell':'Sign'} {question.target}</h3>
   <div className="camera-answer-panel"><video ref={video} autoPlay playsInline muted hidden={!active} aria-label="Your signing camera"/>{!active&&<div className="camera-answer-placeholder"><strong>{captured?`Captured: ${captured}`:'Your signing space'}</strong><p>{captured?'Your answer is ready to check.':'Start the camera, hold a sign, then capture your answer.'}</p></div>}</div>
-  {error&&<p role="alert">{error}</p>}<p role="status">{captured?`Captured: ${captured}. Choose Check answer, or try again.`:label?`Observed: ${label}`:'Start your camera when ready. Frames do not submit an answer.'}</p>
+  {error&&<p role="alert">{error}</p>}<p role="status">{captured?`Captured: ${captured}. Choose Check answer, or try again.`:active&&connection?connection:label?`Observed: ${label}`:'Start your camera when ready. Frames do not submit an answer.'}</p>
   <div className="camera-answer-controls"><button className="btn btn-secondary" disabled={disabled||busy} onClick={active?stop:start}>{active?'Stop camera':captured?'Try again':'Start camera'}</button><button className="btn" disabled={disabled||busy||!active||!label} onClick={capture}>Capture answer</button></div>
   <p>Choose Check answer after capturing. Frames are sent for recognition and are not saved.</p>
  </div>

@@ -1,5 +1,25 @@
 # ASignLive browser recognition
 
+## Recognition recovery — 9 December 2026
+
+The browser stream tolerates up to three consecutive bad inference/video frames,
+preserves the hold/release latch and retries with a short backoff. A successful
+frame clears the failure budget. Persistent failure still stops and offers manual
+retry. Automatic recovery is shown as status, not a terminal unavailable alert.
+
+ASignLearn's server-verified camera/fingerspelling stream retries timeouts,
+network errors, HTTP 408/429 and 5xx responses up to three times while retaining
+only the latest waiting frame. Stop cancels capture and reconnect timers; aborted
+or stale responses cannot update the next question. A local 404/410 camera-session
+expiry creates a new authenticated session for the current exercise and clears
+the old candidate display. Authentication/validation failures remain terminal.
+
+If the private upstream recognizer expires, the API restores that upstream session
+without discarding the verified spelling already observed in the API session.
+The last held letter cannot be appended twice after recovery. Capture evidence,
+confidence requirements and server-authoritative grading are unchanged. No
+database migration is needed for this recovery update.
+
 Both ASignLive routes load the existing static and J/Z ONNX models and the
 MediaPipe hand detector when the camera starts. Camera frames stay in the
 browser. The browser downloads the model assets from the frontend and the

@@ -1,13 +1,22 @@
-# Exercise-start streak extension - 8 December 2026
+# Exercise-start streak correction - 9 December 2026
 
-The active target now contains **24 application tables**. `learner_streak_activity`
-has `user_id` (UUID, required, FK profiles.id ON DELETE CASCADE) and `activity_at`
-(timestamptz, required, default now()); together they form its primary key.
-An exercise-attempt insert records the server-confirmed start. Current streaks
-count distinct profile-local activity dates; completions no longer create days.
-Prior qualifying completion timestamps are preserved by the additive migration.
-Users have owner-only read access and no direct write access. See the authoritative
-[Learning-ER-Schema.md](Learning-ER-Schema.md) for trigger and guest-isolation rules.
+Course cascade correction (8 December 2026): the additive
+`course_cascade_cleanup` migration repairs archived quiz deletion guards and
+cleans up whole affected Practice rounds before course deletion. Existing
+course-owned foreign-key cascades remain unchanged. Earned profile badges,
+and shared sign-library records are retained; course-owned attempts and their
+streak contribution are removed;
+see the authoritative schema's Course deletion and cascades section.
+
+The active target contains **23 application tables**. Streaks are derived from
+existing `exercise_attempts.started_at` timestamps through `enrollments.user_id`
+and `profiles.timezone`. Count one day per distinct local start date, without
+requiring completion. Reopening an attempt keeps its original date. Deleting a
+course removes its attempts and their streak contribution. No separate activity
+history, archived-completion fallback or new diagram entity is retained.
+The `streak_from_exercise_attempts` migration removes the previously introduced
+`learner_streak_activity` table. See the authoritative
+[Learning-ER-Schema.md](Learning-ER-Schema.md) for badge and guest-isolation rules.
 
 # Sign-library image extension - 3 December 2026
 

@@ -1,5 +1,20 @@
 # ASignX design system
 
+## Camera recognition recovery feedback
+
+Status: Pending consistency review | Added: 9 December 2026
+Source: Xian's report of intermittent fingerspelling unavailability
+Scope: ASignLearn camera answers and ASignLive recognition status
+Supersedes: terminal unavailable/error feedback for an isolated frame failure
+
+Show bounded automatic recovery as an inline status while the camera remains
+open. Reserve the existing error and manual-retry treatment for failures that
+exhaust the retry budget or require user action. Clear the displayed candidate
+when a replacement exercise session has no observations; never present stale
+spelling as a capturable answer. Keep completed captured evidence ready for
+checking under its existing expiry rule. Reuse the existing camera layout and
+controls; recovery does not change grading or signing thresholds.
+
 ## Center sign media
 
 Status: Pending consistency review | Added: 3 December 2026

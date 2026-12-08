@@ -12,7 +12,8 @@ export async function createFinalGuestDatabase(catalog:Sql){
   if(!templatePath)await initializeFinalGuestSchema(database);
   else{
    const {rows:[schema]}=await database.query<{present:boolean}>(`select to_regclass('public.exercise_questions') is not null
-    and to_regclass('public.sign_images') is not null and to_regclass('public.learner_streak_activity') is not null and exists(select 1 from information_schema.columns
+    and to_regclass('public.sign_images') is not null and to_regclass('public.learner_streak_activity') is null
+    and position('public.exercise_attempts' in pg_get_functiondef('asignx_private.current_streak(uuid)'::regprocedure))>0 and exists(select 1 from information_schema.columns
      where table_schema='public' and table_name='signs' and column_name='media_previews') as present`);
    if(!schema?.present)throw Error('Guest template is outdated. Rebuild the API image.');
   }

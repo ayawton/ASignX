@@ -38,7 +38,6 @@ export const applicationTables = [
   "achievements",
   "profile_achievements",
   "learner_hearts",
-  "learner_streak_activity",
   "xp_awards",
   "practice_rounds",
   "practice_round_questions",

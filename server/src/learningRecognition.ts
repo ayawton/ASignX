@@ -65,7 +65,19 @@ export function createLearningRecognition(sql:Sql,enabled:boolean) {
    // Recognition emits stable signs intermittently. Empty frames must not erase
    // a captured candidate before the learner can use the capture control.
    res.json({label:s.label,waiting:!s.label});
-  } catch {res.status(503).json({error:'Recognition is unavailable.'});}
+  } catch (error) {
+   if([404,410].includes(Number((error as {status?:number}).status))){
+    try{
+     const replacement=await recognitionRequest('/sessions',{method:'POST'});
+     if(!/^[A-Za-z0-9_-]{43}$/.test(replacement?.session_id))throw Error('invalid_session');
+     s.upstream=replacement.session_id;
+     // Keep verified observations, but a fresh upstream can re-emit a held
+     // letter. Require a release before accepting another fingerspelling letter.
+     s.released=false;s.empty=0;
+    }catch{ /* The bounded client retry can try restoring this session again. */ }
+   }
+   res.status(503).json({error:'Recognition is reconnecting. Please keep your camera open.'});
+  }
   finally{s.busy=false;}
  });
  router.post('/curriculum-camera/:id/capture',(_req,res)=>{

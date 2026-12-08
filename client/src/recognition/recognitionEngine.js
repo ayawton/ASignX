@@ -69,6 +69,75 @@ function hasAcceptedMotion(samples, minExcursion = .35, minMotionSeconds = .12, 
  return false
 }
 
+// J requires a curved little-finger stroke, not just a translated I handshape.
+export function hasJStroke(samples) {
+ for (let side = 0; side < 2; side++) {
+  let segment = []
+  const segments = []
+  for (const sample of samples) {
+   if (!sample.hands[side] || (segment.length && sample.time - segment.at(-1).time > 200)) {
+    if (segment.length) segments.push(segment)
+    segment = []
+   }
+   if (sample.hands[side]) segment.push(sample)
+  }
+  if (segment.length) segments.push(segment)
+  for (const part of segments) {
+   if (part.length < 7 || part.at(-1).time - part[0].time < 250) continue
+   const scale = medianOf(part.map(s => distance2d(s.hands[side][5], s.hands[side][17])))
+   if (!(scale > 1e-5)) continue
+   const tips = part.slice(1, -1).map((s, i) => [0, 1].map(axis => medianOf([
+    part[i].hands[side][20][axis], s.hands[side][20][axis], part[i + 2].hands[side][20][axis],
+   ])))
+   const start = tips[0], end = tips.at(-1)
+   const dx = end[0] - start[0], dy = end[1] - start[1], chord = Math.hypot(dx, dy)
+   if (chord < scale * .2) continue
+   const bend = Math.max(...tips.map(p => Math.abs(dx * (p[1] - start[1]) - dy * (p[0] - start[0])) / chord))
+   if (bend >= scale * .2 && hasAcceptedMotion(part)) return true
+  }
+ }
+ return false
+}
+
+// Translation alone cannot distinguish a held N from the closing motion of NO.
+export function hasNoArticulation(samples) {
+ for (let side = 0; side < 2; side++) {
+  let segment = []
+  const segments = []
+  for (const sample of samples) {
+   if (!sample.hands[side] || (segment.length && sample.time - segment.at(-1).time > 200)) {
+    if (segment.length) segments.push(segment)
+    segment = []
+   }
+   if (sample.hands[side]) segment.push(sample)
+  }
+  if (segment.length) segments.push(segment)
+  for (const part of segments) {
+   if (part.length < 7) continue
+   const apertures = part.map(sample => {
+    const p = sample.hands[side]
+    const scale = distance(p[5], p[17])
+    return scale > 1e-5 ? [8, 12].map(tip => distance(p[4], p[tip]) / scale) : null
+   })
+   if (apertures.some(value => !value)) continue
+   const smooth = apertures.slice(1, -1).map((_, i) => [0, 1].map(finger =>
+    medianOf(apertures.slice(i, i + 3).map(value => value[finger]))))
+   // Both index and middle fingertips must approach the thumb over time.
+   for (let start = 0; start < smooth.length - 2; start++) {
+    for (let end = start + 2; end < smooth.length; end++) {
+     if (part[end + 1].time - part[start + 1].time < 120) continue
+     if ([0, 1].every(finger => smooth[start][finger] - smooth[end][finger] >= .2)) return true
+    }
+   }
+  }
+ }
+ return false
+}
+
+function acceptsDynamic(label, samples) {
+ return label === 'J' ? hasJStroke(samples) : label === 'NO' ? hasNoArticulation(samples) : true
+}
+
 export function sequenceFeatures(frames) {
  if (frames.length < 15 || frames.filter(frame => frame.some(Boolean)).length < frames.length / 2) return null
  const filled = frames.map(frame => [...frame])
@@ -221,7 +290,8 @@ export function createRecognitionEngine(predict, staticMode, samplingFps, allSig
      const takeFrames = bodyFrames.filter(sample => sample.time <= lastMotion + 100)
      const completed = hasAcceptedMotion(takeFrames) && bodySequence(takeFrames.map(sample => sample.features), windowSize, takeFrames.map(sample => sample.time))
      if (completed) {
-      const [label, confidence] = await predict('allSigns', completed)
+      const [predicted, confidence] = await predict('allSigns', completed)
+      const label = acceptsDynamic(predicted, takeFrames) ? predicted : null
       if (label) {
        emittedInTake = true
        dynamic = { hand: 'Motion', label, confidence, stable: label }
@@ -234,11 +304,15 @@ export function createRecognitionEngine(predict, staticMode, samplingFps, allSig
      }
     }
     if (!emittedInTake) {
-     const extended = active && visible && bodySequence(bodyFrames.map(sample => sample.features), windowSize,
+     // Static-hold jitter can open the low-threshold tracking window; it must not
+     // invoke whole-sign inference without the same motion evidence as a completed take.
+     const extended = active && visible && hasAcceptedMotion(bodyFrames) && bodySequence(bodyFrames.map(sample => sample.features), windowSize,
       bodyFrames.map(sample => sample.time))
-     const legacy = active && !visible && sequenceFeatures(frames)
-     const [label, confidence] = extended ? await predict('allSigns', extended) :
+     const handSamples = frames.map((hands, i) => ({ hands, time: timestamp - (frames.length - 1 - i) * interval }))
+     const legacy = active && !visible && hasAcceptedMotion(handSamples) && sequenceFeatures(frames)
+     const [predicted, confidence] = extended ? await predict('allSigns', extended) :
       legacy ? await predict('sequence', legacy) : [null, 0]
+     const label = acceptsDynamic(predicted, extended ? bodyFrames : handSamples) ? predicted : null
      const [steady, emitted] = stabilizeMotion(label, timestamp, label && label.length > 1 ? 4 : 3)
      dynamic = active ? { hand: 'Motion', label, confidence, stable: steady } : null
      if (emitted) {

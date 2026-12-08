@@ -1784,3 +1784,152 @@ They represent features, not actual learner completion or an instructional sign.
 Keep text and illustration in separate columns when space permits. Stack cards
 before either column becomes cramped; small mobile screens may place artwork
 below the copy. Preserve the whole illustration and avoid horizontal overflow.
+
+### Focused ASignLive workspace
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the ASignLive cleanup plan and circular processing state
+Scope: public and learner workspace ASignLive pages
+Supersedes: expanded recognition pipeline, long introductory banner and separate history panel
+
+Lead with ASignLive and a short description. Use a large camera area beside a
+Your text panel, with Current sign below and Recognition details collapsed by
+default. Move detailed timing, supported vocabulary and limitations into How to
+use. Keep concise signing steps, local-camera privacy and scope information
+visible. Use the finalized cartoon duo for the camera-off decorative illustration;
+remove it when the live feed begins. Preserve camera permission and failure states,
+stop/restart controls, hand overlay, sound and recognition retry.
+
+During an outstanding word or sentence suggestion request show a circular spinner
+with a descriptive Processing label. Keep completed text readable and show any
+provisional word/letters separately. Model initialization has its own loading
+indicator. Do not spin while simply idle, or after a worker failure/response.
+Respect reduced motion and announce processing with a polite status. Keep clear,
+read-aloud and stop-speaking controls, and retain raw letters, suggestions,
+confidence, word/sentence comparisons and session history inside Recognition details.
+No recognition, pause timing, grading or model behaviour changes are implied.
+Stack camera and output on narrow screens, use shared squircle and focus tokens,
+and retain readable descriptions and 44px controls.
+
+### Soft shared illustration style
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian's approved cartoon duo and correction of the heavy Practice illustration
+Scope: new decorative illustrations, including Practice artwork
+Supersedes: thick navy contours, strong shadows and glossy highlights in Practice samples
+
+Match the approved duo's friendly, softly shaded cartoon finish. Use rounded
+forms, restrained thin outlines, gentle tonal shading, blue and warm cream, and
+small yellow accent strokes. Avoid heavy dark contours, hard drop shadows,
+glossy or realistic rendering, and oversaturated highlights. Keep the artwork
+readable at its actual display size. Use clean transparent backgrounds for
+standalone assets; exclude colored halos or leftover background pixels.
+This records the visual direction, not approval of every generated variation.
+
+### Authoritative illustration reference for all website graphics
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian's explicit instruction to use the uploaded cartoon duo for every website graphic
+Scope: all future generated decorative illustrations across the website
+Supersedes: interpretations of soft as pastel, washed-out, heavily outlined or airbrushed
+
+Use the user-uploaded transparent cartoon duo with golden accents as the visual
+style reference for every new website illustration. The approved local counterpart
+is client/public/branding/welcome-duo-approved.png. Supply the actual reference
+image when generating artwork; a written description alone is insufficient for
+maintaining consistency. Preserve subject-specific compositions while matching
+the reference's rendering, palette strength and level of detail.
+
+Use confident solid blue, warm cream and natural warm skin colors, rounded
+friendly forms, simple restrained tonal shadows, and minimal outer outlines.
+Define volume through a small number of color shapes rather than glossy lighting,
+blurred gradients or heavy borders. Soft means gentle forms and shading, not
+faded colors. Small golden accent strokes may echo the reference where useful.
+Keep hands anatomically coherent and clean up transparent edges without halos
+or stray pixels. Decorative drawings do not replace verified instructional sign
+photos or videos. Compare generated samples directly against the duo before
+presenting them as consistent. The existing Practice samples remain proposals;
+they are not the master reference and are not automatically approved by this rule.
+
+### Practice review layout and artwork
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the Practice sample and supplied lesson-book reference
+Scope: learner and guest Practice welcome, round and completion screens
+
+Use one welcoming pale-blue practice card with a clear Start practice action,
+brief completed-lesson review copy, and one quiet heart-rule line. Explain
+that finishing with three correct answers restores one heart only when the
+learner has fewer than three hearts. Preserve the current practice rules and
+answer-submission behavior; do not invent XP rewards, modes or statistics.
+During a round, emphasize actual correct-answer progress, large centered sign
+media and comfortably sized answer choices. Preserve complete media frames,
+existing playback and preview behavior, and clear feedback and retry states.
+Provide a completion state showing the actual heart-restoration outcome and a
+clear route back to learning. Explain the completed-lesson prerequisite when
+no practice content is available. Retain existing workspace navigation, omit
+decorative heading pills, and use shared squircle, border, focus and target rules.
+
+The decorative asset uses one closed blue lesson book behind three cream
+rounded review cards in a gentle fan. Follow the supplied reference: front cover
+faces the viewer, spine is on the left, cream page block is on the right, and all
+edges share one consistent perspective. Avoid doubled covers and contradictory
+page edges. Cards depict simple, anatomically coherent hand illustrations;
+they are decoration rather than authoritative teaching media. Retain small
+yellow accent rays and the soft shared illustration finish. Reserve dimensions,
+use empty alt text, keep artwork secondary to the action, and adapt it on narrow
+screens without cropping meaningful content or creating overflow.
+
+#### Practice implementation alignment
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the Practice page sample and request to implement it
+Scope: `Practice.jsx` and `Practice.css`
+Supersedes: the plain Practice start button and unstructured round panel
+
+Keep the existing workspace shell, Outfit/DM Sans typography and shared color,
+radius, button and focus tokens. The approved pale-blue illustrated invitation
+is an intentional learning-interface choice. Keep it
+when applying general app-screen guidance; do not replace the approved composition
+with an analytics-style page. Use flat fills rather than the mockup's gradients.
+Stack the welcome copy/artwork on phones. Keep the start
+action before the decorative artwork in reading order.
+
+Use the exact generated lesson-book asset at
+`client/public/branding/practice-review-book.png`, with reserved 1312 × 1199
+dimensions and an empty alt attribute. Hide an unavailable decorative image and
+collapse its column instead of showing a broken image or substitute artwork.
+The exact user-supplied graphic is installed at that path with its original
+transparency and bytes preserved.
+
+Round loading uses the shared Skeleton primitives with the same round, progress,
+media and answer layout. Keep the current question visible and disable answers
+while submitting. Show actual correct-answer progress and server-confirmed heart
+restoration, with explicit copy when no heart was restored. Preserve submission
+IDs on retries, existing API paths, media playback, grading and guest isolation.
+Move focus to the question/completion heading when the stage changes, and announce
+feedback and errors accessibly. This implementation has not finalized the pending
+compiled visual consistency review.
+
+#### Compact Practice welcome
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian's request to declutter the page and supplied final book graphic
+Scope: Practice welcome screen; round and reward rules remain unchanged
+Supersedes: the separate motivational heading/subtitle, numbered three-step
+guide, repeated heart reminder panel and prerequisite footer on the welcome screen
+
+Use one pale-blue invitation with a single H1, Practice your signs, one short
+completed-lesson review sentence, Start practice, and one understated line saying
+that three correct answers restore one heart only when below three hearts. Show
+the supplied book graphic at up to 280px wide on desktop and 180px on phones,
+fully contained. Preserve the back link and existing workspace navigation. Show
+the prerequisite explanation in the unavailable-content error state instead of
+repeating it on every visit. Avoid additional panels or introductory headings.
+
+Practice prerequisite message (Pending consistency review | 8 December 2026 |
+Source: Xian): when Start practice has no eligible review content, say "Answer
+the exercises and complete a lesson first to get practice questions." Retain
+the Go to lessons link. This replaces raw practice_unavailable error text and
+the earlier technical multiple-choice/true-or-false prerequisite wording;
+eligibility and grading rules remain unchanged.

@@ -110,3 +110,33 @@ established by these transport checks.
   Express, and Python. Two frames processed with no false hand/letter emission;
   session reset and deletion succeeded. This used synthetic video, not the user's
   physical camera. Real signing and network/device load tests remain unverified.
+
+## Static hold and whole sign arbitration
+
+Updated 8 December 2026. The browser's streaming whole-sign inference now requires
+the same accepted-motion evidence as completed-take inference. Opening the
+low-threshold tracking window alone is insufficient: small static-hold jitter
+must not invoke the whole-sign classifier or display a confident NO prediction.
+Legacy moving-letter inference and the model's confidence thresholds are unchanged.
+The regression fixture reproduces a false NO before the fix and verifies its
+rejection plus static-letter recovery afterward. Existing whole-sign, moving
+window, completed-take and post-sign cooldown tests also pass. This validates
+arbitration with controlled predictions; actual webcam signing remains a separate
+real-device check, and it does not establish that all model false positives are gone.
+
+## J and I movement distinction
+
+Updated 8 December 2026. A J prediction from the extended whole-sign model or
+the fallback J/Z model now requires a curved little-finger trajectory, with
+accepted motion, rather than movement alone. The trajectory check uses continuous
+tracking segments and a three-sample median to reduce jitter. Straight movement
+into a held I is rejected as J, including the completed-take path. The fallback
+also uses accepted-motion evidence before inference. Static classification and
+model files are unchanged. Synthetic regressions cover both model paths, I
+recovery after a straight entry and acceptance of a deliberate down-and-hook J.
+Real-camera J speed, size, handedness and viewing-angle checks remain necessary;
+this geometric guard is not a replacement for classifier evaluation.
+
+## N entry versus NO articulation
+
+Updated 8 December 2026. NO predictions now require a sustained decrease in both thumb-to-index and thumb-to-middle fingertip distances, normalized by palm width within a continuous tracking segment. Rigid hand entry alone cannot satisfy this check. The guard applies before display and emission in streaming and completed-take inference. Controlled regressions cover translated N, static recovery, and articulated NO on either hand. Real-camera thresholds, viewing angles, and actual model accuracy remain unverified. Z versus P still needs a real-camera reproduction; static-model P must not be relabeled to Z without gesture evidence.

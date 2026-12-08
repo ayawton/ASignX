@@ -21,7 +21,7 @@ export async function verifyCurriculumTargets(questions:CurriculumQuestion[]) {
 export function createLearningRecognition(sql:Sql,enabled:boolean) {
  const router=Router();
  type Session={userId:string;runId:string;questionId:string;version:number;upstream:string;kind:string;
-  touched:number;busy:boolean;word:string;released:boolean;empty:number;label:string|null;confidence:number;observed:number};
+  touched:number;busy:boolean;editVersion:number;needsRelease:boolean;frozen:boolean;word:string;released:boolean;empty:number;label:string|null;confidence:number;observed:number};
  const sessions=new Map<string,Session>();
  function prune(){for(const [id,s]of sessions)if(Date.now()-s.touched>60000){sessions.delete(id);void recognitionRequest(`/sessions/${s.upstream}`,{method:'DELETE'}).catch(()=>{});}}
  router.use('/curriculum-camera',(_req,res,next)=>{if(!enabled){res.status(404).json({error:'Camera submissions are not available yet.'});return;}prune();next();});
@@ -41,7 +41,7 @@ export function createLearningRecognition(sql:Sql,enabled:boolean) {
    if(!/^[A-Za-z0-9_-]{43}$/.test(upstream?.session_id))throw new Error('invalid_session');
    const id=randomBytes(32).toString('base64url');
    sessions.set(id,{userId:res.locals.user.id,runId:req.body.run_id,questionId:question.id,version:run.state.version,
-    upstream:upstream.session_id,kind:question.type,touched:Date.now(),busy:false,word:'',released:true,empty:0,label:null,confidence:0,observed:0});
+    upstream:upstream.session_id,kind:question.type,touched:Date.now(),busy:false,editVersion:0,needsRelease:false,frozen:false,word:'',released:true,empty:0,label:null,confidence:0,observed:0});
    res.json({session_id:id});
   } catch {res.status(503).json({error:'Recognition is unavailable or this target is unsupported.'});}
  });
@@ -54,19 +54,21 @@ export function createLearningRecognition(sql:Sql,enabled:boolean) {
   const s=res.locals.capture as Session;
   if(!Buffer.isBuffer(req.body)||!req.body.length){res.status(415).json({error:'Send a JPEG frame.'});return;}
   if(s.busy){res.status(429).json({error:'Wait for the previous frame.'});return;}
-  s.busy=true;
+  s.busy=true;const editVersion=s.editVersion;
   try {
    const data=await recognitionRequest(`/sessions/${s.upstream}/frames`,{method:'POST',headers:{'Content-Type':'image/jpeg','X-Frame-Timestamp':req.get('X-Frame-Timestamp')??''},body:new Uint8Array(req.body)});
    const emission=Array.isArray(data?.emissions)?data.emissions.find((e:any)=>typeof e.label==='string'&&Number.isFinite(e.confidence)&&e.confidence>=0.8&&e.confidence<=1):null;
+   if(editVersion!==s.editVersion||s.frozen){res.json({edit_version:s.editVersion,label:s.label,waiting:!s.label,release_required:s.needsRelease});return;}
    if(s.kind==='fingerspelling') {
     s.empty=Array.isArray(data?.hands)&&data.hands.length===0?s.empty+1:0;
+    if(s.needsRelease){if(s.empty>=2){s.needsRelease=false;s.released=true;}res.json({edit_version:s.editVersion,label:s.label,waiting:!s.label,release_required:s.needsRelease});return;}
     const observed=appendObservedLetter({word:s.word,released:s.released},emission?.label??null,s.empty>=2);
     s.word=observed.word;s.released=observed.released;s.label=s.word||null;
     if(emission){s.confidence=emission.confidence;s.observed=Date.now();}
-   }else if(emission&&!s.label){s.label=emission.label;s.confidence=emission.confidence;s.observed=Date.now();}
+   }else if(s.needsRelease){s.empty=Array.isArray(data?.hands)&&data.hands.length===0?s.empty+1:0;if(s.empty>=2)s.needsRelease=false;}else if(emission&&!s.label){s.label=emission.label;s.confidence=emission.confidence;s.observed=Date.now();}
    // Recognition emits stable signs intermittently. Empty frames must not erase
    // a captured candidate before the learner can use the capture control.
-   res.json({label:s.label,waiting:!s.label});
+   res.json({edit_version:s.editVersion,label:s.label,waiting:!s.label,release_required:s.needsRelease||(s.kind==='fingerspelling'&&!s.released)});
   } catch (error) {
    if([404,410].includes(Number((error as {status?:number}).status))){
     try{
@@ -82,10 +84,24 @@ export function createLearningRecognition(sql:Sql,enabled:boolean) {
   }
   finally{s.busy=false;}
  });
+ router.post('/curriculum-camera/:id/edit',(req,res)=>{
+  const s=res.locals.capture as Session;
+  const operation=req.body?.operation;
+  if(!['clear','backspace'].includes(operation)||operation==='backspace'&&s.kind!=='fingerspelling'){
+   res.status(400).json({error:'Choose Clear or Backspace for this exercise.'});return;
+  }
+  // Ignore frames already in flight and require release before accepting more.
+  s.editVersion++;s.frozen=false;s.needsRelease=true;s.empty=0;s.released=false;
+  s.word=operation==='backspace'?s.word.slice(0,-1):'';
+  s.label=s.word||null;
+  if(!s.label){s.confidence=0;s.observed=0;}
+  res.json({edit_version:s.editVersion,label:s.label,release_required:true});
+ });
  router.post('/curriculum-camera/:id/capture',(_req,res)=>{
   const s=res.locals.capture as Session;
   if(!s.label||s.confidence<0.8||Date.now()-s.observed>60000){res.status(409).json({error:'Capture a stable sign first.'});return;}
   const evidenceId=curriculumEvidence.capture(s,s.label,s.confidence);
+  s.frozen=true;
   res.json({evidence_id:evidenceId,label:s.label});
  });
  router.delete('/curriculum-camera/:id',async(req,res)=>{

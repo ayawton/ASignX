@@ -9,7 +9,20 @@
 .sequence-bank-tiles>div{width:clamp(260px,28vw,360px)}
 .sequence-bank-tiles:has(.is-letter)>div{width:108px}
 .sequence-answer-tile .sign-video{width:100%;margin:0;max-width:none}
+.sequence-answer-tile{position:relative}
+.sequence-tile-select::after{content:"";position:absolute;inset:0;z-index:1;cursor:inherit;border-radius:inherit;touch-action:none}
+.sequence-answer-tile:has(.sequence-tile-select:hover:not(:disabled)){border-color:var(--accent);background:var(--accent-soft,#edf4ff)}
+.sequence-answer-tile:has(.sequence-tile-select:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.aligned-sequence .sequence-tile-select:focus-visible{outline:none}
+.sequence-answer-tile .exercise-video-playback{position:absolute;top:12px;right:12px;z-index:2;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface,#fff);color:var(--ink,#18294c);font:inherit;cursor:pointer}
+.sequence-answer-tile .sign-video [role=alert]{position:relative;z-index:2}
 .aligned-sequence .sign-video .progressive-media,.aligned-sequence .sign-image-frame{display:grid;place-items:center;aspect-ratio:1;background:var(--surface-neutral)}
 .aligned-sequence .sign-video .progressive-media-content,.aligned-sequence .sign-image-frame .progressive-media-content{width:100%;height:100%;display:grid;place-items:center}
 .aligned-sequence .sign-video video,.aligned-sequence .sign-image-frame img{width:100%;height:100%;max-height:none;object-fit:contain;object-position:50% 50%}
 @media(max-width:650px){.sequence-positions>li{flex-basis:min(78vw,320px);min-width:min(78vw,320px)}.sequence-bank-tiles>div{width:min(78vw,320px)}.sequence-bank-tiles:has(.is-letter)>div{width:108px}}
+
+.sequence-slot{--nested-outer-radius:var(--radius-control);--nested-inset:8px;--nested-border:1px;--nested-inner-radius:max(calc(var(--nested-outer-radius) - var(--nested-inset) - var(--nested-border)),calc(var(--nested-outer-radius) / 2));padding:var(--nested-inset);border-radius:var(--nested-outer-radius)}
+.sequence-slot .sequence-answer-tile{border-radius:var(--nested-inner-radius);corner-shape:squircle}
+.aligned-sequence .sequence-announcement{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.aligned-sequence{margin-bottom:0}
+.aligned-sequence .sequence-controls{margin-bottom:0}

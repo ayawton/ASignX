@@ -32,7 +32,19 @@ export function gradeCurriculumAnswer(question: CurriculumQuestion, payload: unk
             return !!references && references.length===items.length
                 && items.every((item,index)=>labels.has(item)&&labels.get(item)===references[index]!.label);
         }
-        return items.every((item, index) => item === question.orderedItemIds[index]);
+        const byId=new Map(question.items?.map(item=>[item.id,item]));
+        const equivalent=(left:string,right:string)=>{
+            if(left===right)return true;
+            const a=byId.get(left),b=byId.get(right);
+            if(!a||!b)return false;
+            // Video tiles have neutral learner labels (Video 1, Video 2). The
+            // source video, rather than that label or the tile ID, identifies
+            // repeated signs in a free-order question.
+            if(a.videoPath||b.videoPath)return !!a.videoPath&&a.videoPath===b.videoPath;
+            if(a.imagePath||b.imagePath)return !!a.imagePath&&a.imagePath===b.imagePath;
+            return a.label===b.label;
+        };
+        return items.every((item,index)=>equivalent(item,question.orderedItemIds[index]!));
     }
     if(question.type!=='matching') throw new Error('invalid_answer');
     const pairs = payload.pairs;

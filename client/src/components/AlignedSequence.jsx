@@ -1,16 +1,16 @@
 import {useEffect,useId,useRef,useState} from 'react'
-import {GripVertical,X} from 'lucide-react'
+import {GripVertical,X,RotateCcw} from 'lucide-react'
 import SignVideo from './SignVideo'
 import {SignImage} from './SignMedia'
 import {placeSequenceTile,shuffleSequenceTiles} from '../data/sequencePlacement'
 import './AlignedSequence.css'
 
-function TileMedia({item,group,onAvailabilityChange}){
- if(item.videoPath)return <SignVideo path={item.videoPath} label={item.label} autoPlay loop playbackGroup={group} onAvailabilityChange={onAvailabilityChange}/>
+function TileMedia({item,group,onAvailabilityChange,draggableCard=false}){
+ if(item.videoPath)return <SignVideo path={item.videoPath} label={item.label} autoPlay loop playbackGroup={group} choiceControls={draggableCard} onAvailabilityChange={onAvailabilityChange}/>
  if(item.imagePath)return <SignImage image={{image_path:item.imagePath,alt_text:item.label}} onAvailabilityChange={onAvailabilityChange}/>
  return <span className="sequence-letter-face">{item.label}</span>
 }
-export default function AlignedSequence({question:q,disabled,onChange}){
+export default function AlignedSequence({question:q,disabled,onChange,onSubmit}){
  const owner=useId(),pointer=useRef(null),suppressClick=useRef(false),root=useRef(null)
  const [bank]=useState(()=>shuffleSequenceTiles(q.itemIds))
  const [slots,setSlots]=useState(()=>q.references.map(()=>null)),[selected,setSelected]=useState(null)
@@ -28,11 +28,11 @@ export default function AlignedSequence({question:q,disabled,onChange}){
  function up(e){const p=pointer.current;pointer.current=null;setGhost(null);if(!p?.moved)return;suppressClick.current=true;setTimeout(()=>{suppressClick.current=false},0);if(disabled)return;const slot=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-sequence-slot]');if(slot?.dataset.sequenceOwner===owner)place(p.id,Number(slot.dataset.sequenceSlot));else setMessage('Choose a numbered position, or select a tile and then a space.')}
  function dragProps(id){return {onPointerDown:e=>down(e,id),onPointerMove:move,onPointerUp:up,onPointerCancel:()=>{pointer.current=null;setGhost(null)},onLostPointerCapture:()=>{pointer.current=null;setGhost(null)}}}
  function tile(id){const item=items.get(id);return <div className={`sequence-answer-tile${selected===id?' is-selected':''}`}>
-  {(item.videoPath||item.imagePath)&&<TileMedia item={item} group={owner} onAvailabilityChange={available=>availability('item:'+id,available)}/>}
+  {(item.videoPath||item.imagePath)&&<TileMedia draggableCard item={item} group={owner} onAvailabilityChange={available=>availability('item:'+id,available)}/>}
   <button type="button" data-sequence-tile={id} className={`sequence-tile-select${!item.videoPath&&!item.imagePath?' is-letter':''}`} disabled={disabled} aria-pressed={selected===id} aria-label={`Select ${item.label}`} onClick={()=>choose(id)} {...dragProps(id)}><GripVertical size={16} aria-hidden="true"/><span>{item.label}</span></button>
  </div>}
  return <div ref={root} className="aligned-sequence" aria-label={q.mode==='signs_to_letters'?'Match letters to signs':'Match signs to letters'}>
-  <p className="sequence-instructions">{q.mode==='signs_to_letters'?'Place a letter below each sign.':'Place a sign below each letter.'} Drag a tile by its handle, or select a tile and then a space.</p>
+  <p className="sequence-instructions">{q.mode==='signs_to_letters'?'Place a letter below each sign.':'Place a sign below each letter.'} Drag anywhere on a tile, or select a tile and then a space.</p>
   <p className="sequence-scroll-hint">Scroll across to see more positions when needed.</p>
   <ol className="sequence-positions" tabIndex={0} aria-label="Sign and letter positions">{q.references.map((ref,index)=><li key={ref.id} data-sequence-owner={owner} data-sequence-slot={index}>
    <span className="sequence-position-number">Position {index+1}</span>
@@ -42,7 +42,7 @@ export default function AlignedSequence({question:q,disabled,onChange}){
    </div>
   </li>)}</ol>
   <section className="sequence-bank" aria-label="Answer tiles"><h3>{q.mode==='signs_to_letters'?'Letter bank':'Sign bank'}</h3><div className="sequence-bank-tiles">{bank.filter(id=>!slots.includes(id)).map(id=><div key={id}>{tile(id)}</div>)}</div>{slots.every(Boolean)&&<p>All tiles placed. You can swap tiles before checking.</p>}</section>
-  <div className="sequence-controls"><button type="button" className="btn btn-secondary" disabled={disabled||!slots.some(Boolean)&&!selected} onClick={()=>{setSlots(q.references.map(()=>null));setSelected(null);setMessage('All tiles returned to the bank.')}}>Reset</button>{selected&&slots.includes(selected)&&<button type="button" className="btn btn-secondary" disabled={disabled} onClick={()=>remove(selected)}>Return selected tile</button>}</div>
+  <div className="sequence-controls exercise-answer-actions"><button type="button" className="btn btn-secondary exercise-reset-icon" aria-label="Reset answer" title="Reset answer" disabled={disabled||!slots.some(Boolean)&&!selected} onClick={()=>{setSlots(q.references.map(()=>null));setSelected(null);setMessage('All tiles returned to the bank.')}}><RotateCcw size={20} aria-hidden="true"/></button>{onSubmit&&<button type="button" className="btn" disabled={disabled||!slots.every(Boolean)||mediaFailed} onClick={()=>onSubmit({orderedItemIds:slots})}>Check answer</button>}{selected&&slots.includes(selected)&&<button type="button" className="btn btn-secondary" disabled={disabled} onClick={()=>remove(selected)}>Return selected tile</button>}</div>
   {mediaFailed&&<p role="alert">A sign could not load. Retry the media before checking your answer.</p>}
   <p className="sequence-announcement" role="status" aria-live="polite">{message}</p>
   {ghost&&!disabled&&<div className="sequence-drag-ghost" aria-hidden="true" style={{left:ghost.x+12,top:ghost.y+12}}>{items.get(ghost.id)?.label}</div>}

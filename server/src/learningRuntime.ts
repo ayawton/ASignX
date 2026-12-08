@@ -80,11 +80,7 @@ async function path(tx:Tx,enrollment:string){
 async function canUnlock(tx:Tx,enrollment:string,rows:Record<string,any>[],target:Record<string,any>){
  if(target.unlocked||target.completed)return true;
  if(rows.slice(0,rows.findIndex(x=>x.id===target.id)).some(x=>x.is_required&&!x.completed))return false;
- const [blocked]=await tx`select l.id from enrollments e join units u on u.course_id=e.course_id join lessons l on l.unit_id=u.id
-  where e.id=${enrollment} and u.is_published and l.is_published and (u.sort_order<${target.unit_position} or(u.sort_order=${target.unit_position} and l.sort_order<${target.lesson_position}))
-  and not exists(select 1 from exercises x where x.lesson_id=l.id and x.is_published and x.is_required)
-  and not exists(select 1 from lesson_progress p where p.enrollment_id=e.id and p.lesson_id=l.id and p.completed_at is not null) limit 1`;
- return !blocked;
+ return true;
 }
 export async function preserveLearningUnlocks(tx:Tx,enrollment:string){
  const rows=await path(tx,enrollment);

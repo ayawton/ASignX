@@ -269,7 +269,8 @@ test('optional exercises do not block reading progression or duplicate material 
   await db.exec(`update units set is_published=true;update lessons set is_published=true;update exercises set is_required=false where id='${id(606)}'`);
   const question=(n)=>({id:id(n),type:'multiple_choice',prompt:'Choose A',xpValue:10,options:[{id:id(n+1),text:'A'},{id:id(n+2),text:'B'}],correctOptionId:id(n+1)});
   await saveLearningRevision(sql,id(606),0,[question(610)],true,async()=>{});await saveLearningRevision(sql,id(607),0,[question(620)],true,async()=>{});
-  await assert.rejects(sql.begin(tx=>startLearningAttempt(tx,id(600),id(607),id(630),async()=>{})),/locked/);
+  const direct=await sql.begin(tx=>startLearningAttempt(tx,id(600),id(607),id(630),async()=>{}));
+  assert.equal(direct.run_id,id(630),'optional material does not gate the next exercise');
   await sql.begin(tx=>completeLearningMaterial(tx,id(600),id(604)));await sql.begin(tx=>completeLearningMaterial(tx,id(600),id(604)));
   assert.equal((await db.query('select sum(amount)::int as n from xp_awards')).rows[0].n,0);
   const next=await sql.begin(tx=>startLearningAttempt(tx,id(600),id(607),id(630),async()=>{}));assert.equal(next.run_id,id(630));

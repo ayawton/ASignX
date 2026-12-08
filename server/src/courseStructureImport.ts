@@ -1,7 +1,7 @@
 import {parseCourseText,ImportError} from './courseImport.js';
-export type MediaRef={kind:'text'|'video';value:string};
+export type MediaRef={kind:'text'|'video'|'image';value:string};
 export type StructureQuestion={type:'multiple_choice'|'matching'|'sequencing'|'camera'|'fingerspelling';variant:string;prompt:string;line:number;xp?:number;
- options:{media:MediaRef;correct:boolean}[];video?:string|undefined;target?:string|undefined;pairs:{left:MediaRef;right:MediaRef}[];items:MediaRef[];order?:number[]};
+ options:{media:MediaRef;correct:boolean}[];video?:string|undefined;target?:string|undefined;pairs:{left:MediaRef;right:MediaRef}[];items:MediaRef[];order?:number[];mode?:'free_order'|'signs_to_letters'|'letters_to_signs';references?:MediaRef[]};
 export type StructureExercise={title:string;required:boolean;questions:StructureQuestion[];line:number};
 export type StructureLesson={title:string;content:string;xp_reward:number;signs:string[];exercises:StructureExercise[];line:number};
 export type StructureUnit={title:string;lessons:StructureLesson[];line:number};
@@ -22,7 +22,7 @@ export function parseCourseStructure(input:unknown,mode:'course'|'units'='course
  const fail=(message:string,line:number):never=>{throw new ImportError(message,line)};
  const bound=(s:string,max:number,label:string,line:number)=>{if(!s.trim()||s.length>max)fail(`${label} needs 1–${max} characters.`,line);return s.trim();};
  const number=(s:string,line:number)=>{if(!/^\d+$/.test(s)||Number(s)>2147483647)fail('XP must be a whole number from 0 to 2147483647.',line);return Number(s);};
- const media=(s:string,line:number,defaultVideo=false):MediaRef=>{const m=/^(text|video):\s*(.*)$/i.exec(s);const kind=m?m[1]!.toLowerCase() as 'text'|'video':defaultVideo?'video':'text';return {kind,value:bound(m?m[2]!:s,kind==='video'?100:1000,kind==='video'?'Sign label':'Item text',line)};};
+ const media=(s:string,line:number,defaultVideo=false):MediaRef=>{const m=/^(text|video|image):\s*(.*)$/i.exec(s);const kind=m?m[1]!.toLowerCase() as MediaRef['kind']:defaultVideo?'video':'text';return {kind,value:bound(m?m[2]!:s,kind==='text'?1000:200,kind==='text'?'Item text':'Sign label',line)};};
  const lines=source.split('\n');
  for(let i=0;i<lines.length;i++){
   const raw=lines[i]!,text=raw.trim(),line=i+1;if(!text||text.startsWith('#'))continue;
@@ -85,9 +85,17 @@ export function parseCourseStructure(input:unknown,mode:'course'|'units'='course
    if(question!.type!=='sequencing'||question!.items.length>=20)fail('Item: belongs under sequencing questions, with at most 20 items.',line);
    question!.items.push(media(value,line));continue;
   }
-  if(!['video','target','answer','order','question xp'].includes(key))fail(`Unknown field ${match![1]}.`,line);
+  if(key==='reference'){
+   if(question!.type!=='sequencing'||(question!.references?.length??0)>=20)fail('Reference: belongs under aligned sequencing, with at most 20 references.',line);
+   (question!.references??=[]).push(media(value,line));continue;
+  }
+  if(!['video','target','answer','order','question xp','mode'].includes(key))fail(`Unknown field ${match![1]}.`,line);
   if(qFields.has(key))fail(`${key}: appears more than once in this question.`,line);qFields.add(key);
   if(key==='question xp'){question!.xp=number(value,line);continue;}
+  if(key==='mode'){
+   if(question!.type!=='sequencing'||!['free_order','signs_to_letters','letters_to_signs'].includes(value))fail('Use Mode: free_order, signs_to_letters, or letters_to_signs under sequencing.',line);
+   question!.mode=value as NonNullable<StructureQuestion['mode']>;continue;
+  }
   if(key==='video'){
    if(!['multiple_choice','sequencing'].includes(question!.type))fail('Video: belongs under choice or sequencing questions.',line);
    question!.video=bound(value,100,'Question video sign label',line);continue;
@@ -112,6 +120,7 @@ export function parseCourseStructure(input:unknown,mode:'course'|'units'='course
    const explicit=l.exercises.flatMap(e=>e.questions).reduce((n,q)=>n+(q.xp??0),0);if(explicit>l.xp_reward)fail('Question XP exceeds the lesson XP budget.',l.line);
    for(const e of l.exercises){if(!e.questions.length)fail(`Add a Question: to "${e.title}". Omit Exercise: for reading-only lessons.`,e.line);
     for(const q of e.questions){
+     if(q.type!=='sequencing'&&(q.options.some(o=>o.media.kind==='image')||q.pairs.some(p=>p.left.kind==='image'||p.right.kind==='image')))fail('Image references belong to aligned sequencing questions.',q.line);
      if(q.type==='multiple_choice'&&(q.options.length<2||q.options.filter(o=>o.correct).length!==1))fail('Use 2–20 choices and exactly one correct answer; true_false questions need Answer:.',q.line);
      if(q.type==='camera'&&!q.target)fail('Camera questions need Target: with a published sign label.',q.line);
      if(q.variant==='watch_choice'&&!q.target&&!q.video)fail('watch_choice questions need Video: or Target:.',q.line);
@@ -119,7 +128,14 @@ export function parseCourseStructure(input:unknown,mode:'course'|'units'='course
      if(q.type==='matching'&&q.pairs.length<2)fail('Matching needs at least two Pair: entries.',q.line);
      if(q.type==='sequencing'){
       if(q.items.length<2||!q.order||q.order.length!==q.items.length||new Set(q.order).size!==q.items.length||q.order.some(n=>n<1||n>q.items.length))fail('Sequencing needs 2–20 items and an Order: containing each item number once.',q.line);
-      if(!q.video&&q.items.some(i=>i.kind!=='video'))fail('Sequencing needs Video: for watched letters, or a video for every item.',q.line);
+      if(q.mode==='signs_to_letters'||q.mode==='letters_to_signs'){
+       if(q.references?.length!==q.items.length)fail('Aligned sequencing needs one Reference: for each Item:.',q.line);
+       const letters=q.mode==='signs_to_letters'?q.items:q.references!,signs=q.mode==='signs_to_letters'?q.references!:q.items;
+       if(letters.some(i=>i.kind!=='text'||!/^[A-Z]$/i.test(i.value))||signs.some(i=>!['video','image'].includes(i.kind)))fail('Use one-letter text tiles opposite sign image/video references.',q.line);
+      }else{
+       if(q.references?.length||q.items.some(i=>i.kind==='image'))fail('References and image items need an aligned sequencing Mode:.',q.line);
+       if(!q.video&&q.items.some(i=>i.kind!=='video'))fail('Sequencing needs Video: for watched letters, or a video for every item.',q.line);
+      }
      }
     }
    }

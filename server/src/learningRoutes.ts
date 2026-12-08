@@ -9,8 +9,8 @@ import {createLearningRecognition} from './learningRecognition.js';
 type Tx=TransactionSql<{}>;
 const safe=(fn:any)=>async(req:any,res:any,next:any)=>{try{await fn(req,res,next)}catch(e){const message=e instanceof Error?e.message:'Learning request failed.';
  const status=message.endsWith('_unavailable')?404:message==='no_hearts'?423:message.startsWith('invalid_')?400:
- /conflict|locked|stale|pending|feedback|finished|already|unsupported|material_only|unpublished|exceeded|deferred|archive_/.test(message)?409:0;
- if(status)res.status(status).json({error:message});else next(e);}};
+ /conflict|locked|stale|pending|feedback|finished|already|unsupported|material_only|unpublished|exceeded|deferred|archive_|migration_required/.test(message)?409:0;
+ if(status)res.status(status).json({error:message==='sequence_media_migration_required'?'Apply the latest database migration before publishing aligned sequencing questions.':message});else next(e);}};
 
 export async function completeLearningMaterial(tx:Tx,user:string,id:string){
  const [row]=await tx`select l.*,u.sort_order as unit_order,e.id as enrollment_id from lessons l join units u on u.id=l.unit_id join courses c on c.id=u.course_id

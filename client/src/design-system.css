@@ -1170,11 +1170,11 @@
 .markdown-document,
 .markdown-editor-preview .markdown-content { font-weight: var(--weight-regular); }
 
-/* Concentric nested cards: outer radius = inset + inner radius. */
-.nested-squircle { --nested-inset: 20px; --nested-inner-radius: var(--radius-control); padding: var(--nested-inset); border-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); corner-shape: squircle; }
-.studio-course.published-course-card.nested-squircle { padding: var(--nested-inset); border-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); }
+/* Outer-first geometry: inner = max(outer - padding - border, outer / 2). */
+.nested-squircle { --nested-inset: 20px; --nested-outer-radius: 32px; --nested-border: 1px; --nested-inner-radius: max(calc(var(--nested-outer-radius) - var(--nested-inset) - var(--nested-border)), calc(var(--nested-outer-radius) / 2)); padding: var(--nested-inset); border-radius: var(--nested-outer-radius); corner-shape: squircle; }
+.studio-course.published-course-card.nested-squircle { padding: var(--nested-inset); border-radius: var(--nested-outer-radius); }
 .nested-squircle > .course-cover { border-radius: var(--nested-inner-radius); }
-.admin-form .cover-layout-choice { --nested-inset: 12px; --nested-inner-radius: var(--radius-detail); padding: var(--nested-inset); border-radius: calc(var(--nested-inset) + var(--nested-inner-radius)); }
+.admin-form .cover-layout-choice { --nested-inset: 12px; --nested-outer-radius: 20px; --nested-border: 1px; --nested-inner-radius: max(calc(var(--nested-outer-radius) - var(--nested-inset) - var(--nested-border)), calc(var(--nested-outer-radius) / 2)); padding: var(--nested-inset); border-radius: var(--nested-outer-radius); }
 .admin-form .cover-layout-choice > .course-cover { border-radius: var(--nested-inner-radius); }
 /* Workspace panels keep the shared radius; do not accumulate descendant insets. */
 .course-content-editor .course-outline-panel,

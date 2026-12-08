@@ -1,7 +1,7 @@
+import AuthLayout from '../components/AuthLayout'
 import { showErrorDialog } from '../data/errorDialog'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
 import ConfirmationResend from '../components/ConfirmationResend'
 import { internalPath, supabase, useAuth } from '../auth'
 import { loginAccount } from '../login'
@@ -35,18 +35,17 @@ export default function Login() {
    setNeedsConfirmation(error.code === 'email_not_confirmed')
   } finally { submitted.current = false; setBusy(false) }
  }
- return <section className="container studio-auth">
-  <div className="studio-auth-form"><h1>Hello again.</h1><p>Log in to keep your learning journey going.</p>
+ return <AuthLayout><h1>Good to see you</h1><p>Continue your ASL journey.</p>
    <form onSubmit={submit} aria-busy={busy}>
     <label htmlFor="login-email">Email address<input id="login-email" name="email" required type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" disabled={busy} value={email} onChange={e => { setEmail(e.target.value); setError(''); setNeedsConfirmation(false) }} /></label>
     <label htmlFor="login-password">Password<div className="studio-password"><input id="login-password" name="password" required type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" disabled={busy} value={password} onChange={e => { setPassword(e.target.value); setError('') }} /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>{show ? 'Hide' : 'Show'}</button></div></label>
-    <button className="btn" disabled={busy || loading} type="submit">{busy ? 'Logging in…' : loading ? 'Restoring your session…' : 'Log in'} <ArrowUpRight size={18} /></button>
     <div className="studio-auth-recovery-links"><Link className="text-link" to={`/forgot-password?next=${encodeURIComponent(next)}`}>Forgot password?</Link></div>
+    <button className="btn" disabled={busy || loading} type="submit">{busy ? 'Logging in…' : loading ? 'Restoring your session…' : 'Log in'}</button>
     {(error || sessionError) && <div className="studio-auth-message" role="alert">{error || sessionError}</div>}
    </form>
    {needsConfirmation && <ConfirmationResend key={email.trim()} email={email.trim()} next={next} />}
-   <p className="studio-auth-switch">New around here? <Link to={`/register?next=${encodeURIComponent(next)}`}>Create an account</Link></p>
-   <Link to="/guest">Continue as guest</Link>
-  </div>
- </section>
+   <div className="auth-divider">or</div>
+   <Link className="btn btn-secondary auth-guest-button" to="/guest">Try as a guest</Link>
+   <p className="studio-auth-switch">New to ASignX? <Link to={`/register?next=${encodeURIComponent(next)}`}>Create an account</Link></p>
+ </AuthLayout>
 }

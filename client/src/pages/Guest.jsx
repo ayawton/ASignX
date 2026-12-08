@@ -1,3 +1,5 @@
+import {SkeletonBlock,SkeletonGroup} from '../components/Skeleton'
+import AuthLayout from '../components/AuthLayout'
 import { showErrorDialog } from '../data/errorDialog'
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
@@ -18,14 +20,12 @@ export default function Guest() {
  }, [loading, user, enterGuest, attempt])
 
  if (user) return <Navigate to="/dashboard" replace />
- return <section className="container studio-auth">
-  <div className="studio-auth-form">
+ return <AuthLayout>
    <h1>Continue as guest</h1>
    {error ? <>
     <p role="alert">{error}</p>
     <button className="btn" type="button" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Try again</button>
-   </> : <p role="status">Opening your dashboard…</p>}
+   </> : <SkeletonGroup label="Opening your dashboard." className="auth-verification-skeleton"><SkeletonBlock height={48}/><SkeletonBlock height={16} width="70%"/></SkeletonGroup>}
    <p><Link to="/learn">Explore ASignLearn</Link> | <Link to="/login">Log in</Link></p>
-  </div>
- </section>
+ </AuthLayout>
 }

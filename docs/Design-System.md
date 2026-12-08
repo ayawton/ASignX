@@ -1731,3 +1731,56 @@ the straight bottom crop and three yellow accents. The Overview card has a
 align it to the bottom, and remove the old downward transform. Keep the blue
 clouds behind it. Authentication displays the full illustration within its panel
 width, without negative margins. Mobile continues to hide decorative artwork.
+
+### Approved illustration bottom clearance
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian correction of the remaining gap below the Overview illustration
+Supersedes: zero transform for the approved Overview illustration
+
+The approved 1024px artwork has 6px of transparent lower clearance. Translate
+the Overview image down by 0.7% of its rendered height to absorb that clearance
+and subpixel rounding. Keep the 420px card and full-image containment; do not
+reintroduce the larger 4% torso crop. Authentication artwork remains unchanged.
+
+### Friendly Overview statistics
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the illustrated stat-card sample with gold Learning XP
+Scope: four learner Overview statistics
+Supersedes: plain bordered Overview metric tiles and the sample purple XP icon
+
+Retain real enrolled-course, completed-lesson, XP and streak values, with shared
+skeletons during loading and unavailable values on errors. Add the heading Your
+learning so far. Use squircle cards with alternating pale blue and white surfaces,
+soft borders, a prominent navy number, a semibold label and brief supporting copy.
+Supporting copy must reflect zero versus existing progress rather than showing
+first-course prompts to enrolled learners. Show day or days beside the streak.
+
+Use modest decorative filled SVG illustrations: blue book for courses, green
+checklist for completed lessons, gold sparkles for XP and orange/gold flame for
+streak. These specific approved illustrations are an exception to the general
+avoidance of repeated decorative stat icons. Keep color on the icons and preserve
+navy figures and labels; do not make the card backgrounds a rainbow. Icons are
+aria-hidden and static. Four cards become a two-column grid on mobile, with
+wrapping values and labels, consistent spacing and no horizontal overflow.
+
+### Illustrated learning destination cards
+
+Status: Pending consistency review | Added: 8 December 2026
+Source: Xian approval of the Two ways to learn redesign sample
+Scope: learner Overview ASignLearn and ASignLive destination cards
+Supersedes: plain outlined cards with small book and camera line icons
+
+Use a soft blue ASignLearn card with a decorative stepping-stone path and book,
+and a soft cream ASignLive card with a decorative camera/laptop illustration.
+Keep headings navy, brief readable descriptions and working workspace links.
+ASignLearn uses the primary Explore lessons button; ASignLive uses the shared
+outlined Open ASignLive button. Buttons follow the existing squircle, focus,
+hover and minimum target rules. Do not add pills or duplicate navigation rows.
+Illustrations have empty alt text, reserved dimensions and no interactive role.
+They represent features, not actual learner completion or an instructional sign.
+
+Keep text and illustration in separate columns when space permits. Stack cards
+before either column becomes cramped; small mobile screens may place artwork
+below the copy. Preserve the whole illustration and avoid horizontal overflow.

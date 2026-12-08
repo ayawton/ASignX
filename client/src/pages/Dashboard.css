@@ -106,6 +106,36 @@
 .overview-home .overview-stats dd{font-size:34px}
 .overview-art{position:relative;align-self:stretch;display:flex;align-items:flex-end;min-width:0;pointer-events:none}
 .overview-clouds{position:absolute;width:145%;height:100%;right:0;bottom:0;z-index:-1}
-.overview-home .overview-people{position:absolute;right:0;bottom:0;z-index:1;width:100%;max-width:none;height:auto;max-height:100%;object-fit:contain;object-position:center bottom;margin:0;transform:none;mask-image:none;-webkit-mask-image:none}
+.overview-home .overview-people{position:absolute;right:0;bottom:0;z-index:1;width:100%;max-width:none;height:auto;max-height:100%;object-fit:contain;object-position:center bottom;margin:0;transform:translateY(.7%);mask-image:none;-webkit-mask-image:none}
 @media(max-width:1050px){.overview-home .overview-next-copy{padding:28px}.overview-home .overview-next{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 @media(max-width:600px){.overview-home .overview-next{display:block;min-height:0}.overview-home .overview-next-copy{padding:24px}.overview-art{display:none}.overview-home .overview-next h3{font-size:30px}.overview-home .overview-next .overview-lesson{font-size:17px}}
+
+/* Friendly learner stats approved by Xian: semantic icon colors, quiet surfaces. */
+.overview-stat-section>h2{font:600 24px/1.3 var(--font-heading);color:var(--ink);margin:0 0 18px}
+.overview-home .overview-stats{gap:16px;margin:0 0 30px}
+.overview-home .overview-stat{--stat-icon:#2381ed;--stat-icon-dark:#1b5fc6;--stat-icon-light:#bceaff;--stat-bookmark:#f7c744;display:grid;grid-template-columns:minmax(0,1fr) 58px;grid-template-rows:minmax(62px,auto) auto 1fr;gap:12px 10px;align-items:center;padding:24px;min-height:184px;border:1px solid #d5e3f6;border-radius:var(--radius-panel);corner-shape:squircle;background:var(--paper)}
+.overview-home .overview-stat:nth-child(odd){background:var(--cream);border-color:transparent}
+.overview-home .overview-stat.is-lessons{--stat-icon:#25994a;--stat-icon-dark:#197638;--stat-icon-light:#a8db84}
+.overview-home .overview-stat.is-xp{--stat-icon:#f1bc32;--stat-icon-dark:#d29a12;--stat-icon-light:#ffe294}
+.overview-home .overview-stat.is-streak{--stat-icon:#f88426;--stat-icon-dark:#d96616;--stat-icon-light:#ffcf4b}
+.overview-home .overview-stat dt{grid-column:1/-1;grid-row:2;font:600 17px/1.35 var(--font-body);color:var(--ink)}
+.overview-home .overview-stat dd{grid-column:1;grid-row:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;font:600 38px/1.15 var(--font-heading);margin:0;min-width:0;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.overview-stat-unit{font:500 20px/1.2 var(--font-body)}
+.learning-stat-icon{grid-column:2;grid-row:1;width:58px;height:58px;display:block;overflow:visible}
+.overview-stat-help{grid-column:1/-1;grid-row:3;align-self:start;margin:0;font:400 13px/1.6 var(--font-body);color:var(--overview-supporting-ink)}
+@media(max-width:1200px){.overview-home .overview-stat{padding:18px;grid-template-columns:minmax(0,1fr) 44px;min-height:178px}.learning-stat-icon{width:44px;height:44px}.overview-home .overview-stat dd{font-size:34px}.overview-stat-unit{font-size:16px}.overview-home .overview-stat dt{font-size:15px}}
+@media(max-width:600px){.overview-home .overview-stats{gap:12px}.overview-home .overview-stat{padding:16px;grid-template-columns:minmax(0,1fr) 40px;gap:10px 8px}.learning-stat-icon{width:40px;height:40px}.overview-stat-section>h2{font-size:22px}.overview-stat-help{font-size:13px}}
+
+/* Illustrated learning destinations approved from the Two ways to learn sample. */
+.overview-home .overview-ways-grid{gap:20px}
+.overview-home .overview-way{--way-surface:#edf6ff;--way-border:#dfecfa;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:12px;padding:28px;min-height:240px;background:var(--way-surface);border:1px solid var(--way-border);border-radius:var(--radius-panel);corner-shape:squircle;overflow:hidden}
+.overview-home .overview-way.is-live{--way-surface:#fff9ee;--way-border:#f3ead8}
+.overview-way-copy{position:relative;min-width:0;z-index:1}
+.overview-home .overview-way h3{font:600 clamp(24px,2vw,30px)/1.2 var(--font-heading);color:var(--ink);letter-spacing:-.02em;margin:0 0 12px}
+.overview-home .overview-way p{font:400 15px/1.6 var(--font-body);color:var(--overview-supporting-ink);margin:0 0 22px}
+.overview-home .overview-way .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:12px 16px;font-size:14px;white-space:normal;text-align:center}
+.overview-way-art{display:block;width:100%;height:auto;object-fit:contain;pointer-events:none}
+@media(max-width:1150px) and (min-width:801px){.overview-home .overview-ways-grid{grid-template-columns:1fr}.overview-home .overview-way{grid-template-columns:minmax(0,1fr) minmax(160px,36%);min-height:220px}}
+@media(max-width:800px) and (min-width:601px){.overview-home .overview-way{grid-template-columns:1fr;padding:22px;position:relative;align-items:start}.overview-way-art{width:150px;justify-self:end}.overview-home .overview-way p{min-height:48px}}
+@media(max-width:600px){.overview-home .overview-ways-grid{grid-template-columns:1fr}.overview-home .overview-way{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px;padding:22px;min-height:220px}.overview-home .overview-way h3{font-size:24px}.overview-home .overview-way p{font-size:14px}.overview-home .overview-way .btn{font-size:13px;gap:6px;padding:10px 12px}}
+@media(max-width:360px){.overview-home .overview-way{grid-template-columns:1fr}.overview-way-art{width:150px;justify-self:center}.overview-home .overview-way p{margin-bottom:16px}}

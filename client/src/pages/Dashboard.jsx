@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BookOpen, Camera } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { api, useAuth } from '../auth'
 import Link from '../components/WorkspaceLink'
+import LearningStatIcon from '../components/LearningStatIcon'
 import { SkeletonBlock, SkeletonGroup, SkeletonText } from '../components/Skeleton'
 import './Dashboard.css'
 
@@ -34,10 +35,10 @@ export default function Dashboard() {
  const lessonNumber = nextLesson ? lessons.indexOf(nextLesson) + 1 : null
  const started = current && (current.started_lessons > 0 || current.completed_lessons > 0)
  const stats = [
-  ['Enrolled courses', enrollments?.length, 'enrollments'],
-  ['Lessons completed', progress?.lessons?.filter(lesson => lesson.completed_at).length, 'progress'],
-  ['Learning XP', progress?.xp, 'progress'],
-  ['Day streak', progress?.streak, 'progress'],
+  ['Enrolled courses', enrollments?.length, 'enrollments', 'courses', enrollments?.length ? 'Your next lesson is waiting.' : 'Choose your first course.'],
+  ['Lessons completed', progress?.lessons?.filter(lesson => lesson.completed_at).length, 'progress', 'lessons', progress?.lessons?.some(lesson => lesson.completed_at) ? 'One sign at a time.' : 'Your first lesson awaits.'],
+  ['Learning XP', progress?.xp, 'progress', 'xp', 'Earn XP as you learn.'],
+  ['Day streak', progress?.streak, 'progress', 'streak', Number(progress?.streak) > 0 ? 'Keep your learning going.' : 'Begin your first day.'],
  ]
  return <div className="learner-overview overview-home">
   <header className="learner-heading">
@@ -47,12 +48,17 @@ export default function Dashboard() {
    <p>Some overview information couldn't load. Your saved records are safe.</p>
    <button type="button" className="text-link" onClick={() => setAttempt(value => value + 1)}>Try again</button>
   </div>}
+  <section className="overview-stat-section" aria-labelledby="overview-stats-heading">
+  <h2 id="overview-stats-heading">Your learning so far</h2>
   <dl className="overview-stats">
-   {stats.map(([label, value, resource]) => <div key={label}>
-    <dt>{label}</dt><dd>{value != null ? value : errors[resource] ? <span aria-label="Unavailable">—</span>
+   {stats.map(([label, value, resource, kind, helper]) => <div key={label} className={`overview-stat is-${kind}`}>
+    <dt>{label}</dt><dd>{value != null ? <>{value}{kind === 'streak' && <span className="overview-stat-unit">{Number(value) === 1 ? 'day' : 'days'}</span>}</> : errors[resource] ? <span aria-label="Unavailable">-</span>
      : <SkeletonGroup label={`Loading ${label.toLowerCase()}.`}><SkeletonBlock width={56} height={32} /></SkeletonGroup>}</dd>
+    <LearningStatIcon kind={kind} />
+    <p className="overview-stat-help">{errors[resource] && value == null ? 'Temporarily unavailable.' : value != null ? helper : <SkeletonBlock width="85%" height={13} />}</p>
    </div>)}
   </dl>
+  </section>
   <section className="overview-next" aria-label="Your next learning step">
    <div className="overview-next-copy">
     {!ready && !errors.enrollments && !errors.courses ? <SkeletonGroup label="Finding your next learning step.">
@@ -79,8 +85,8 @@ export default function Dashboard() {
   <section className="overview-ways" aria-labelledby="overview-ways-heading">
    <h2 id="overview-ways-heading">Two ways to learn</h2>
    <div className="overview-ways-grid">
-    <article><BookOpen size={30} aria-hidden="true" /><div><h3>ASignLearn</h3><p>Guided lessons to build your ASL skills.</p><Link className="text-link" to="/learn">Explore lessons<ArrowRight size={18} /></Link></div></article>
-    <article><Camera size={30} aria-hidden="true" /><div><h3>ASignLive</h3><p>Try live sign recognition with your camera.</p><Link className="text-link" to="/live">Open ASignLive<ArrowRight size={18} /></Link></div></article>
+    <article className="overview-way is-learn"><div className="overview-way-copy"><h3>ASignLearn</h3><p>Guided lessons to build your ASL skills.</p><Link className="btn" to="/learn">Explore lessons<ArrowRight size={18} /></Link></div><img className="overview-way-art" src="/branding/overview-learn.png" width="1536" height="1024" alt="" loading="lazy" decoding="async" /></article>
+    <article className="overview-way is-live"><div className="overview-way-copy"><h3>ASignLive</h3><p>Try live sign recognition with your camera.</p><Link className="btn btn-secondary" to="/live">Open ASignLive<ArrowRight size={18} /></Link></div><img className="overview-way-art" src="/branding/overview-live.png" width="1536" height="1024" alt="" loading="lazy" decoding="async" /></article>
    </div>
   </section>
  </div>

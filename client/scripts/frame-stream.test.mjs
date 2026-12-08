@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { createFrameStream } from '../src/recognition/frameStream.js'
-import { selectPrediction, videoAspectScale } from '../src/recognition/browserFrameStream.js'
+import { createBrowserFrameStream, selectPrediction, videoAspectScale } from '../src/recognition/browserFrameStream.js'
 import { bodyFeatures, bodyFrameVisible, bodySequence } from '../src/recognition/bodyFeatures.js'
 import { createRecognitionEngine, staticFeatures } from '../src/recognition/recognitionEngine.js'
 
@@ -54,7 +54,7 @@ await inFlight
 assert.equal(pending.results.length, 0, 'Clearing discards in-flight results')
 pending.stream.stop()
 
-const failure = setup({ fetcher: async () => Response.json({ error: 'Recognition is unavailable.' }, { status: 503 }) })
+const failure = setup({ fetcher: async () => Response.json({ error: 'Recognition is not permitted.' }, { status: 403 }) })
 await failure.stream.start()
 assert.equal(failure.states.at(-1)[0], 'error')
 assert.equal(failure.queue.length, 0)
@@ -67,6 +67,78 @@ await invalid.stream.start(); await invalid.queue.shift().fn()
 assert.equal(invalid.states.at(-1)[0], 'error')
 assert.equal(invalid.calls.at(-1).options.method, 'DELETE')
 console.log('PASS backpressure, stale-result rejection, busy retry, server failures and capture errors')
+
+async function scheduled(t, minimum, maximum = Infinity) {
+ const index = t.queue.findIndex(item => !item.cancelled && item.delay >= minimum && item.delay <= maximum)
+ assert.ok(index >= 0, `Expected scheduled work between ${minimum} and ${maximum}ms`)
+ await t.queue.splice(index, 1)[0].fn()
+ for(let i=0;i<40;i++)await Promise.resolve()
+}
+for(const kind of ['503','network','timeout']) {
+ let requests=0
+ const t=setup({fetcher:async url=>{
+  if(url.endsWith('/frames')&&++requests===1){
+   if(kind==='network')throw new TypeError('Failed to fetch')
+   if(kind==='timeout')throw new DOMException('Timed out','AbortError')
+   return Response.json({error:'Temporarily unavailable'},{status:503})
+  }
+  return Response.json(url.endsWith('/sessions')?{session_id:id}:empty)
+ }})
+ await t.stream.start();await scheduled(t,0,100)
+ assert.equal(t.states.at(-1)[0],'waiting')
+ t.video.currentTime++;await scheduled(t,0,100);await scheduled(t,500)
+ assert.equal(t.states.at(-1)[0],'ready',`${kind} recovers without restarting the camera`)
+ assert.equal(t.results.length,1);assert.ok(!t.calls.some(c=>c.options.method==='DELETE'))
+ t.stream.stop()
+}
+let unavailableFrames=0
+const persistent=setup({fetcher:async url=>{
+ if(url.endsWith('/frames')){unavailableFrames++;return Response.json({error:'Service unavailable'},{status:503})}
+ return Response.json({session_id:id})
+}})
+await persistent.stream.start();await scheduled(persistent,0,100)
+for(let i=0;i<3;i++){persistent.video.currentTime++;await scheduled(persistent,0,100);await scheduled(persistent,500)}
+assert.equal(unavailableFrames,4);assert.equal(persistent.states.at(-1)[0],'error','persistent outages stop after three retries')
+let opens=0,expiredFrames=0
+const expired=setup({fetcher:async(url,options)=>{
+ if(options.method==='DELETE')return new Response(null,{status:204})
+ if(url.endsWith('/sessions'))return Response.json({session_id:++opens===1?id:'b'.repeat(43)})
+ if(++expiredFrames===1)return Response.json({error:'Camera session expired.'},{status:404})
+ return Response.json({label:'A'})
+}})
+await expired.stream.start();await scheduled(expired,0,100)
+assert.equal(expired.results.at(-1).sessionReset,true,'expired-session candidates are cleared')
+expired.video.currentTime++;await scheduled(expired,0,100);await scheduled(expired,500)
+assert.equal(opens,2);assert.equal(expired.results.at(-1).label,'A')
+assert.ok(expired.calls.some(c=>c.url.includes('b'.repeat(43))&&c.url.endsWith('/frames')))
+expired.stream.stop()
+let startupCalls=0
+const startup=setup({fetcher:async url=>{
+ if(url.endsWith('/sessions')&&++startupCalls===1)return Response.json({error:'Starting up'},{status:503})
+ return Response.json(url.endsWith('/sessions')?{session_id:id}:empty)
+}})
+await startup.stream.start();assert.equal(startup.states.at(-1)[0],'waiting')
+await scheduled(startup,500);assert.equal(startup.states.at(-1)[0],'ready');startup.stream.stop()
+const stopped=setup({fetcher:async()=>Response.json({error:'Starting up'},{status:503})})
+await stopped.stream.start();stopped.stream.stop()
+assert.ok(stopped.queue.every(item=>item.cancelled),'stopping cancels reconnection and capture timers')
+console.log('PASS temporary service/network/timeout recovery, bounded retries, expired sessions, startup recovery and stop cleanup')
+
+for(const persistentFailure of [false,true]) {
+ let time=0,calls=0,resets=0,closed=0
+ const queue=[],states=[],results=[]
+ const video={readyState:4,paused:false,currentTime:1}
+ const stream=createBrowserFrameStream(video,{
+  onState:state=>states.push(state),onResult:value=>results.push(value),
+  recognizerFactory:async()=>({reset(){resets++},close(){closed++},async process(){if(++calls===1||persistentFailure)throw Error('bad frame');return empty}}),
+  schedule:(fn,delay)=>{const item={fn,delay};queue.push(item);return item},cancel:item=>{if(item)item.cancelled=true},clock:()=>time+=100,visible:()=>true,
+ })
+ await stream.start();await queue.shift().fn();assert.equal(states.at(-1),'waiting');assert.equal(closed,0)
+ video.currentTime++;await queue.shift().fn()
+ if(persistentFailure){for(let i=0;i<2;i++){video.currentTime++;await queue.shift().fn()}assert.equal(states.at(-1),'error');assert.equal(closed,1)}
+ else {assert.equal(states.at(-1),'ready');assert.equal(results.length,1);assert.equal(resets,0,'recovery preserves held-letter suppression');stream.stop();assert.equal(closed,1)}
+}
+console.log('PASS browser bad-frame recovery, held-letter state preservation, bounded failures and recognizer cleanup')
 
 let releaseFirst
 let frames = 0

@@ -21,3 +21,13 @@
  object-fit: contain;
  border-radius: var(--radius-control);
 }
+
+.exercise-choices > .sign-video{margin-inline:auto}
+.exercise-video-grid .exercise-choice:has(.sign-video),.exercise-video-grid .exercise-choice:has(img){display:grid;align-content:start;justify-items:center}
+.exercise-video-grid .sign-video,.exercise-video-grid .progressive-media{width:100%;margin-inline:auto}
+.exercise-choices .sign-video video,.exercise-choices .exercise-choice img{object-fit:contain;object-position:50% 50%;margin-inline:auto}
+.exercise-choices>.sign-video{width:min(100%,480px);justify-self:center}
+.exercise-choices>.sign-video .progressive-media{aspect-ratio:1}
+.exercise-video-grid .exercise-choice .sign-video,.exercise-video-grid .exercise-choice .progressive-media{max-width:360px;justify-self:center}
+.exercise-video-grid .exercise-choice .progressive-media{aspect-ratio:1}
+.exercise-choices .sign-video video{height:100%;max-height:none}

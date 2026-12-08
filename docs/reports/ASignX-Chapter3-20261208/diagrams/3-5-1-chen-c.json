@@ -1,0 +1,147 @@
+{
+  "title": "3.5.1 Chen ERD C: Profiles and Rewards",
+  "ownedTables": [
+    "profiles",
+    "achievements",
+    "profile_achievements",
+    "learner_hearts",
+    "xp_awards"
+  ],
+  "relationships": [
+    {
+      "name": "profiles",
+      "f": {
+        "name": "profiles_id_users_id_fk",
+        "columns": [
+          "id"
+        ],
+        "target": "users",
+        "targetSchema": "auth",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "profile_achievements",
+      "f": {
+        "name": "profile_achievements_user_id_profiles_id_fk",
+        "columns": [
+          "user_id"
+        ],
+        "target": "profiles",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "profile_achievements",
+      "f": {
+        "name": "profile_achievements_achievement_id_achievements_id_fk",
+        "columns": [
+          "achievement_id"
+        ],
+        "target": "achievements",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "learner_hearts",
+      "f": {
+        "name": "learner_hearts_user_id_profiles_id_fk",
+        "columns": [
+          "user_id"
+        ],
+        "target": "profiles",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "xp_awards",
+      "f": {
+        "name": "xp_awards_enrollment_id_enrollments_id_fk",
+        "columns": [
+          "enrollment_id"
+        ],
+        "target": "enrollments",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "xp_awards",
+      "f": {
+        "name": "xp_awards_lesson_id_lessons_id_fk",
+        "columns": [
+          "lesson_id"
+        ],
+        "target": "lessons",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "xp_awards",
+      "f": {
+        "name": "xp_awards_exercise_id_exercises_id_fk",
+        "columns": [
+          "exercise_id"
+        ],
+        "target": "exercises",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "xp_awards",
+      "f": {
+        "name": "xp_awards_attempt_id_exercise_attempts_id_fk",
+        "columns": [
+          "attempt_id"
+        ],
+        "target": "exercise_attempts",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    },
+    {
+      "name": "xp_awards",
+      "f": {
+        "name": "xp_awards_question_id_exercise_questions_id_fk",
+        "columns": [
+          "question_id"
+        ],
+        "target": "exercise_questions",
+        "targetSchema": "public",
+        "targetColumns": [
+          "id"
+        ],
+        "onDelete": "cascade"
+      }
+    }
+  ]
+}

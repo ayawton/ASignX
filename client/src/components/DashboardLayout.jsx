@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Camera, ClipboardCheck, Gamepad2, Hand, LayoutDashboard, LogOut, Menu, Trophy, UserRound } from 'lucide-react'
+import { BookOpen, Camera, ClipboardCheck, Gamepad2, Hand, LayoutDashboard, LogOut, Menu, TrendingUp, Trophy, UserRound } from 'lucide-react'
 import AchievementNotice from './AchievementNotice'
 import Hearts from './Hearts'
 import { WorkspaceShellSkeleton } from './Skeleton'
@@ -60,7 +60,7 @@ export default function DashboardLayout() {
      <NavLink to="/dashboard/learn/practice"><ClipboardCheck size={18} /> Practice</NavLink>
      <NavLink to="/dashboard/learn/arcade"><Gamepad2 size={18} /> Sign Strike</NavLink>
      <NavLink to="/dashboard/leaderboard"><Trophy size={18} /> Leaderboard</NavLink>
-     <NavLink to="/dashboard/progress"><Trophy size={18} /> My progress</NavLink></>}
+     <NavLink to="/dashboard/progress"><TrendingUp size={18} /> My progress</NavLink></>}
      {isAdmin && <><NavLink to="/dashboard/admin" end><LayoutDashboard size={18} /> Overview</NavLink><NavLink to="/dashboard/admin/courses"><BookOpen size={18} /> Manage courses</NavLink><NavLink to="/dashboard/admin/achievements"><Trophy size={18} /> Achievements</NavLink><NavLink to="/dashboard/admin/signs"><Hand size={18} /> Sign library</NavLink></>}
      <NavLink to="/dashboard/profile"><UserRound size={18} /> My profile</NavLink>
     </nav>

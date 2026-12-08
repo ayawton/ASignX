@@ -23,6 +23,15 @@ test('aligned sequences grade repeated letters interchangeably while rejecting i
   assert.ok((mode==='letters_to_signs'?publicQ.items:publicQ.references).every(i=>/^Sign \d+$/.test(i.label)),'media labels conceal sign meanings');
  }
 });
+test('separated repeated letters match the visible references in either tile order',()=>{
+ const q=question('letters_to_signs');
+ q.items=[{id:'h',label:'H',videoPath:'h.mp4'},{id:'e1',label:'E',videoPath:'e.mp4'},{id:'l1',label:'L',videoPath:'l.mp4'},{id:'o',label:'O',videoPath:'o.mp4'},{id:'l2',label:'L',videoPath:'l.mp4'},{id:'e2',label:'E',videoPath:'e.mp4'}];
+ q.references=['H','E','L','L','O','E'].map((label,i)=>({id:`ref${i}`,label}));
+ q.orderedItemIds=['h','e1','l1','l2','o','e2'];
+ validateCurriculumRevision([q]);
+ assert.equal(gradeCurriculumAnswer(q,{orderedItemIds:['h','e2','l2','l1','o','e1']}),true);
+ assert.equal(gradeCurriculumAnswer(q,{orderedItemIds:['h','e2','l2','o','l1','e1']}),false);
+});
 test('aligned validation rejects mismatched references, malformed image bindings and invalid presentation modes',()=>{
  const q=question('letters_to_signs');
  for(const bad of [{...q,references:q.references.slice(1)},{...q,mode:'unknown'},{...q,references:q.references.map((r,i)=>i? r:{...r,label:'A'})},

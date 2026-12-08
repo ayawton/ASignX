@@ -1,0 +1,41 @@
+{
+  "tables": 23,
+  "columns": 148,
+  "foreignKeys": 37,
+  "figures": 17,
+  "sections": true,
+  "noDeferredHeadings": true,
+  "allTablesInDictionary": true,
+  "mermaidSources": true,
+  "pngExports": true,
+  "structuralDdlValidation": {
+    "referenceDdlValidated": true,
+    "tables": 23,
+    "columns": 148,
+    "foreignKeys": 37,
+    "rlsTables": 23,
+    "isolated": true
+  },
+  "sourceSnapshot": "2026-12-08",
+  "hostedDatabaseQueried": false,
+  "useCaseDiagrams": 2,
+  "useCaseEditableSources": [
+    "PlantUML",
+    "Mermaid"
+  ],
+  "chenRelationshipSheets": 4,
+  "chenAttributeSheets": 23,
+  "exactForeignKeyCoverage": true,
+  "exactAttributeCoverage": true,
+  "allFigurePngExports": true,
+  "htmlFigureCount": 17,
+  "section36Deferred": true,
+  "portraitDataDictionary": {
+    "file": "ASignX-Data-Dictionary-Portrait.docx",
+    "tables": 23,
+    "fields": 148,
+    "orientation": "portrait",
+    "structurallyValidated": true,
+    "visuallyRendered": false
+  }
+}

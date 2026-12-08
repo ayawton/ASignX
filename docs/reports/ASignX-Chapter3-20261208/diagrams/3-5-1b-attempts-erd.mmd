@@ -1,0 +1,108 @@
+erDiagram
+ enrollments {
+  uuid id PK
+  uuid user_id FK
+  uuid course_id FK
+  timestamp_with_time_zone enrolled_at
+ }
+ exercise_revisions {
+  uuid id PK
+  uuid exercise_id FK
+  integer revision
+  jsonb questions
+  timestamp_with_time_zone created_at
+ }
+ exercise_unlocks {
+  uuid enrollment_id PK,FK
+  uuid exercise_id PK,FK
+  timestamp_with_time_zone unlocked_at
+ }
+ lesson_progress {
+  uuid enrollment_id PK,FK
+  uuid lesson_id PK,FK
+  timestamp_with_time_zone perfected_at
+  timestamp_with_time_zone started_at
+  timestamp_with_time_zone completed_at
+ }
+ exercise_attempts {
+  uuid id PK
+  uuid enrollment_id FK
+  uuid exercise_id FK
+  uuid revision_id FK
+  jsonb state
+  boolean replay
+  boolean perfect
+  timestamp_with_time_zone started_at
+  timestamp_with_time_zone completed_at
+ }
+ question_responses {
+  uuid id PK
+  uuid attempt_id FK
+  text question_id FK
+  text selected_option_id
+  jsonb answer_payload
+  boolean is_correct
+  varchar_50_ model_version
+  numeric_6__5_ recognition_confidence
+  timestamp_with_time_zone submitted_at
+ }
+ profiles {
+  uuid id PK,FK
+  varchar_100_ display_name
+  varchar_10_ role
+  varchar_64_ timezone
+  varchar_24_ avatar
+  jsonb featured_achievements
+  boolean leaderboard_visible
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+ }
+ courses {
+  uuid id PK
+  varchar_150_ title
+  text description
+  jsonb cover_config
+  boolean is_published
+  timestamp_with_time_zone created_at
+ }
+ exercises {
+  uuid id PK
+  uuid lesson_id FK
+  text title
+  integer sort_order
+  boolean is_required
+  boolean is_published
+ }
+ lessons {
+  uuid id PK
+  uuid unit_id FK
+  varchar_150_ title
+  text content
+  integer sort_order
+  integer xp_reward
+  boolean is_published
+ }
+ exercise_questions {
+  text id PK
+  uuid exercise_id FK
+  text answer_type
+  text prompt
+  uuid sign_id FK
+  text target_word
+  jsonb answer_config
+  integer xp_value
+  integer sort_order
+  boolean active
+ }
+ profiles ||--o{ enrollments : "user_id"
+ courses ||--o{ enrollments : "course_id"
+ exercises ||--o{ exercise_revisions : "exercise_id"
+ enrollments ||--o{ exercise_unlocks : "enrollment_id"
+ exercises ||--o{ exercise_unlocks : "exercise_id"
+ enrollments ||--o{ lesson_progress : "enrollment_id"
+ lessons ||--o{ lesson_progress : "lesson_id"
+ enrollments ||--o{ exercise_attempts : "enrollment_id"
+ exercises ||--o{ exercise_attempts : "exercise_id"
+ exercise_revisions ||--o{ exercise_attempts : "revision_id"
+ exercise_attempts ||--o{ question_responses : "attempt_id"
+ exercise_questions ||--o{ question_responses : "question_id"

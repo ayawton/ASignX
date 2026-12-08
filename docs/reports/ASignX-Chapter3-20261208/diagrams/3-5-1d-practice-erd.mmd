@@ -1,0 +1,68 @@
+erDiagram
+ practice_rounds {
+  uuid id PK
+  uuid user_id FK
+  timestamp_with_time_zone completed_at
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone invalidated_at
+  boolean heart_restored
+ }
+ practice_round_questions {
+  uuid revision_id FK
+  uuid round_id PK,FK
+  integer question_index PK
+  text question_id FK
+ }
+ practice_submissions {
+  uuid id PK
+  uuid round_id FK
+  integer question_index FK
+  text selected_option_id FK
+  boolean is_correct
+  timestamp_with_time_zone submitted_at
+ }
+ profiles {
+  uuid id PK,FK
+  varchar_100_ display_name
+  varchar_10_ role
+  varchar_64_ timezone
+  varchar_24_ avatar
+  jsonb featured_achievements
+  boolean leaderboard_visible
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+ }
+ exercise_revisions {
+  uuid id PK
+  uuid exercise_id FK
+  integer revision
+  jsonb questions
+  timestamp_with_time_zone created_at
+ }
+ exercise_questions {
+  text id PK
+  uuid exercise_id FK
+  text answer_type
+  text prompt
+  uuid sign_id FK
+  text target_word
+  jsonb answer_config
+  integer xp_value
+  integer sort_order
+  boolean active
+ }
+ question_options {
+  text id PK
+  text question_id FK
+  text option_text
+  uuid sign_id FK
+  boolean is_correct
+  integer sort_order
+  boolean active
+ }
+ profiles ||--o{ practice_rounds : "user_id"
+ exercise_revisions ||--o{ practice_round_questions : "revision_id"
+ practice_rounds ||--o{ practice_round_questions : "round_id"
+ exercise_questions ||--o{ practice_round_questions : "question_id"
+ question_options ||--o{ practice_submissions : "selected_option_id"
+ practice_round_questions ||--o{ practice_submissions : "round_id+question_index"

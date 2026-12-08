@@ -1,4 +1,24 @@
-# Sign-library image extension — 3 December 2026
+# Exercise-start streak correction - 9 December 2026
+
+Course cascade correction (8 December 2026): the additive
+`course_cascade_cleanup` migration repairs archived quiz deletion guards and
+cleans up whole affected Practice rounds before course deletion. Existing
+course-owned foreign-key cascades remain unchanged. Earned profile badges,
+and shared sign-library records are retained; course-owned attempts and their
+streak contribution are removed;
+see the authoritative schema's Course deletion and cascades section.
+
+The active target contains **23 application tables**. Streaks are derived from
+existing `exercise_attempts.started_at` timestamps through `enrollments.user_id`
+and `profiles.timezone`. Count one day per distinct local start date, without
+requiring completion. Reopening an attempt keeps its original date. Deleting a
+course removes its attempts and their streak contribution. No separate activity
+history, archived-completion fallback or new diagram entity is retained.
+The `streak_from_exercise_attempts` migration removes the previously introduced
+`learner_streak_activity` table. See the authoritative
+[Learning-ER-Schema.md](Learning-ER-Schema.md) for badge and guest-isolation rules.
+
+# Sign-library image extension - 3 December 2026
 
 The active target now contains **23 application tables**, including `sign_images`.
 See [Learning-ER-Schema.md](Learning-ER-Schema.md) for current fields and relationships

@@ -1,0 +1,27 @@
+flowchart LR
+ admin["Actor: Administrator"]
+ auth["Actor: Supabase Auth"]
+ subgraph system["ASignX"]
+ login(["Log in"])
+ reset(["Recover account access"])
+ author(["Author course hierarchy"])
+ import(["Import draft course text"])
+ publish(["Review and publish content"])
+ lifecycle(["Archive or delete beta content"])
+ signs(["Manage sign media library"])
+ achievements(["Manage achievement definitions"])
+ profile(["Manage personal profile"])
+ logout(["Log out"])
+ end
+ admin --- login
+ admin --- reset
+ admin --- author
+ admin --- import
+ admin --- publish
+ admin --- lifecycle
+ admin --- signs
+ admin --- achievements
+ admin --- profile
+ admin --- logout
+ auth --- login
+ auth --- reset

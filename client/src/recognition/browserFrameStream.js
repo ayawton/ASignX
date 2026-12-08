@@ -174,11 +174,15 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
  }
 }
 
-export function createBrowserFrameStream(video, { onState, onResult, staticOnly = false }) {
+export function createBrowserFrameStream(video, { onState, onResult, staticOnly = false,
+ recognizerFactory = createBrowserRecognizer, schedule = setTimeout, cancel = clearTimeout,
+ clock = () => performance.now(), visible = () => document.visibilityState !== 'hidden',
+}) {
  let stopped = false, paused = false, timer, recognizer, previousTime = -1, generation = 0, resetRequested = false
+ let frameFailures = 0
  function stop() {
   stopped = true
-  clearTimeout(timer)
+  cancel(timer)
   recognizer?.close()
   recognizer = null
  }
@@ -187,47 +191,59 @@ export function createBrowserFrameStream(video, { onState, onResult, staticOnly 
   if (paused === value) return
   paused = value
   if (paused) {
-   clearTimeout(timer)
+   cancel(timer)
    timer = undefined
    generation++
    resetRequested = true
   } else if (!stopped && recognizer && !timer) {
-   timer = setTimeout(tick, 0)
+   timer = schedule(tick, 0)
   }
  }
  async function tick() {
   timer = undefined
   if (stopped || paused) return
-  const timestamp = performance.now()
+  const timestamp = clock()
+  let retryDelay = 0
   const currentGeneration = generation
   try {
    if (resetRequested) {
     recognizer.reset()
     resetRequested = false
    }
-   if (document.visibilityState !== 'hidden' && video.readyState >= 2 &&
+   if (visible() && video.readyState >= 2 &&
        !video.paused && video.currentTime !== previousTime) {
     previousTime = video.currentTime
     const result = await recognizer.process(video, timestamp)
-    if (!stopped && !paused && currentGeneration === generation) onResult(result)
+    if (!stopped && !paused && currentGeneration === generation) {
+     if (frameFailures) onState('ready')
+     frameFailures = 0
+     onResult(result)
+    }
    }
   } catch {
-   if (!stopped) {
-    stop()
-    onState('error', 'Recognition stopped. Restart the camera to try again.')
+   if (!stopped && !paused && currentGeneration === generation) {
+    if (++frameFailures > 3) {
+     stop()
+     onState('error', 'Recognition could not recover. Restart the camera to try again.')
+    } else {
+     // A single bad video frame must not terminate a healthy camera session.
+     // Preserve the hold/release latch so recovery cannot duplicate a held letter.
+     retryDelay = 250 * frameFailures
+     onState('waiting', 'Recognition is recovering. Keep your camera open.')
+    }
    }
   }
-  if (!stopped && !paused) timer = setTimeout(tick, Math.max(0, 1000 / 15 - (performance.now() - timestamp)))
+  if (!stopped && !paused) timer = schedule(tick, Math.max(retryDelay, 1000 / 15 - (clock() - timestamp), 0))
  }
  return {
   async start() {
    onState('loading')
    try {
-    const instance = await createBrowserRecognizer({ staticOnly })
+    const instance = await recognizerFactory({ staticOnly })
     if (stopped) { instance.close(); return }
     recognizer = instance
     onState('ready')
-    if (!paused) timer = setTimeout(tick, 0)
+    if (!paused) timer = schedule(tick, 0)
    } catch {
     if (!stopped) {
      stop()

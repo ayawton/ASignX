@@ -1,5 +1,20 @@
 # ASignX design system
 
+## Exercise reward celebration sequence
+
+Status: Pending consistency review | Added: 9 December 2026
+Source: Xian's explicit badge-first order and all-centered correction
+Supersedes: regular badge toasts and XP-first completion celebrations elsewhere
+in this guide. All newly earned badges use centered animated dialogs, one at a
+time; lower tiers retain restrained effects and higher tiers retain stronger
+effects. Show the server-awarded exercise XP animation after the badges. Trigger
+from confirmed completion after final feedback is acknowledged. No new badges
+means XP directly; no rewards means no dialog. Deduplicate completed runs within
+the learner session, including refresh and retry, with identity-scoped storage.
+Preserve reduced motion, replay XP rules and guest isolation. Guest sessions retain
+their existing temporary XP behavior; permanent profile badges require registered
+learner eligibility under the existing server rules.
+
 ## Reset and check action pairing
 
 Status: Pending consistency review | Added: 9 December 2026

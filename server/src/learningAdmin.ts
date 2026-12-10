@@ -127,7 +127,7 @@ export function createLearningAdmin(sql:Sql){
  router.get('/overview',learningSafe(async(_req:any,res:any)=>{const [counts]=await sql`select (select count(*)::int from profiles where role='learner') as learners,(select count(*)::int from courses) as courses,
   (select count(*)::int from courses where is_published) as published_courses,(select count(*)::int from courses where not is_published) as archived_courses,
   (select count(*)::int from lessons) as lessons,(select count(*)::int from enrollments) as enrollments,(select count(*)::int from lesson_progress where completed_at is not null) as completed_lessons`;
-  res.json({counts,recent_courses:(await sql`select * from courses order by created_at desc limit 5`).map(courseCover)});}));
+  res.json({...counts,recent_courses:(await sql`select * from courses order by created_at desc limit 5`).map(courseCover)});}));
  router.post('/courses/:id/:action',learningSafe(async(req:any,res:any,next:any)=>{
   const {id,action}=req.params;if(!['publish','archive','copy','lessons'].includes(action)){next();return;}
   if(action==='lessons'){res.status(410).json({error:'Create lessons inside a unit in the curriculum editor.'});return;}

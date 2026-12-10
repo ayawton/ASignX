@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
       if (state.session) {
         setGuest(null)
         setRestoringGuest(false)
-        void endGuest().catch(() => {})
+        void endGuest().catch(() => { })
       }
     })
     return observer.unsubscribe
@@ -48,16 +48,17 @@ export function AuthProvider({ children }) {
     setGuest(await startGuest())
   }, [session, guest])
   async function logout() {
-   try {
-    if (!session && guest) { await endGuest(); setGuest(null); return }
-    if (!supabase) return
-    const { error } = await supabase.auth.signOut({ scope: 'local' })
-    if (error) throw error
-    setSession(null); setError('')
-   } catch (failure) { showErrorDialog({title:'Unable to sign out',message:failure.message}); throw failure }
+    try {
+      if (!session && guest) { await endGuest(); setGuest(null); return }
+      if (!supabase) return
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      if (error) throw error
+      setSession(null); setError('')
+    } catch (failure) { showErrorDialog({ title: 'Unable to sign out', message: failure.message }); throw failure }
   }
   return <Context.Provider value={{ session, user: session?.user ?? guest, loading: loading || restoringGuest, error, enterGuest, logout }}>{children}</Context.Provider>
 }
+
 export const useAuth = () => useContext(Context)
 export function Protected({ children }) {
   const { user, loading } = useAuth()
@@ -65,6 +66,7 @@ export function Protected({ children }) {
   if (loading) return <section className="container studio-section"><WorkspaceShellSkeleton label="Restoring your account…" /></section>
   return user && (user.email_confirmed_at || user.role === 'guest') ? <Fragment key={user.id}>{children}</Fragment> : <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
 }
+
 export async function accountHeaders(initial) {
   const headers = new Headers(initial)
   const { data } = supabase ? await supabase.auth.getSession() : { data: {} }
@@ -72,32 +74,33 @@ export async function accountHeaders(initial) {
   if (token) headers.set('Authorization', `Bearer ${token}`)
   return headers
 }
+
 export async function api(path, options = {}) {
- const origin = typeof window === 'undefined' ? null : window.location?.pathname
- try {
-  const headers = await accountHeaders(options.headers)
-  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
-  const response = await apiRequest(`/api${path}`, { ...options, headers })
-  const body = response.body
-  if (response.status === 401 && headers.get('Authorization')?.startsWith('Bearer guest.')) {
-    expireGuest(headers.get('Authorization').slice(7))
-  }
-  if (!response.ok) { const error = new Error(body.error || 'Unable to complete the request.'); error.code=body.error; if(['invalid_answer','invalid_evidence'].includes(body.error))error.message='This answer could not be accepted. Please try this question again. Your saved progress is kept.'; error.fields = body.fields || {}; throw error }
-  const exerciseStarted = /^\/me\/curriculum\/sessions\/[^/]+\/start$/.test(path)
-  if (options.method === 'POST' && (exerciseStarted || /^\/me\/(lessons\/[^/]+\/(start|attempt|complete)|practice\/answer|curriculum\/runs\/[^/]+\/continue|curriculum\/lessons\/[^/]+\/material)$/.test(path))) {
-    const completedRun = body?.run?.completed_at ? body.run : null
-    if (exerciseStarted || !/\/start$/.test(path) || completedRun) {
-      window.dispatchEvent(new CustomEvent('asignx-learning-activity', { detail: { path, completedRun } }))
+  const origin = typeof window === 'undefined' ? null : window.location?.pathname
+  try {
+    const headers = await accountHeaders(options.headers)
+    if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+    const response = await apiRequest(`/api${path}`, { ...options, headers })
+    const body = response.body
+    if (response.status === 401 && headers.get('Authorization')?.startsWith('Bearer guest.')) {
+      expireGuest(headers.get('Authorization').slice(7))
     }
+    if (!response.ok) { const error = new Error(body.error || 'Unable to complete the request.'); error.code = body.error; if (['invalid_answer', 'invalid_evidence'].includes(body.error)) error.message = 'This answer could not be accepted. Please try this question again. Your saved progress is kept.'; error.fields = body.fields || {}; throw error }
+    const exerciseStarted = /^\/me\/curriculum\/sessions\/[^/]+\/start$/.test(path)
+    if (options.method === 'POST' && (exerciseStarted || /^\/me\/(lessons\/[^/]+\/(start|attempt|complete)|practice\/answer|curriculum\/runs\/[^/]+\/continue|curriculum\/lessons\/[^/]+\/material)$/.test(path))) {
+      const completedRun = body?.run?.completed_at ? body.run : null
+      if (exerciseStarted || !/\/start$/.test(path) || completedRun) {
+        window.dispatchEvent(new CustomEvent('asignx-learning-activity', { detail: { path, completedRun } }))
+      }
+    }
+    return body
+  } catch (error) {
+    if (error.name !== 'AbortError' && !options.silentErrorDialog && (typeof window === 'undefined' || origin === window.location?.pathname)) showErrorDialog({
+      title: options.method && options.method !== 'GET' ? 'Unable to complete the action' : 'Unable to load content',
+      message: error.message === 'Failed to fetch' ? 'We could not reach the data service. Please check your connection and try again.' : error.message,
+      fields: error.fields,
+    })
+    throw error
   }
-  return body
- } catch (error) {
-  if (error.name !== 'AbortError' && !options.silentErrorDialog && (typeof window === 'undefined' || origin === window.location?.pathname)) showErrorDialog({
-    title: options.method && options.method !== 'GET' ? 'Unable to complete the action' : 'Unable to load content',
-    message: error.message === 'Failed to fetch' ? 'We could not reach the data service. Please check your connection and try again.' : error.message,
-    fields: error.fields,
-  })
-  throw error
- }
 }
 

@@ -1,5 +1,22 @@
 # ASignLive browser recognition
 
+## Private curriculum recognition alignment — 9 December 2026
+
+The private Python service loads `sequence_body_v3` alongside the static and
+legacy sequence models. Body/face preprocessing uses the browser's 180-value
+feature contract, visibility and resampling rules, with motion evidence, NO
+articulation and J-stroke checks. Loaded model labels are normalized to uppercase
+and single spaces and supply the private capabilities response.
+
+The private manifest includes the body model and pose/face detector assets. Local
+startup provisions exact matching copies from existing browser assets if needed.
+Docker includes and verifies the private assets, which remain excluded from Git.
+Restart an already running recognition service after upgrading, then recheck
+course publication. Existing processes keep their previous models in memory.
+No curriculum edits or publication bypass is required. Automated tests compare
+browser/Python features, execute the actual ONNX model and verify word labels;
+live signing quality still requires webcam validation.
+
 ## Recognition recovery — 9 December 2026
 
 The browser stream tolerates up to three consecutive bad inference/video frames,

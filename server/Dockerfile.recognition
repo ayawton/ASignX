@@ -12,7 +12,7 @@ COPY recognition/*.py ./recognition/
 COPY recognition/model-manifest.json ./recognition/model-manifest.json
 COPY private/models/asignx/*.onnx ./private/models/asignx/
 COPY private/models/asignx/*.meta.json ./private/models/asignx/
-COPY private/models/mediapipe/hand_landmarker.task ./private/models/mediapipe/
+COPY private/models/mediapipe/*.task ./private/models/mediapipe/
 RUN python recognition/verify_models.py
 # MediaPipe native bindings link EGL/GLES even with CPU inference.
 RUN apt-get update && apt-get install -y --no-install-recommends libegl1 libgles2 && rm -rf /var/lib/apt/lists/*

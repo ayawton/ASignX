@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BadgeArt } from './Achievements'
 import ExpRevealModal from './ExpRevealModal'
-import { api } from '../auth'
+import { api,useAuth } from '../auth'
 import { badgeCategories, badgeTierRank, badgeTiers } from '../data/badge-design'
 import Link from './WorkspaceLink'
 import './Achievements.css'
@@ -72,21 +72,23 @@ function buildParticles(count, rank, palette, spread) {
 }
 
 export default function AchievementNotice() {
+ const {user}=useAuth()
  const [queue, setQueue] = useState([])
  const audioRef = useRef(null)
  const playXpNotes = useCallback(notes => playChimeNotes(notes, audioRef, 0.065, 0.065), [])
 
  useEffect(() => {
-  let active = true, known, knownXp = null, request = 0
+  let active = true, known, knownXp = null
+  let chain=Promise.resolve()
   const seenRuns = new Set()
   const timers = new Set()
 
   async function check(event) {
-   const sequence = ++request
+   const storageKey=`asignx:reward-seen:${user.id}`
    const completedRun = event?.detail?.completedRun || null
    try {
     const { achievements, xp } = await api('/me/progress')
-    if (!active || sequence !== request) return
+    if (!active) return
     const endTotalXp = Math.max(0, Number(xp) || 0)
     const previousXp = knownXp
     knownXp = endTotalXp
@@ -95,7 +97,12 @@ export default function AchievementNotice() {
     known = new Set(achievements.map(badge => badge.id))
 
     const nextItems = []
-    if (completedRun && completedRun.id && !seenRuns.has(completedRun.id)) {
+    let stored=[]
+    try{stored=JSON.parse(sessionStorage.getItem(storageKey)||'[]')}catch{}
+    if(!Array.isArray(stored))stored=[]
+    if (completedRun && completedRun.id && !seenRuns.has(completedRun.id)&&!stored.includes(completedRun.id)) {
+     seenRuns.add(completedRun.id)
+     try{sessionStorage.setItem(storageKey,JSON.stringify([...stored,completedRun.id]))}catch{}
      const runXp = Number(completedRun.xp_earned)
      const earnedXp = Number.isFinite(runXp) && runXp > 0
       ? runXp
@@ -117,34 +124,30 @@ export default function AchievementNotice() {
     if (added.length) {
      for (const badge of added) {
       const rank = badgeTierRank(badge.tier)
-      const isMajor = rank >= 6 || Boolean(badge.is_secret)
-        const mode = isMajor ? 'center' : 'toast'
+      const mode = 'center'
       nextItems.push({ kind: 'badge', badge, rank, mode })
      }
     }
 
+    nextItems.sort((a,b)=>(a.kind==='xp')-(b.kind==='xp'))
     if (nextItems.length) {
      const enqueue = () => {
       if (active) setQueue(previous => [...previous, ...nextItems])
      }
-     if (completedRun && /\/attempt$/.test(path)) {
-      const id = setTimeout(() => { timers.delete(id); enqueue() }, 1400)
-      timers.add(id)
-     } else {
-      enqueue()
-     }
+     enqueue()
     }
    } catch { /* Reward notifications must not interrupt learning. */ }
   }
-  check()
-  window.addEventListener('asignx-learning-activity', check)
+  const schedule=event=>{chain=chain.then(()=>check(event))}
+  schedule()
+  window.addEventListener('asignx-learning-activity', schedule)
   return () => {
    active = false
    timers.forEach(clearTimeout)
    timers.clear()
-   window.removeEventListener('asignx-learning-activity', check)
+   window.removeEventListener('asignx-learning-activity', schedule)
   }
- }, [])
+ }, [user.id])
 
  const current = queue[0] ?? null
  const dismissCurrent = useCallback(() => setQueue(previous => previous.slice(1)), [])

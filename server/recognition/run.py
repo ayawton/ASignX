@@ -7,6 +7,8 @@ SERVER = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SERVER / '.recognition-deps'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dotenv import load_dotenv
+from prepare_assets import prepare
+prepare()
 load_dotenv(SERVER / '.env')
 import uvicorn
 

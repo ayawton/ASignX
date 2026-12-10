@@ -1,6 +1,23 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCurriculumClient } from '../src/data/curriculumClient.js'
+
+test('guest validation rejection clears an old pending answer but preserves guest progress and other identities',async()=>{
+ const rows=new Map(),storage={getItem:k=>rows.get(k),setItem:(k,v)=>rows.set(k,v),removeItem:k=>rows.delete(k)}
+ const run={id:'r',version:1,question:{id:'q'}}
+ let mode='lost'
+ const request=async()=>{if(mode==='lost')throw Error('lost reply');if(mode==='invalid')throw Object.assign(Error('Friendly message'),{code:'invalid_answer'});return {ok:true}}
+ const client=createCurriculumClient({request,identity:'guest-a',storage,uuid:()=>crypto.randomUUID()})
+ rows.set('asignx:curriculum-player:guest-a:lesson','r')
+ rows.set('asignx:curriculum-pending:guest-b:answer:r','untouched')
+ await assert.rejects(client.answer(run,{orderedItemIds:['bad']}))
+ assert.ok(client.pendingAnswer('r'))
+ mode='invalid';await assert.rejects(client.retryAnswer('r'),e=>e.answerRejected===true)
+ assert.equal(client.pendingAnswer('r'),null)
+ assert.equal(rows.get('asignx:curriculum-player:guest-a:lesson'),'r')
+ assert.equal(rows.get('asignx:curriculum-pending:guest-b:answer:r'),'untouched')
+ mode='ok';await client.answer(run,{orderedItemIds:['a']})
+})
 test('lost reply keeps submission identity across adapter recreation and isolates accounts', async () => {
  const rows = new Map(), bodies = []
  const storage = { getItem: key => rows.get(key), setItem: (key, value) => rows.set(key, value), removeItem: key => rows.delete(key) }

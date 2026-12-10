@@ -13,6 +13,7 @@ import numpy as np
 from fastapi.testclient import TestClient
 from engine import Models, Recognition, Stabilizer, select_prediction, static_features, sequence_features
 from service import create_app, jpeg_size, MAX_FRAME, Registry, MAX_SESSIONS
+from test_body_contract import BodyContractTests
 
 FIXTURES = json.loads(Path(__file__).with_name('fixtures.json').read_text())
 JPEG = cv2.imencode('.jpg', np.zeros((480, 640, 3), np.uint8))[1].tobytes()

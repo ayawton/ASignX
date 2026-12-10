@@ -14,11 +14,24 @@ export function createCurriculumClient({ request, identity, storage, uuid = () =
   pending.set(key, value)
  }
  function clear(key) { storage?.removeItem(prefix + key); pending.delete(key) }
+ async function sendAnswer(key,path,body) {
+  try{return await request(path,{method:'POST',body:JSON.stringify(body)})}
+  catch(error){
+   // These are explicit validation rejections, not an uncertain/lost response.
+   // Retrying the identical payload cannot recover them. Preserve all other
+   // pending submissions and their IDs, including network/server failures.
+   if(['invalid_answer','invalid_evidence'].includes(error.code||error.message)){
+    clear(key);error.answerRejected=true
+    error.message='This answer could not be accepted. Please try this question again. Your saved progress is kept.'
+   }
+   throw error
+  }
+ }
  async function mutation(key, path, make, same) {
   let body = read(key)
   if (body && !same(body)) throw new Error('Retry or recover the pending submission first.')
   if (!body) { body = make(); write(key, body) }
-  const result = await request(path, { method: 'POST', body: JSON.stringify(body) })
+  const result = key.startsWith('answer:')?await sendAnswer(key,path,body):await request(path, { method: 'POST', body: JSON.stringify(body) })
   clear(key)
   return result
  }
@@ -36,7 +49,7 @@ export function createCurriculumClient({ request, identity, storage, uuid = () =
   retryAnswer: async id => {
    const body=read(`answer:${id}`)
    if(!body)throw new Error('No pending answer to retry.')
-   const result=await request(`/me/curriculum/runs/${id}/answer`,{method:'POST',body:JSON.stringify(body)})
+   const result=await sendAnswer(`answer:${id}`,`/me/curriculum/runs/${id}/answer`,body)
    clear(`answer:${id}`)
    return result
   },

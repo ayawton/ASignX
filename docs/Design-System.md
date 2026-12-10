@@ -1,5 +1,108 @@
 # ASignX design system
 
+## Exercise reward celebration sequence
+
+Status: Pending consistency review | Added: 9 December 2026
+Source: Xian's explicit badge-first order and all-centered correction
+Supersedes: regular badge toasts and XP-first completion celebrations elsewhere
+in this guide. All newly earned badges use centered animated dialogs, one at a
+time; lower tiers retain restrained effects and higher tiers retain stronger
+effects. Show the server-awarded exercise XP animation after the badges. Trigger
+from confirmed completion after final feedback is acknowledged. No new badges
+means XP directly; no rewards means no dialog. Deduplicate completed runs within
+the learner session, including refresh and retry, with identity-scoped storage.
+Preserve reduced motion, replay XP rules and guest isolation. Guest sessions retain
+their existing temporary XP behavior; permanent profile badges require registered
+learner eligibility under the existing server rules.
+
+## Reset and check action pairing
+
+Status: Pending consistency review | Added: 9 December 2026
+Editing order revised: 9 December 2026 | Source: Xian's explicit correction.
+When Backspace is available, place the Reset/Clear icon at the far left, then a
+matching square Backspace icon (Delete), then the flexible Check answer button.
+Both icon buttons retain accessible names, tooltips and existing disabled states.
+This supersedes the text Backspace button preceding Reset/Clear.
+Revised: 9 December 2026 | Source: Xian's placement-message cleanup.
+Keep placement announcements visually hidden for screen readers; they must not
+reserve a message row or blank space below the reset/check controls. Remove the
+aligned exercise's bottom margin. Validation errors remain visible when needed.
+Source: Xian's request for consistent compact reset controls
+Scope: aligned sign/letter exercises and camera answer controls
+Supersedes: standalone text Reset below the bank and full-width camera Reset/Clear.
+Place a 48px square squircle reset-icon button beside the flexible Check answer
+button in the same row. Use RotateCcw, an accessible Reset answer or Clear spelling
+name and a tooltip. Preserve disabled states, editing behavior and shared control
+radius; independent buttons keep their own geometry under Nested card geometry.
+
+## Exercise progress toolbar and nested geometry alignment
+
+Status: Pending consistency review | Added: 9 December 2026
+Source: Xian's approved return/progress/hearts sample and geometry reminder
+Scope: connected curriculum exercise toolbar, media choices, sign slots and spelling tiles
+Supersedes: separate text Return to course button above the progress bar;
+inner exercise surfaces reusing the outer radius without applying the inset formula.
+Extends: Nested card geometry and the focused exercise player.
+
+Use one row: a 44px squircle return-arrow control, flexible slim progress bar, and
+exactly three heart outlines. Give the icon control an accessible Return to course
+name and tooltip. Fill remaining hearts coral red; lost hearts have a matching
+outline and white fill. Use the server-confirmed balance, update after submissions,
+Practice heart events, periodic refresh and returning to the visible tab. Never
+invent a balance during loading; use shared Skeleton primitives. Keep the row
+usable on phones, with smaller hearts and spacing before shrinking touch targets.
+Keep flat fills, shared typography/tokens, no mockup gradients or extra shadows.
+
+Preserve the chosen outer radius and compute each directly inset inner radius as
+max(outer - actual padding - parent border width, outer / 2), using the shared
+--nested-* variables. For a 12px outer choice, 12px padding and 1px border, media
+corners are 6px. A 12px sign slot with 8px padding and 1px border gives its answer
+tile 6px corners. A 12px spelling surface with 14px padding and no border gives
+its letter tiles 6px corners. Flush video edges remain clipped by their parent;
+independent return/playback controls and the slim progress track retain their own
+geometry. This implements the existing formula, not a replacement formula.
+Compiled visual consistency review remains pending.
+
+## Focused camera exercise targets and answer editing
+
+Status: Pending consistency review | Added: 9 December 2026
+Source: Xian's approved signing/fingerspelling sample and implementation request
+Scope: connected curriculum camera and fingerspelling questions
+Supersedes: duplicate question prompt above camera targets, Capture answer followed
+by a separate Check answer, and the former compact inline target heading.
+Extends: focused player, native server evidence and camera recovery rules.
+
+Layout revised: 9 December 2026 | Source: Xian's request for a compact comparison.
+Supersedes: recognized output below the camera and the separate full-width target.
+Place target and recognized result side by side above the camera, with matching
+label and value sizing. For fingerspelling use the target word beside accumulated
+letter tiles. Keep Reset/Clear, Backspace where applicable, and Check answer below
+the camera. Use the shared navy typography and a contained live camera preview up
+to 480px wide at 4:3. Wrap long words and letter tiles inside their columns on phones.
+Empty slots never reveal unrecognized letters.
+Preview orientation revised: 9 December 2026 | Source: Xian's inverted-camera report.
+Status: Pending consistency review. Mirror only the live preview horizontally,
+matching the existing ASignLive and lesson cameras. Keep labels and buttons upright
+and unmirrored; preserve the native frame orientation sent for server recognition.
+This supersedes the focused camera preview's unmirrored display.
+Signing offers Reset and Check answer. Fingerspelling offers Backspace, Clear and
+Check answer; Backspace removes the final observed letter and Clear removes all.
+Check answer obtains trusted evidence and submits in one action; camera frames
+never grade or submit automatically. Disable fingerspelling checking until the
+observed length matches the target length, without filtering out wrong letters.
+Submission ownership revised: 9 December 2026 | Source: Xian's duplicate-button report.
+Status: Pending consistency review. Each question component owns its submission
+control. The lesson page does not render a second Check answer below it. Camera
+questions have exactly one Check answer beside Reset or below spelling edits;
+matching and sequencing retain their own Check answer control.
+
+Editing updates server observations, rejects stale in-flight frame results and
+requires a hand release before adding more letters or signs. Retain repeated-letter
+release rules, bounded recovery, permission/start/stop/retry, privacy text, pending
+answer retries, heart rules, Return to course and the progress bar. Reflow controls
+and letter tiles on phones without overflow. This approval does not finalize the
+compiled visual consistency review.
+
 ## Exercise sign media sizing and alignment
 
 Status: Pending consistency review | Added: 9 December 2026 | Revised: 9 December 2026
@@ -93,14 +196,24 @@ Status: Pending consistency review | Added: 3 December 2026
 Source: user-selected Friendly Journey concept and approved development plan
 Scope: learner and guest ASignLearn landing page, course path and exercise media
 
-Use a gently winding stepping-stone path inside a course, grouped under actual
-unit titles. Each stone represents one lesson. Completed stones have checkmarks;
-the next available lesson has an Up next label; locked stones explain the earlier
-lesson requirement. Preserve permanent exercise unlocks and completed history.
-Selecting a stone opens an inline lesson preview, with a real published sign video
-when available, and Start, Continue or Review lesson. Never fabricate preview
-media or lesson goals. Keep the existing workspace, blue/white brand, button
-tokens, skeletons and keyboard focus treatment. Respect reduced motion.
+Use the user-approved 9 December exercise-path mockup: each published exercise
+is a stepping stone, with its title beside the circle. Show completed, available,
+Up next and locked states from exercise progress. Combine the unit and lesson
+titles in each section heading with a notebook-icon Explore material button.
+Material opens in an optional dialog with shared skeletons and does not gate
+exercise access. Reading-only lessons have a material heading and no stone.
+Use one continuous measured connector across lessons and units; recalculate it
+when selection or viewport size changes. Exercise actions enter that specific
+exercise directly. Show actual exercise completion counts above the path.
+This supersedes lesson stones, mandatory material completion before later
+exercises, and per-unit disconnected paths. Preserve earlier required-exercise
+prerequisites, permanent unlocks, recorded awards and guest isolation.
+Keep the existing workspace, shared tokens, keyboard focus and reduced motion.
+
+Revision: 9 December 2026 | Source: Xian's approved course-path image and plan
+Status: Pending consistency review
+Overlap review: extends Friendly Journey and optional lesson-material access;
+replaces the lesson-stone and material-prerequisite guidance in this section.
 
 The ASignLearn landing page leads with the next enrolled course, or an available
 course invitation. Guest progress is explicitly temporary. Existing course lists
@@ -115,14 +228,20 @@ does not itself mark an answer correct. Server grading remains authoritative.
 
 ## Draft course publication review
 
-Status: Pending consistency review | Added: 3 December 2026
-Source: user-approved bulk course publication
+Status: Pending consistency review | Added: 3 December 2026 | Revised: 9 December 2026
+Source: user-approved bulk course publication; Xian's report of repeated camera warnings
 Scope: administrator course editor
+Supersedes: one identical camera verification issue per exercise
 
 Offer Publish course and contents for new draft courses. Use an inline review
 panel with real unit, lesson, exercise and question counts, shared loading
 skeletons, actionable validation issues, and explicit Confirm publication and
 Cancel actions. Revalidate the reviewed content before one atomic publication.
+Group course-wide recognition failures into one clear issue with the affected
+exercise count. Distinguish unsupported model labels from a disconnected service;
+keep specific exercise issues for problems that can be fixed in that exercise.
+Render course-wide status as text; use navigation buttons only for issues that
+have an editor destination.
 Disable publication while local edits are unsaved. Keep individual publication
 for later updates and archive restoration: the current unpublished flag does not
 distinguish archived descendants from drafts. This supplements, rather than
@@ -1474,6 +1593,68 @@ distinct tiles. Provide independently labelled 44px reorder buttons and visible
 keyboard focus. Do not imply that these spelling activities teach ASL sentence
 word order. Continue to label unconnected media and camera simulations clearly.
 
+#### Exercise continuation and box choices
+
+Status: Pending consistency review | Added: 9 December 2026
+Focused player revision: 9 December 2026 | Source: Xian's approved minimal sample
+and request to retain readable compact videos. Supersedes: the active exercise's
+lesson heading, guest-session subtitle, Review material footer
+and visible resolved-question count. Keep the workspace shell and lesson-material
+screen. During an exercise show the progress bar, a centered navy semibold prompt
+at 22-30px with 1.4 line height, and the answer controls. Keep progress accessible
+through the native progress element's name and values. Retain completion, feedback,
+recovery and heart states when needed. Question videos remain between the prompt
+and choices at up to 320px square; answer videos fit up to 280px square. Preserve
+contain sizing, playback controls, autoplay/loop and loading previews. This extends
+Exercise sign media sizing and alignment without changing square aspect ratios.
+Return control revision: 9 December 2026 | Source: Xian's correction.
+Status: Pending consistency review. Keep a compact secondary Return to course
+control above the progress bar throughout the exercise, including feedback and
+completion. This supersedes removal of the course return link in the focused
+player revision. Navigation preserves saved attempts and pending submissions.
+Layout revised: 9 December 2026 | Source: Xian's request for two rows of choices.
+Use two columns for text and media box choices, giving four choices two rows.
+True/False occupies one two-choice row. Stack choices below 600px for readability.
+This supersedes the single-column desktop text-choice layout.
+Source: Xian's explicit additions to the exercise improvement plan. Author: Codex.
+Scope: learner exercise completion and multiple-choice/true-or-false answers.
+Supersedes: completion Back as the primary action when a next exercise exists;
+visible radio-button choices and separate Check answer for multiple choice.
+Extends: Friendly Journey learning path and ASL interaction families.
+Implementation status: Implemented 9 December 2026; compiled visual review pending.
+
+- After completing an exercise, replace the primary Back action with Next exercise.
+  Resolve the next available published exercise in saved course order, continuing
+  into later lessons and units when the current lesson has no remaining exercises.
+  Respect existing unlock requirements. At the end of the course, offer a clear
+  return to the course journey instead of a Next exercise action without a destination.
+- Render multiple-choice answers as clickable box choices, including questions
+  with prompt videos and answers containing videos. Reuse shared choice styling,
+  media frames, keyboard focus and accessible control semantics; remove visible
+  radio circles. Selecting a choice submits it directly, without a separate
+  Check answer button. Prevent duplicate submissions while grading and retain
+  server-confirmed feedback until Continue.
+  Whole-card activation revised: 9 December 2026 | Source: Xian's explicit correction.
+  Implementation correction: keep the stretched answer button statically positioned
+  so its overlay uses the card as its containing block. Card-area clicks also
+  activate the same choice, excluding independent playback/retry controls and the
+  answer button itself to avoid duplicate submissions.
+  Status: Pending consistency review. Extend the native answer button's hit area
+  across the entire card, including padding, image and video previews. Apply the
+  same interaction to text, mixed-media and True/False choices. Hover, selection
+  and keyboard focus belong to the whole card, superseding label-only activation.
+  Video choices retain an independent accessible Play/Pause control above the
+  selection area; media retries remain separately operable. Prompt videos retain
+  native playback controls. Disabled/unavailable cards cannot submit answers.
+- Render True and False as two box choices using the same visual family instead
+  of visible radio buttons. Immediate submission is specified above for multiple
+  choice only; this requirement does not change true-or-false submission behavior.
+
+Preserve server grading, heart rules, correction queues, earned awards and guest
+isolation. Verify continuation within a lesson, across lessons/units, at locked
+content and at course end, plus text/video choice activation and keyboard access.
+Review these additions against the owning rules before finalizing consistency.
+
 ### Connected curriculum question controls
 
 Status: Pending consistency review | Added: 2 December 2026
@@ -1614,7 +1795,13 @@ Retain readable media widths on small screens with a horizontally scrollable
 position row, rather than shrinking signs into thumbnails. Keep the answer bank
 below the row and do not add decorative header pills.
 
-Dragging uses a dedicated handle, leaving video controls usable. Selecting a tile
+Whole-card dragging revised: 9 December 2026 | Source: Xian's explicit correction.
+Status: Pending consistency review. Supersedes: dragging only by the bottom handle.
+The entire answer tile, including video/image and padding, supports pointer dragging
+and tap selection in the bank and in filled positions. Stretch the native selection
+button across the card so keyboard activation and pointer capture share one control.
+Retain a separate Play/Pause control and operable media retries above the drag area;
+reference videos retain native controls. Disabled tiles cannot move. Selecting a tile
 and then a space must work with taps and keyboard activation. Show selected and
 target states in blue, announce placements, and preserve focus after moves. Allow
 swapping, returning and resetting tiles before Check answer. Do not reveal

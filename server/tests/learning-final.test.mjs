@@ -79,7 +79,14 @@ test('bulk publication validates drafts, rejects stale reviews and rolls back la
   assert.match((await review()).issues[0].message,/video/);
   await sql.begin(tx=>saveLearningRevision(tx,id(8003),2,[{id:q.id,type:'camera',prompt:'Sign A',target:'A',xpValue:2}],false));
   const unsupported=await sql.begin(tx=>reviewCoursePublication(tx,id(8000),async()=>{throw Error('unsupported_revision')}));
+  assert.equal(unsupported.issues.length,1);
+  assert.equal(unsupported.issues[0].kind,'course');
   assert.match(unsupported.issues[0].message,/camera targets/);
+  const disconnected=await sql.begin(tx=>reviewCoursePublication(tx,id(8000),async()=>{throw Error('Recognition is unavailable.')}));
+  assert.equal(disconnected.issues.length,1);
+  assert.match(disconnected.issues[0].message,/recognition service could not be reached/);
+  const missing=await sql.begin(tx=>reviewCoursePublication(tx,id(8000),async()=>{throw Error('unsupported_camera_targets:A')}));
+  assert.match(missing.issues[0].message,/does not support A/);
   await sql.begin(tx=>saveLearningRevision(tx,id(8003),3,[q],false));
   await db.exec(`create function reject_bulk_publish() returns trigger language plpgsql as $$begin if new.is_published then raise exception 'fixture publish failure';end if;return new;end$$;
    create trigger reject_bulk before update on exercises for each row execute function reject_bulk_publish();`);
@@ -262,7 +269,8 @@ test('optional exercises do not block reading progression or duplicate material 
   await db.exec(`update units set is_published=true;update lessons set is_published=true;update exercises set is_required=false where id='${id(606)}'`);
   const question=(n)=>({id:id(n),type:'multiple_choice',prompt:'Choose A',xpValue:10,options:[{id:id(n+1),text:'A'},{id:id(n+2),text:'B'}],correctOptionId:id(n+1)});
   await saveLearningRevision(sql,id(606),0,[question(610)],true,async()=>{});await saveLearningRevision(sql,id(607),0,[question(620)],true,async()=>{});
-  await assert.rejects(sql.begin(tx=>startLearningAttempt(tx,id(600),id(607),id(630),async()=>{})),/locked/);
+  const direct=await sql.begin(tx=>startLearningAttempt(tx,id(600),id(607),id(630),async()=>{}));
+  assert.equal(direct.run_id,id(630),'optional material does not gate the next exercise');
   await sql.begin(tx=>completeLearningMaterial(tx,id(600),id(604)));await sql.begin(tx=>completeLearningMaterial(tx,id(600),id(604)));
   assert.equal((await db.query('select sum(amount)::int as n from xp_awards')).rows[0].n,0);
   const next=await sql.begin(tx=>startLearningAttempt(tx,id(600),id(607),id(630),async()=>{}));assert.equal(next.run_id,id(630));

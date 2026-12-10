@@ -3,5 +3,9 @@
   "asignx/sign_classifier_canonical.meta.json": "95a91644274fe071e5b91d9529c7a5c7fdb992d5fa27675598dc167b5bd61a3c",
   "asignx/sequence_classifier.onnx": "8c5847b5485ca6cf40650d56c070113b9cd17407221e389c8e00620f6ab83077",
   "asignx/sequence_classifier.meta.json": "dc9c8389619026be7935cb359323e07ca3789dd9535656e55f2108c811e45655",
-  "mediapipe/hand_landmarker.task": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1"
+  "mediapipe/hand_landmarker.task": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+  "asignx/sequence_body_v3.onnx": "c8279ed4c379806648c0b0a6d2ae5b2c6ef00c8d1730b20e05015e09c9948d09",
+  "asignx/sequence_body_v3.meta.json": "d528682c0ebf2ea2cb4ddc9e1136d6e2c487ecb340f916e21159dd4e7a416bcb",
+  "mediapipe/pose_landmarker_lite.task": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+  "mediapipe/face_landmarker.task": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
 }

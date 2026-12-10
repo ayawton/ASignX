@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, BookOpen } from 'lucide-react'
 import { api, useAuth } from '../auth'
 import './Admin.css'
+import {SkeletonBlock,SkeletonGroup} from '../components/Skeleton'
+import {overviewMetrics} from '../data/overviewMetrics'
 
 export default function AdminOverview() {
     const { user } = useAuth()
@@ -44,14 +46,7 @@ function Overview() {
                     Loading system overview…
                 </p> : <>
                     <dl className="admin-metrics">
-                        {[
-                            ['Learner accounts', data.learners],
-                            ['Published courses', data.published_courses],
-                            ['Draft courses', data.courses - data.published_courses - data.archived_courses],
-                            ['Archived courses', data.archived_courses], ['Total lessons', data.lessons],
-                            ['Enrollments', data.enrollments],
-                            ['Completed lessons', data.completed_lessons]
-                        ].map(
+                        {overviewMetrics(data).map(
                             ([label, value]) =>
                                 <div key={label}>
                                     <dt>

@@ -7,6 +7,7 @@ export default function useRecognition(video, sessionKey, onRecognized) {
  const [history, setHistory] = useState([])
  const [composition, dispatch] = useReducer(wordComposer, initialWordState)
  const streamRef = useRef(null)
+ const landmarkFrame = useRef({ landmarks: [], at: -Infinity })
  const soundRef = useRef(onRecognized)
  const gateRef = useRef({ pending: '', lastLetterAt: null })
  useEffect(() => { soundRef.current = onRecognized }, [onRecognized])
@@ -16,6 +17,7 @@ export default function useRecognition(video, sessionKey, onRecognized) {
  useEffect(() => {
   if (!video) return
   const stream = createBrowserFrameStream(video, {
+   onLandmarks: landmarks => { landmarkFrame.current = { landmarks, at: performance.now() } },
    onState: (status, error = '') => setState({ status, hands: [], readings: [], landmarks: [], error }),
    onResult: data => {
     setState({ ...data, landmarks: data.landmarks ?? [], status: 'ready', error: '' })
@@ -26,7 +28,7 @@ export default function useRecognition(video, sessionKey, onRecognized) {
      let { pending, lastLetterAt } = gateRef.current
      for (const sign of signs) {
       if (sign.label.length > 1) {
-       if (!shouldAcceptWholeSign({ pending, lastLetterAt, confidence: sign.confidence, at: now })) {
+        if (!shouldAcceptWholeSign({ pending, lastLetterAt, confidence: sign.confidence, at: now, label: sign.label })) {
         continue
        }
        pending = ''
@@ -49,14 +51,15 @@ export default function useRecognition(video, sessionKey, onRecognized) {
   })
   streamRef.current = stream
   void stream.start()
-  return () => { stream.stop(); if (streamRef.current === stream) streamRef.current = null }
+  return () => { stream.stop(); landmarkFrame.current = { landmarks: [], at: -Infinity }; if (streamRef.current === stream) streamRef.current = null }
  }, [video, sessionKey])
  function clear() {
+  landmarkFrame.current = { landmarks: [], at: -Infinity }
   gateRef.current = { pending: '', lastLetterAt: null }
   dispatch({ type: 'clear' })
   setHistory([])
   setState(previous => ({ ...previous, readings: [], landmarks: [], dynamic: null }))
   streamRef.current?.clear()
  }
- return { ...(video ? state : { status: 'off', hands: [], readings: [], landmarks: [], error: '' }), history, pendingText: composition.pending, pendingLetters: composition.pendingLetters, accepted: composition.accepted, sentenceWords: composition.sentenceWords, sentences: composition.sentences, revision: composition.revision, wordFull: composition.full, finishSentence: (text, revision = composition.revision) => dispatch({ type: 'sentence', text, revision }), finishWord: (text, revision = composition.revision, joinPrevious = 0) => dispatch({ type: 'finish', text, revision, joinPrevious }), clear }
+ return { landmarkFrame, ...(video ? state : { status: 'off', hands: [], readings: [], landmarks: [], error: '' }), history, pendingText: composition.pending, pendingLetters: composition.pendingLetters, accepted: composition.accepted, sentenceWords: composition.sentenceWords, sentences: composition.sentences, revision: composition.revision, wordFull: composition.full, finishSentence: (text, revision = composition.revision) => dispatch({ type: 'sentence', text, revision }), finishWord: (text, revision = composition.revision, joinPrevious = 0) => dispatch({ type: 'finish', text, revision, joinPrevious }), clear }
 }

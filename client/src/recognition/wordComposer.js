@@ -22,7 +22,10 @@ function hasSignalData(letters) {
  return letters.some(item => Number.isFinite(item.confidence) || item.alternatives?.length || item.fromMotion)
 }
 
-export function shouldAcceptWholeSign({ pending, lastLetterAt, confidence, at }) {
+export function shouldAcceptWholeSign({ pending, lastLetterAt, confidence, at, label }) {
+ // Short conversational signs are easily confused with letter transitions.
+ // Wait for an explicit word boundary before accepting these signs.
+ if (pending && /^(YES|NO)$/i.test(label ?? '')) return false
  if (!pending) return true
  if (Number.isFinite(confidence) && confidence < WHOLE_SIGN_MID_WORD_MIN_CONFIDENCE) return false
  if (Number.isFinite(at) && Number.isFinite(lastLetterAt) && at - lastLetterAt < WHOLE_SIGN_LETTER_COOLDOWN_MS) {
@@ -40,6 +43,7 @@ export function wordComposer(state, action) {
     lastLetterAt: state.lastLetterAt,
     confidence: action.confidence,
     at: action.at,
+    label: action.label,
    })) {
     return state
    }

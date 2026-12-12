@@ -1,5 +1,6 @@
 import { createWordLookup } from './wordLookup.js'
 import { createWasmSyntaxEngine } from './wasmSyntaxEngine.js'
+import { guardSentenceCorrection } from './correctionSafety.js'
 
 let unigramPromise
 let enginePromise
@@ -40,7 +41,7 @@ async function fallbackSentence(data) {
   signal: AbortSignal.timeout(8000),
  })
  if (!response.ok) throw new Error('Word correction unavailable')
- return response.json()
+ return guardSentenceCorrection(await response.json(), data.fallback, data.groups)
 }
 
 self.onmessage = async ({ data }) => {
@@ -62,7 +63,7 @@ self.onmessage = async ({ data }) => {
   }
   try {
    const engine = await loadSyntaxEngine()
-   self.postMessage({ id: data.id, result: engine.syntaxSentence(data.text, data.fallback, data.groups) })
+    self.postMessage({ id: data.id, result: guardSentenceCorrection(engine.syntaxSentence(data.text, data.fallback, data.groups), data.fallback, data.groups) })
    return
   } catch {
    if (data.preserveSigns) {
@@ -84,6 +85,6 @@ self.onmessage = async ({ data }) => {
    body: JSON.stringify({ text: data.text, fallback: data.fallback }), credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(8000),
   })
   if (!response.ok) throw new Error('Word correction unavailable')
-  self.postMessage({ id: data.id, result: await response.json() })
+  self.postMessage({ id: data.id, result: guardSentenceCorrection(await response.json(), data.fallback, data.groups) })
  }
 }

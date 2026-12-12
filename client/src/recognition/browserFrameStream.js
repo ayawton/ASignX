@@ -72,7 +72,7 @@ export function selectPrediction(logits, metadata, kind) {
  return [label, confidence, alternatives]
 }
 
-async function createBrowserRecognizer({ staticOnly = false } = {}) {
+async function createBrowserRecognizer({ staticOnly = false, onLandmarks } = {}) {
  coreRuntime ??= loadCoreRuntime().catch(error => { coreRuntime = undefined; throw error })
  const { vision, ort, files, staticModel } = await coreRuntime
  const extraModels = staticOnly
@@ -140,6 +140,12 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
      candidateXs.push(1 - (points[0].x + points[9].x) / 2)
     }
    })
+   const landmarks = Object.entries(hands).map(([handedness, points]) => ({
+    handedness,
+    points: points.map(([x, y]) => [x, y]),
+   }))
+   // Paint hand tracking before pose/face work and asynchronous classification.
+   onLandmarks?.(landmarks)
    let handX = null
    if (candidateXs.length === 1) {
     handX = candidateXs[0]
@@ -165,16 +171,12 @@ async function createBrowserRecognizer({ staticOnly = false } = {}) {
     })
    }
    const output = await engine.process(hands, timestamp, body, videoAspectScale(video))
-   const landmarks = Object.entries(hands).map(([handedness, points]) => ({
-    handedness,
-    points: points.map(([x, y]) => [x, y]),
-   }))
    return { ...output, handX, landmarks }
   },
  }
 }
 
-export function createBrowserFrameStream(video, { onState, onResult, staticOnly = false,
+export function createBrowserFrameStream(video, { onState, onResult, onLandmarks, staticOnly = false,
  recognizerFactory = createBrowserRecognizer, schedule = setTimeout, cancel = clearTimeout,
  clock = () => performance.now(), visible = () => document.visibilityState !== 'hidden',
 }) {
@@ -239,7 +241,9 @@ export function createBrowserFrameStream(video, { onState, onResult, staticOnly 
   async start() {
    onState('loading')
    try {
-    const instance = await recognizerFactory({ staticOnly })
+    const instance = await recognizerFactory({ staticOnly, onLandmarks: landmarks => {
+     if (!stopped && !paused && !resetRequested) onLandmarks?.(landmarks)
+    } })
     if (stopped) { instance.close(); return }
     recognizer = instance
     onState('ready')

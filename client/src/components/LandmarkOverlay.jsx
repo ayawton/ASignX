@@ -22,11 +22,14 @@ export function projectCoverPoint(x, y, videoWidth, videoHeight, canvasWidth, ca
  ]
 }
 
-export default function LandmarkOverlay({ video, landmarks = [] }) {
+export default function LandmarkOverlay({ video, landmarkFrame }) {
  const canvasRef = useRef(null)
  useEffect(() => {
   const canvas = canvasRef.current
   if (!canvas) return
+  let animation
+  function draw() {
+  animation = requestAnimationFrame(draw)
   const width = canvas.clientWidth
   const height = canvas.clientHeight
   if (!width || !height) return
@@ -41,6 +44,8 @@ export default function LandmarkOverlay({ video, landmarks = [] }) {
   if (!ctx) return
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, width, height)
+  const frame = landmarkFrame?.current
+  const landmarks = frame && performance.now() - frame.at <= 250 ? frame.landmarks : []
   if (!landmarks.length) return
   const videoWidth = video?.videoWidth || 0
   const videoHeight = video?.videoHeight || 0
@@ -69,6 +74,9 @@ export default function LandmarkOverlay({ video, landmarks = [] }) {
     ctx.stroke()
    }
   }
- }, [video, landmarks])
+  }
+  draw()
+  return () => cancelAnimationFrame(animation)
+ }, [video, landmarkFrame])
  return <canvas ref={canvasRef} className="studio-camera-landmarks" aria-hidden="true" />
 }

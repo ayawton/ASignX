@@ -40,10 +40,12 @@ export function createLearningReader(sql:Sql){
   if(!course)throw Error('course_unavailable');const coverage=courseCoverage(await learningRows(sql,res.locals.user.id),course.id);
   res.json({...courseCover(course),...coverage,lessons:coverage.units.flatMap(u=>u.lessons)});
  }));
+
  router.get('/curriculum/courses/:id',safe(async(req:any,res:any)=>{
   const [access]=await sql`select e.id from enrollments e join courses c on c.id=e.course_id where c.id=${req.params.id} and e.user_id=${res.locals.user.id} and c.is_published`;
   if(!access)throw Error('course_unavailable');res.json(courseCoverage(await learningRows(sql,res.locals.user.id),String(req.params.id)));
  }));
+
  router.get('/lessons/:id',safe(async(req:any,res:any)=>{
   const [lesson]=await sql`select l.*,u.course_id,c.title as course_title from lessons l join units u on u.id=l.unit_id join courses c on c.id=u.course_id
    join enrollments e on e.course_id=c.id where l.id=${req.params.id} and e.user_id=${res.locals.user.id} and l.is_published and u.is_published and c.is_published`;
@@ -51,6 +53,7 @@ export function createLearningReader(sql:Sql){
   const signs=await sql`select s.* from lesson_signs ls join signs s on s.id=ls.sign_id where ls.lesson_id=${lesson.id} and s.is_published order by ls.sort_order`;
   res.json({...lesson,exercises:[],signs:await withSignImages(sql,signs)});
  }));
+
  router.get('/curriculum/lessons/:id',safe(async(req:any,res:any)=>{
   const rows=await learningRows(sql,res.locals.user.id),lesson=rows.find(r=>r.lesson_id===req.params.id);
   if(!lesson)throw Error('lesson_unavailable');
@@ -58,11 +61,13 @@ export function createLearningReader(sql:Sql){
   if(!access)throw Error('lesson_unavailable');
   res.json({lesson_id:req.params.id,material_only:lesson.material_only,sessions:rows.filter(r=>r.lesson_id===req.params.id&&r.id).map(r=>({id:r.id,title:r.title,required:r.is_required,completed:r.completed,active_run_id:r.active_run_id,unlocked:r.unlocked}))});
  }));
+
  router.get('/curriculum/runs/:id',safe(async(req:any,res:any)=>res.json(await sql.begin(tx=>readLearningAttempt(tx,res.locals.user.id,String(req.params.id))))));
  router.post('/curriculum/lessons/:id/material',safe(async(req:any,res:any)=>{
   if(!validUuid(req.params.id)||!validUuid(req.body?.start_id))throw Error('invalid_material');
   res.json(await sql.begin(tx=>completeLearningMaterial(tx,res.locals.user.id,String(req.params.id))));
  }));
+ 
  router.post('/curriculum/:kind/:id/:action',safe(async(req:any,res:any)=>{
   const b=req.body??{},id=String(req.params.id);if(!validUuid(id))throw Error('invalid_attempt');
   const user=res.locals.user.id;
